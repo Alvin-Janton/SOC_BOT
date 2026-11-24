@@ -1,37 +1,111 @@
 # Infrastructure
 
-The TypeScript CDK application composes administrator-managed foundation resources and separate dev/demo Data, AI and Frontend stacks. Commands and plain source paths in this guide assume the repository root.
+This folder defines SOC Bot's AWS resources with TypeScript and AWS CDK, alongside the Lambda code and infrastructure checks. It separates deployment permissions, data preparation, investigation tools and browser access into independently owned stacks.
+
+## Stack Layout
+
+The app uses seven stacks: one shared foundation and a Data, AI and Frontend stack for each environment. This keeps administrator-managed deployment permissions separate from application resources, and groups resources by responsibility rather than putting everything in one stack.
+
+| Stack | CDK IDs | Contains |
+| --- | --- | --- |
+| Foundation | `CicdFoundationStack` | GitHub OIDC trust, environment-specific deployment/execution roles and permission boundaries, Glue asset buckets and shared API Gateway logging setup |
+| Data | `devDataStack`, `demoDataStack` | Private S3 data storage, Glue normalization job and catalog tables, Lake Formation location registration and an Athena workgroup |
+| AI | `devAiStack`, `demoAiStack` | DynamoDB conversation history, Bedrock chat orchestrator, Athena query and playbook retrieval Lambdas, and query-role Lake Formation grants |
+| Frontend | `devFrontendStack`, `demoFrontendStack` | Private S3/CloudFront hosting, Cognito user pool, DynamoDB sessions, authenticated API routes and dev-only viewer WAF/optional Google sign-in |
+
+Application updates follow **Data -> AI -> Frontend**: AI consumes the data resources, and Frontend connects authenticated users to AI. Required foundation changes are reviewed and applied separately by an administrator. Defining a stack in source does not mean it is currently deployed.
+
+### Dev and Demo
+
+Both environments use the same stack definitions, with separate resources in the configured AWS account in `us-east-1`; they are not separate AWS accounts.
+
+- **Dev** is for developing and validating changes. Its browser access is IP-allowlisted, Google sign-in is optional, and resources favor teardown rather than retention. Local Vite is a separate preview surface, not this AWS environment.
+- **Demo** is intended for a stable project showcase. Designated stateful resources are retained on stack deletion; Google sign-in is not enabled for demo. Retention is not a backup or a production-readiness guarantee.
+
+Keeping the environments separate lets changes be checked in dev without changing demo's evidence, user accounts or conversations. They do not automatically share or synchronize that state.
 
 ## Source Map
 
 | Path | Purpose |
 | --- | --- |
-| `infra/bin/soc-bot.ts` | App composition, environment/context validation, stack references and cdk-nag |
-| `infra/lib/stacks/cicd-foundation/` | OIDC, deployment policies, runtime boundaries and shared prerequisites |
-| `infra/lib/stacks/data/` | Data storage, Glue/catalog, Athena workgroup and LF registration |
-| `infra/lib/stacks/ai/` | Conversation storage, orchestrator, private tools and LF grants |
-| `infra/lib/stacks/frontend/` | Hosting, viewer/origin guards, identity/auth storage and API integrations |
-| `infra/lib/shared/` | Shared runtime schemas, policies and environment contracts |
-| `infra/lambdas/` | Frontend and AI Lambda implementations |
-| `infra/test/`, `infra/scripts/` | Existing checks and synthesized-policy validation |
+| [bin/soc-bot.ts](bin/soc-bot.ts) | Compose the app, configure environments and connect stacks |
+| [lib/stacks/](lib/stacks/) | Foundation, Data, AI and Frontend constructs |
+| [lib/shared/](lib/shared/) | Shared settings and runtime contracts |
+| [lambdas/](lambdas/) | Authentication, history, orchestration and tool implementations |
+| [test/](test/) | Existing infrastructure and runtime checks |
+| [scripts/validate-policies.cjs](scripts/validate-policies.cjs) | Inspect synthesized IAM policy sizes and boundaries |
 
-Use [Setup](../Docs/Setup.md) for local checks, [Operations](../Docs/Operations.md) for deploy/teardown/LF preflight, and [Security](../Docs/Security.md) for accepted permission exceptions. Application workflows do not deploy the foundation. Docs-only pushes currently trigger the same AWS workflows.
+## Local Setup and Checks
 
-## Data, History and Asset Decisions
+Use **Node.js 22** and run commands from the repository root, not `infra/`. The shared lockfile installs the workspace dependencies and CDK CLI; no global CDK installation is needed. These local build/lint/test steps do not need AWS credentials.
 
-Each Data stack defines one private bucket named `soc-bot-{environment}-data-{account}-{region}`. All public access is blocked, S3-managed encryption and TLS are required, and the bucket is tagged for its environment. Dev uses `DESTROY` and demo uses `RETAIN`; automatic object deletion is disabled, so a populated dev bucket must be emptied before stack teardown. An enabled lifecycle rule expires only `athena-results/` objects after seven days, permanently deleting results without storage-class transitions. Versioning, retention for other prefixes, and server access-log storage remain deferred. The data bucket has a resource-specific cdk-nag S1 acknowledgment for this initial increment.
+**Bash**
 
-Each Data stack also defines an enabled `SOC-BOT-<ENV>-QUERY` Athena workgroup through a construct separate from Glue. It enforces results at `s3://<data-bucket>/athena-results/` with SSE-S3 encryption, publishes CloudWatch query metrics, and cancels queries that exceed 134217728 scanned bytes (128 MiB). The AI stack defines the private `SOC-BOT-<ENV>-QUERY-TOOL` Lambda and QUERY-boundary role, restricted to that exact workgroup and results prefix. Validated event/aggregate queries use a configurable 30-day window cap, daily partition predicates, default 25/max 100 rows and a 64 KiB evidence-response cap; `describe_table` retrieves catalog metadata only. Internal start/status/cancel operations support the environment's orchestrator, which enforces the 180-second query deadline. Authenticated attempt-scoped Stop is implemented through Frontend/history and the orchestrator; the query tool itself has no public route. Data owns Lake Formation registration of `normalized/`; AI owns the query role's database/table grants. Complete the [Lake Formation operator preflight](../Docs/Operations.md#lake-formation-governance-and-operator-rollout) before live query validation. Dev teardown deletes its workgroup and contents, including named queries; demo retains its workgroup. See `Docs/AIStack_Spec-Temp.md` for the implemented contract.
+```bash
+npm ci
+npm run lint
+npm run build
+npm test
+```
 
-Each AI stack also defines an independent `ChatHistory` construct with a `SOC-BOT-<ENV>-CHAT-HISTORY` DynamoDB table, exposed as `AiStack.chatHistoryTable`. It uses string `PK`/`SK` keys, on-demand billing, and default DynamoDB-owned encryption. Conversation metadata, events, and summaries follow the `CONV#...` contract in section 10 of `Docs/AIStack_Spec-Temp.md`. The sparse `GSI1` user-listing index uses string `GSI1PK`/`GSI1SK` keys and projects only `conversation_id`, `title`, `created_at`, and `updated_at` beyond the automatically projected keys; only metadata records carry its keys. Dev deletes the table on teardown; demo retains it. Each orchestrator receives only its environment's exact-table item access and implements transactional sequences; no GSI/scan access, stream, or TTL is introduced. Point-in-time recovery remains intentionally disabled with an approved, table-specific `AwsSolutions-DDB3` cdk-nag acknowledgment in both environments. Retention on stack deletion is not a backup strategy; backup configuration requires a separate reviewed change.
+**PowerShell**
 
-The foundation stack creates a retained, private `soc-bot-{environment}-glue-files-{account}-{region}` bucket for each environment. CDK publishes Data-stack templates and Glue script/library assets under its `glue/` prefix using caller credentials; Glue receives read-only access to its environment's published code. The shared bootstrap asset bucket is not used for these Data-stack assets. **Apply required administrator-reviewed foundation prerequisites before application deployment on `dev` or `main`**; automatic branch workflows need their Glue file bucket and IAM policies in place. This documentation migration itself does not require a foundation update. The foundation stack update itself still requires administrator review and is not performed by the workflows.
+```powershell
+npm ci
+npm run lint
+npm run build
+npm test
+```
 
-The foundation stack is administrator-managed and must be deployed manually after review. The [application workflows](../Docs/Operations.md#application-stack-deployment-and-teardown) target only the matching Data, AI and Frontend stacks; they do not bootstrap or deploy the foundation stack. Apply its approved IAM and shared logging changes before application deployment. AI query bundles use caller credentials and the existing bootstrap file bucket; Data's Glue assets keep their dedicated file bucket. After those stacks deploy successfully, the same workflows publish the frontend build using validated stack outputs and submit one cache invalidation.
+The build compiles infrastructure TypeScript; lint checks frontend and infrastructure source; tests run the existing infrastructure/runtime suite, not browser or live AWS validation. For browser setup, see [frontend](../frontend/README.md).
 
-## Runtime References
+## Inspect Generated Templates
 
-- [AI constructs](../Docs/AIStack/Infra/README.md) and [AI runtime behavior](../Docs/AIStack/Runtime-Reference.md).
-- [Frontend resources](../Docs/FrontendStack/README.md) and [frontend runtime behavior](../Docs/FrontendStack/Runtime-Reference.md).
-- [Glue job and local tools](../glue/README.md), including source-specific severity/provenance and nontransactional writes.
-- [Current architecture](../Docs/Architecture.md) and [documentation inventory](../Docs/Documentation-Inventory.md). Older specifications remain historical and are not deployment authorization.
+After building, synthesize CloudFormation templates and bundled assets into `infra/cdk.out/`. Synthesis also runs the project's cdk-nag rules. The final npm `--` forwards the remaining arguments to CDK.
+
+**Bash**
+
+```bash
+npm run synth --workspace @soc-bot/infra -- --lookups=false -c devFrontendAllowedClientCidr=203.0.113.1/32
+node infra/scripts/validate-policies.cjs
+```
+
+**PowerShell**
+
+```powershell
+npm run synth --workspace @soc-bot/infra -- --lookups=false -c devFrontendAllowedClientCidr=203.0.113.1/32
+node infra/scripts/validate-policies.cjs
+```
+
+The IP above is a reserved template-check placeholder, **not a deployment allowlist**. Synthesis does not deploy resources, but credential discovery is separate from context lookups; follow [Setup's offline guidance](../Docs/Setup.md#existing-infrastructure-checks) when isolation from AWS is required. The policy checker reads the existing synthesized foundation template; rerun synthesis after relevant source changes.
+
+### Common Options
+
+| Tool | Option | What it does |
+| --- | --- | --- |
+| CDK | `-c devFrontendAllowedClientCidr=...` | Required IPv4 `/32` context for the whole app, even when selecting demo or foundation; real dev deployment needs the intended public client IP |
+| CDK | `-c devGoogleLoginEnabled=true` | Enable the optional dev Google flow; default `false`. Complete the [Google prerequisites](../Docs/FrontendStack/Google-Login.md) first |
+| CDK | `-c queryMaxTimeSpanDays=N` | Maximum query window, 1-366 days; default 30 |
+| CDK | `--lookups=false` | Prevent new context lookups; not a credential/network isolation switch |
+| CDK | `--exclusively` | Select only explicitly named stacks, without automatically including dependencies; prerequisites must already be satisfied |
+| Policy checker | `--analyzer` | Additionally call AWS IAM Access Analyzer; needs authorized credentials and AWS CLI, and is not an offline check |
+
+Use the IDs in the stack table when selecting CDK targets. Keep generated `dist/` and `cdk.out/` output untracked.
+
+## Cloud Operations
+
+Deployment requires separately provisioned AWS permissions, CDK bootstrap/foundation prerequisites and Lake Formation setup. Follow [Operations](../Docs/Operations.md), rather than treating deployment as a local setup step. Application workflows do not deploy the foundation; when enabled, their `dev`/`main` pushes also publish frontend assets after the application stacks.
+
+Before teardown, review the exact scope and confirmations in that guide:
+
+- Dev frontend deletion removes Cognito users and application sessions, not just the website.
+- Nonempty S3 buckets can block deletion; the project does not automatically empty them.
+- Demo retains designated stateful resources. Stack deletion is not complete cleanup, and retention is not a backup.
+
+Do not destroy dependencies first or assume retained resources are gone. Local checks and template generation do not prove live permissions, data parity or production readiness.
+
+## Further Reading
+
+The previous detailed guide is preserved unchanged in [README.temp](README.temp) for website authoring, including resource/retention, history-index and asset-publication decisions.
+
+See [architecture](../Docs/Architecture.md), [security and accepted permissions](../Docs/Security.md), [AI constructs](../Docs/AIStack/Infra/README.md), [frontend resources](../Docs/FrontendStack/README.md) and [Glue](../glue/README.md) for focused guides.
