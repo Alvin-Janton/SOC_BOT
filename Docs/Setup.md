@@ -44,7 +44,7 @@ These checks can create ignored local build/assembly output. They do not establi
 
 | Task | Guide / distinction |
 | --- | --- |
-| Glue normalization/parity suite and local outputs | [Glue checks](../glue/README.md#automated-local-checks-and-offline-parquet-parity); local runner writes selected outputs |
+| Glue normalization/parity suite and local outputs | [Glue checks](../glue/README.md#checks-and-parquet-comparison); local runner writes selected outputs |
 | Infrastructure suites | `npm test` uses the existing infrastructure Jest suite; it is not a browser/live QA campaign |
 | Playbook validation/previews | [RAG index guide](AIStack/Lambdas/RAGTool/README.md#index-and-local-validation); generated previews remain untracked |
 | Synthesized IAM policy validation | `node infra/scripts/validate-policies.cjs` checks resolved sizes, namespaces and quotas after synthesis; optional `--analyzer` makes AWS calls |
