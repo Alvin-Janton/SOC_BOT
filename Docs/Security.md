@@ -48,7 +48,7 @@ The shared logging role's separate initialization policy permits `logs:CreateLog
 
 ## Privacy, Recovery and Verification Limits
 
-Evaluator truth/reports must never enter runtime assets, tool corpora, public site assets or search indexes. Raw log values, retrieved Markdown and model output are untrusted. Private session files are plaintext bearer credentials; use the [client handling guide](../scripts/README.md#private-session-file-setup-on-windows).
+Evaluator truth/reports must never enter runtime assets, tool corpora, public site assets or search indexes. Raw log values, retrieved Markdown and model output are untrusted. Private session files are plaintext bearer credentials; use the [client handling guide](../scripts/README.md#setup).
 
 The dev-only public-answer preview is an accepted temporary privacy exception and is unredacted; use synthetic data only and follow its [removal/retention warnings](AIStack/Lambdas/ChatOrchestrator/Request-and-Streaming.md#temporary-dev-response-diagnostics). The saved-retry fault helper remains inactive; no documentation change authorizes activation.
 

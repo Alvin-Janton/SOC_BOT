@@ -32,7 +32,7 @@ Source implementation, operator-reported deployment observations, and independen
 | [AI runtime reference](AIStack/Runtime-Reference.md) | Former streaming/ownership/model/context/tool/replay/retry/Stop detail; historical rollout scope remains explicit |
 | [Frontend runtime reference](FrontendStack/Runtime-Reference.md) | Former UI/static serving/auth/session/registration/recovery/Google detail; current account-scope links and uncertainty warnings |
 | [Glue entry/reference](../glue/README.md) | Former shared/source-specific normalization, provenance/severity, local runner and Parquet parity instructions |
-| [Manual clients](../scripts/README.md) | Former API/chat usage, private Windows ACL/session setup, examples, JSON/streaming contracts, exits and no-resend/unknown-outcome cautions |
+| [Manual clients](../scripts/README.md) | Concise purpose/setup/usage guide with Bash and PowerShell; the previous detailed guide is preserved unchanged in [README.temp](../scripts/README.temp) for website authoring |
 | [Evaluator case reference](../evaluation/Case-Reference.md) | Former baseline scope, runtime-isolation rules, historical dataset observations and parity/calibration limits |
 
 D01 and D02 are resolved in this migration's root/destination material; D12's missing entry points now exist. D03-D11 remain open except for repaired links and closely related obsolete auth/evaluator statements in Authenticated Chat. In particular, the older AI infrastructure/orchestrator/HTML currentness issues, missing Code Guide rows and evaluator module-table omission are not marked fixed.
@@ -40,6 +40,14 @@ D01 and D02 are resolved in this migration's root/destination material; D12's mi
 The new subsystem entries retain some detailed reference text intentionally. Subsequent website migration can shorten them after a reviewed replacement exists. No website placeholders or duplicate archive of the entire old README were introduced. Existing historical plans, operator observations and earlier log entries remain intact. Existing links into removed root sections now point to the relocated destinations.
 
 Verification for this documentation-only change is recorded in the appended log entry. It is not additional browser/race/API validation, a deployment/configuration audit, or approval to restart stopped QA. Docs-only push deployment triggers remain unchanged.
+
+## Scripts Overview Revision (2026-11-24)
+
+The scripts README now answers purpose, workflow, setup and ordinary usage succinctly, with equivalent Bash and PowerShell examples. It uses general private-storage guidance rather than a personal environment. Protocol internals, detailed error/exit semantics, compatibility history and advanced account/ownership examples remain in `scripts/README.temp`, an exact retained copy of the prior guide, not a new current reference or automatically publishable site asset. Essential credential, cost, interruption/no-blind-resend and sign-out warnings remain beside usage. Other subsystem READMEs have not yet received this shorter style pass.
+
+The scripts overview was subsequently expanded with a compact flag table, health/history/pagination/follow-up examples and account-request JSON shapes/commands in both shells. These are usage examples, not restored protocol internals or an instruction to run every account operation. The retained `README.temp` remains unchanged.
+
+The operator reports disabling GitHub Actions workflows. This was not independently checked; committed workflow trigger definitions remain unchanged. Earlier push-trigger warnings describe those definitions and apply again if the workflows are enabled. No workflow changes, deployment or publication were performed by this revision.
 
 ## Summary
 
@@ -49,7 +57,7 @@ The primary problem is discoverability and inconsistent currentness, not a compl
 | --- | --- | --- | --- |
 | Glue | Root README's normalization/local-parity sections; Python module/function docstrings; data CDK and historical specifications | New Glue entry/reference exists; full per-symbol and visual workflow coverage remains absent | Source-reviewed migration complete; shorten retained detail after website replacement |
 | Final architecture | Root architecture list, stack guides, working/final specifications, three standalone HTML walkthroughs | Current overview now exists; several older guides still predate shipped features | Keep current overview; reconcile remaining D03-D09 historical/current conflicts |
-| Chat/API scripts | Extensive root README usage/contracts; Python docstrings; authenticated-chat guide | New scripts-local entry/reference consolidates transport/session/stream usage; full symbol index is still absent | Source-reviewed migration complete; later publish full client reference |
+| Chat/API scripts | Concise scripts README; retained `README.temp`; Python docstrings; authenticated-chat guide | Overview now separates ordinary usage from retained technical detail; full symbol index is still absent | Short overview source-reviewed; use retained material for later website reference |
 | Evaluation | Substantial `evaluation/README.md`, module docstrings, prompt and case contracts | Needs clearer navigation, visual pipeline, full symbol reference, and separation of implementation from historical run notes | Condense its entry guide only after preserving its detailed contracts |
 
 The documentation hub, current architecture, infrastructure/Glue/client entry points, setup/operations/security guides and retained runtime references now exist. Remaining gaps include deeper Data/foundation reference, a consolidated public/internal route map, shared-contract ownership, full frontend state/rendering reference, a configuration/limits index, and complete logging/privacy/verification maps.
@@ -224,7 +232,7 @@ Start here before website construction. The goal is quick orientation and correc
 | 1 - Source-reviewed | `README.md`, `Docs/README.md`, `Docs/Architecture.md` | Current project status, current stack/trust/data-flow map, prerequisites, documentation hub, and clear labels/links for historical plans |
 | 2 - Partial | D01-D02 resolved; D03-D09 remain in older guides and HTML | Stop readers being directed to nonexistent future work or obsolete contracts; preserve historical examples and unverified deployment statements |
 | 3 - Migrated | `glue/README.md`; detailed text intentionally retained | Purpose, four-source module map, pipeline outline, config/modes, quarantine/partition invariants, local-versus-Spark limitations and links to retained detail |
-| 4 - Migrated | `scripts/README.md`; detailed safety/usage text intentionally retained | Client roles/import map, minimal explicit usage, private session/secret handling, replay/error behavior and live/paid-operation warnings |
+| 4 - Overview revised | Concise `scripts/README.md`; detailed guide preserved unchanged in `scripts/README.temp` | General setup, Bash/PowerShell usage and essential warnings; advanced contracts retained for the website |
 | 5 - Partial | New `infra/README.md`, setup/operations/security and runtime references; existing long frontend/auth/history/AI entries remain | Entry/construct map, environment and deployment boundaries, route ownership, offline versus live commands; no workflow changes |
 | 6 | Evaluation entry/module-map refresh; orchestrator Code Guide omissions | Add missing module links, concise stage map and reading order; retain privacy/scoring/compatibility warnings |
 | 7 | Rebalance lengthy guides after their detailed replacements exist | Shorten entry guides without broken links or information loss; update this inventory's evidence/status as work lands |
