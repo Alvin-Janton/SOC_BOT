@@ -20,7 +20,7 @@ GETs use the existing BFF/origin authorizer; the messages template resolves only
 one bounded concrete ID and exact method ARN. GET can omit Origin, while POST chat
 still requires exact Origin. The frontend now restores selected saved messages
 and current statuses, with bounded explicit older-page reads and a newest-page
-refresh control. See the [frontend history guide](../../frontend/README.md#saved-messages-statuses-and-explicit-pagination)
+refresh control. See the [frontend history guide](../../frontend/README.temp#saved-messages-statuses-and-explicit-pagination)
 for account-scoped cache, first-page readiness, local streaming/retry separation
 and scroll behavior. Static publication, workflows and authentication are unchanged.
 The shared reader Lambda is 60 seconds; list processing/integration stays 8/10
@@ -89,7 +89,7 @@ One explicit frontend click retains one navigation/send/logout lock across GET
 and the existing streaming POST; drafts and original local snapshots remain.
 No automatic retries, new turn IDs, duplicate users, unknown-outcome feature or
 truncated continuation are added. See the [runtime contract](../../infra/lambdas/frontend/conversation-history/README.md#read-only-retry-preparation)
-and [frontend behavior](../../frontend/README.md#durable-retry-of-the-latest-failed-turn).
+and [frontend behavior](../../frontend/README.temp#durable-retry-of-the-latest-failed-turn).
 
 The required storage/status fields need a [coordinated maintenance rollout](../AIStack/Lambdas/ChatOrchestrator/Persistence-and-Context.md#coordinated-fresh-data-rollout).
 Stop traffic, drain writers, clear only designated old conversation items and
@@ -159,8 +159,8 @@ Demo Google stays disabled. The UI supports email/password registration,
 confirmation/resend, recovery/reset and protected account/password settings;
 Google controls are visible for the current dev-only rollout, with no frontend
 toggle; backend activation remains authoritative. The shared UI is not
-Google-ready in demo. See [page/API and uncertainty handling](../../frontend/README.md#emailpassword-account-pages)
-and [Google browser outcomes](../../frontend/README.md#google-login-linking-and-browser-returns).
+Google-ready in demo. See [page/API and uncertainty handling](../../frontend/README.temp#emailpassword-account-pages)
+and [Google browser outcomes](../../frontend/README.temp#google-login-linking-and-browser-returns).
 Login uses top-level GET start; protected linking POSTs only fresh password proof
 before immediate navigation to the validated Google URL. Callback presentation
 uses a bounded, same-origin 303 result page; `/me` alone establishes a usable
@@ -249,7 +249,7 @@ publish identical HTML at `index.html` and extensionless `login`, `signup`,
 `text/html` and revalidation headers, so `/` and `/login` refresh directly.
 Hashed assets are immutable, uploaded before entries and retained across releases.
 One `/*` invalidation is submitted after upload without a polling waiter. See the
-[frontend publishing guide](../../frontend/README.md#publishing-and-serving) for
+[frontend publishing guide](../../frontend/README.temp#publishing-and-serving) for
 strict output validation, ordering/failure limits and dev bucket emptying.
 [CDK's OAC-backed origin](https://docs.aws.amazon.com/cdk/api/v2/docs/aws-cdk-lib.aws_cloudfront_origins.S3BucketOrigin.html)
 does not require a public bucket or auto-delete custom resource.
@@ -585,7 +585,7 @@ account/chat build to the validated frontend bucket and submits a CloudFront inv
 No legacy conversations are migrated. Origin protection remains defined in CDK,
 independent of published assets. After an authorized deployment, validate `/`,
 `/login`, `/api/health` and the authenticated flows using the
-[frontend checklist](../../frontend/README.md#operator-validation-after-deployment).
+[frontend checklist](../../frontend/README.temp#operator-validation-after-deployment).
 CloudFront operations may take
 several minutes; existing 30-minute workflow timeouts are unchanged. A timeout
 does not prove CloudFormation has stopped; inspect live state separately before

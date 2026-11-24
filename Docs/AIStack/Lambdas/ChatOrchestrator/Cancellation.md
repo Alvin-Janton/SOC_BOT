@@ -5,7 +5,7 @@ a model tool, Lambda termination, stream-disconnect side effect, or guarantee of
 immediate provider termination or zero additional charges. The implementation
 reuses the Frontend history Lambda, the existing chat table and orchestrator.
 See the [HTTP contract](../../../../infra/lambdas/frontend/conversation-history/README.md#attempt-scoped-stop)
-and [frontend controls](../../../../frontend/README.md#explicit-stop).
+and [frontend controls](../../../../frontend/README.temp#explicit-stop).
 
 ## Intent and completion ordering
 

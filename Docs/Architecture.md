@@ -38,7 +38,7 @@ Same-profile tabs share the session cookie. Memory-only account generations, inv
 
 Ordinary same-account checks retain a gated workspace and draft; confirmed boundaries reset private state. Headerless legacy clients retain their original contracts. Reload is not live-stream resumption. An accepted backend request can finish after logout, revocation or disconnect; authentication is admission-only.
 
-Retry preparation is a read-only eligibility check followed by a separate explicit submission that revalidates admission. Stop records attempt-scoped intent: HTTP 202 means Stopping, not confirmed cancellation or immediate provider termination. See [cross-tab isolation](../frontend/README.md#cross-tab-account-isolation), [history/retry](../infra/lambdas/frontend/conversation-history/README.md), and [cancellation](AIStack/Lambdas/ChatOrchestrator/Cancellation.md).
+Retry preparation is a read-only eligibility check followed by a separate explicit submission that revalidates admission. Stop records attempt-scoped intent: HTTP 202 means Stopping, not confirmed cancellation or immediate provider termination. See [cross-tab isolation](../frontend/README.temp#cross-tab-account-isolation), [history/retry](../infra/lambdas/frontend/conversation-history/README.md), and [cancellation](AIStack/Lambdas/ChatOrchestrator/Cancellation.md).
 
 ## Environments and Verification
 

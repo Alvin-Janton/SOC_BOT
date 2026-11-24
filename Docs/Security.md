@@ -54,7 +54,7 @@ The dev-only public-answer preview is an accepted temporary privacy exception an
 
 Cognito password mutation and DynamoDB session-version revocation are not atomic. Confirmed password success/unconfirmed revocation and unknown mutation outcomes require different handling; cookie deletion is not global revocation proof. Retain the [administrator recovery runbook](../infra/lambdas/frontend/auth/README.md#administrator-recovery-runbook). Cognito out-of-band synchronization remains deferred.
 
-[Frontend operator observations](../frontend/README.md#focused-operator-validation-2026-11-24) cover only named cases. Retention on demo stack deletion is not backup. API throttling/WAF, prompt policy, local mocks/builds and passing validation do not establish hard cost ceilings, complete privacy, semantic correctness or a finished QA campaign.
+[Frontend operator observations](../frontend/README.temp#focused-operator-validation-2026-11-24) cover only named cases. Retention on demo stack deletion is not backup. API throttling/WAF, prompt policy, local mocks/builds and passing validation do not establish hard cost ceilings, complete privacy, semantic correctness or a finished QA campaign.
 
 ## Cost Constraint
 

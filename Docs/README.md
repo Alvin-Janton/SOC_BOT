@@ -37,6 +37,6 @@ These references retain useful material formerly in the root README. Some remain
 
 [Final Spec](Final_Spec.md) is a proposed pre-implementation design; [AI Working Spec](AIStack_Spec-Temp.md) mixes historical decisions and later contracts. Neither is a complete current architecture. The older [orchestrator](../Orchestrator_Execution_Flow.html), [query](../Query_Execution_Flow.html), and [authentication](FrontendStack/Authentication-Execution-Flow.html) HTML walkthroughs contain scoped snapshots; the inventory identifies remaining drift.
 
-[logs.md](../logs.md) records changes, not a single current contract. The [focused operator result table](../frontend/README.md#focused-operator-validation-2026-11-24) records only named observations; incomplete QA remains incomplete. Source review, local checks, operator reports, and independently verified deployment behavior must not be conflated.
+[logs.md](../logs.md) records changes, not a single current contract. The [focused operator result table](../frontend/README.temp#focused-operator-validation-2026-11-24) records only named observations; incomplete QA remains incomplete. Source review, local checks, operator reports, and independently verified deployment behavior must not be conflated.
 
 Evaluator answer keys, reports, credentials, local datasets, and diagnostic payloads are not automatically publishable website content. See the inventory's publication constraints before migrating material to site assets/search.

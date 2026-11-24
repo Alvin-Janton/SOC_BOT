@@ -84,7 +84,7 @@ existing error codes/statuses; all other JSON APIs and pre-handler gateway denia
 are unchanged. The frontend result page cleans its query and checks `/me` before
 authenticated navigation. Result hints are forgeable display data, not session/
 link evidence or mutation authority. No new Google redirect URI is required.
-See the [outcome mapping and dev operator checklists](../../../../frontend/README.md#google-login-linking-and-browser-returns).
+See the [outcome mapping and dev operator checklists](../../../../frontend/README.temp#google-login-linking-and-browser-returns).
 
 See [Google setup, collision justification and limits](../../../../Docs/FrontendStack/Google-Login.md)
 for staged provisioning, transaction fields and later operator validation.
@@ -466,4 +466,4 @@ After the existing session/proof resolution, a different validated subject retur
 
 Change-password and linking-start compare before fresh password/provider proof and transaction work, retaining their later original-session revalidation. Bound logout first resolves a usable current session within the existing budget; mismatch cannot delete that session. Missing, expired or malformed cookies still retain logout's existing idempotent clearing behavior when no usable session exists, but an invalid hint remains a 400. Unbound logout retains its original path. The error never discloses the actual subject. Existing no-store/correlation, origin, session-version/disablement and OAuth checks remain unchanged; `/me`, public credential/code routes and Google GET navigation/callback contracts are unchanged.
 
-The [browser guide](../../../../frontend/README.md#cross-tab-account-isolation) explains captured scopes and identity-free invalidation. Hints cannot supply or override authentication. A request already accepted before another tab changes the shared cookie can still finish; browser cookie delivery is not transactional with local generation checks. No session lifetime, storage, IAM, provider client or endpoint change is introduced.
+The [browser guide](../../../../frontend/README.temp#cross-tab-account-isolation) explains captured scopes and identity-free invalidation. Hints cannot supply or override authentication. A request already accepted before another tab changes the shared cookie can still finish; browser cookie delivery is not transactional with local generation checks. No session lifetime, storage, IAM, provider client or endpoint change is introduced.

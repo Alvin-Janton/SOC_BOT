@@ -195,7 +195,7 @@ nosniff, with independently separated cookies and no copied provider data. Exist
 clearLinkCookie/clearApplicationCookie flags still govern cleanup; invalid/unowned
 callbacks cannot clear another session or be promoted to a cancellation.
 
-The [frontend result page](../../frontend/README.md#google-login-linking-and-browser-returns)
+The [frontend result page](../../frontend/README.temp#google-login-linking-and-browser-returns)
 treats codes as forgeable hints, immediately removes the query and independently
 checks `/me`. It neither verifies a durable provider link nor exposes a linked
 badge; session outages do not hide partial-success warnings. It never reruns a

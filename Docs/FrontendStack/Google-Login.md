@@ -1,7 +1,7 @@
 # Dev Google login through Cognito
 
 This is source/CDK wiring for an operator-activated dev flow, not a report of live
-browser verification. The [frontend UI](../../frontend/README.md#google-login-linking-and-browser-returns)
+browser verification. The [frontend UI](../../frontend/README.temp#google-login-linking-and-browser-returns)
 now exposes Google controls for dev, and authenticated chat ownership is wired.
 Demo Google stays disabled. The existing password client, its verifier
 audience, pool sign-in settings, session keys and origin/WAF protections are preserved.
@@ -166,7 +166,7 @@ existing action/navigation locks. Controls have no frontend feature flag; the
 backend activation checks remain authoritative and demo is not Google-ready.
 The public result code is a forgeable presentation hint, not session/link proof
 or permission to mutate anything. Refresh of clean `/auth/result` is neutral.
-See the [full outcome mapping and operator checklist](../../frontend/README.md#google-login-linking-and-browser-returns).
+See the [full outcome mapping and operator checklist](../../frontend/README.temp#google-login-linking-and-browser-returns).
 No new provider callback registration is required; retain the Cognito federation
 callback and existing direct-link API callback, never add `/auth/result` as one.
 

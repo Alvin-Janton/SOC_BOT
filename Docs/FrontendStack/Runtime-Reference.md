@@ -28,7 +28,7 @@ icon resets the page chain, and **Load older messages** fetches one snapshot-bou
 page per click while preserving scroll. Individual messages may split a turn
 across pages. Saved history never reconstructs retries or reconnects a stream;
 local drafts/request snapshots disappear on reload. Existing live streaming,
-automatic titles and exact retained local retries remain. See the [frontend guide](../../frontend/README.md#saved-messages-statuses-and-explicit-pagination)
+automatic titles and exact retained local retries remain. See the [frontend guide](../../frontend/README.temp#saved-messages-statuses-and-explicit-pagination)
 for readiness, unknown/running statuses, safe errors and later CloudFront checks.
 The operator confirmed the messages API's owned response and missing/foreign 404
 gate; pagination, byte limits, status/retry cases and UI races remain unverified live.
@@ -73,8 +73,8 @@ Cognito and DynamoDB are not atomic. Confirmed password success with unconfirmed
 
 ## Account Isolation and Related Contracts
 
-[Cross-tab account isolation](../../frontend/README.md#cross-tab-account-isolation) documents captured generations, invalidation hints, session-check gating and stale-result suppression. The optional expected-user header is compared with the independently verified cookie principal before protected business effects; it is not proof of authentication. Headerless terminal clients keep their existing contracts. Backend admission can outlive logout/disconnect, and a browser cannot undo already-delivered Set-Cookie through a local generation guard.
+[Cross-tab account isolation](../../frontend/README.temp#cross-tab-account-isolation) documents captured generations, invalidation hints, session-check gating and stale-result suppression. The optional expected-user header is compared with the independently verified cookie principal before protected business effects; it is not proof of authentication. Headerless terminal clients keep their existing contracts. Backend admission can outlive logout/disconnect, and a browser cannot undo already-delivered Set-Cookie through a local generation guard.
 
 For implementation details use the [auth Lambda](../../infra/lambdas/frontend/auth/README.md), [history/retry/Stop Lambda](../../infra/lambdas/frontend/conversation-history/README.md), [Google login](Google-Login.md), [Google linking](Google-Linking.md), and [cancellation](../AIStack/Lambdas/ChatOrchestrator/Cancellation.md) guides.
 
-Earlier slice notes above retain their implementation-time verification limits. The [focused Nov 24 observations](../../frontend/README.md#focused-operator-validation-2026-11-24) update only named checks; saved-retry overlap remains inconclusive. The Cognito out-of-band issue remains deferred and the broader QA campaign remains stopped.
+Earlier slice notes above retain their implementation-time verification limits. The [focused Nov 24 observations](../../frontend/README.temp#focused-operator-validation-2026-11-24) update only named checks; saved-retry overlap remains inconclusive. The Cognito out-of-band issue remains deferred and the broader QA campaign remains stopped.
