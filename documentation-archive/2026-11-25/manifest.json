@@ -1,0 +1,225 @@
+{
+  "schema_version": 1,
+  "captured_on": "2026-11-25",
+  "source_commit": "f1c7220218cd3b5eafae80d0e8121653dd409971",
+  "scope": "27 pre-consolidation Docs files only; not a deployed-state or publication audit",
+  "original_links": "Frozen bytes retain original relative URLs. Resolve them from original repository paths; use this manifest for relocated documentation. Source links refer to the captured commit. Archives are authoring inputs, not a mirrored website.",
+  "files": [
+    {
+      "original": "Docs/AIStack_Spec-Temp.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/AIStack_Spec-Temp.md",
+      "bytes": 58790,
+      "sha256": "2d1d703e5fc6cfcef86b6528fffbbb8f3862d76dbe51e5a9bab77a17e8e9387d",
+      "disposition": "historical-archive",
+      "current_destination": "documentation-archive/2026-11-25/Docs/AIStack_Spec-Temp.md"
+    },
+    {
+      "original": "Docs/Architecture.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/Architecture.md",
+      "bytes": 6180,
+      "sha256": "c1e226fe6ebed828ba97a8c1c9517eeaf01f1b1be9c956c1f93c2b4b31b9f117",
+      "disposition": "keep-concise",
+      "current_destination": "Docs/Architecture.md"
+    },
+    {
+      "original": "Docs/Documentation-Inventory.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/Documentation-Inventory.md",
+      "bytes": 52954,
+      "sha256": "6fdf2c2667f02189ff5e95236a62c28b40869e56e37dad35ffaeefd87a0fa636",
+      "disposition": "keep-concise",
+      "current_destination": "Docs/Documentation-Inventory.md"
+    },
+    {
+      "original": "Docs/Final_Spec.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/Final_Spec.md",
+      "bytes": 92811,
+      "sha256": "10e5a18ecadb050f494e55aa0b10c0ff7e6a698667d6898e019aa30abf7bdf4b",
+      "disposition": "historical-archive",
+      "current_destination": "documentation-archive/2026-11-25/Docs/Final_Spec.md"
+    },
+    {
+      "original": "Docs/Operations.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/Operations.md",
+      "bytes": 13241,
+      "sha256": "d5b2f445746dcde44822098b80a1726c857b8ca3540bbb23e02e38d51dfaad2b",
+      "disposition": "keep-concise",
+      "current_destination": "Docs/Operations.md"
+    },
+    {
+      "original": "Docs/README.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/README.md",
+      "bytes": 3979,
+      "sha256": "980787f1cfdb47bda02efd1eff6fe0b026a57b6c9995e635ecf8dd3765c02bcc",
+      "disposition": "keep-concise",
+      "current_destination": "Docs/README.md"
+    },
+    {
+      "original": "Docs/Security.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/Security.md",
+      "bytes": 12878,
+      "sha256": "cb6f637e995e9059e70e233f89314fc5f31d7a16aff96c39fe71d792d7d1f98c",
+      "disposition": "keep-concise",
+      "current_destination": "Docs/Security.md"
+    },
+    {
+      "original": "Docs/Setup.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/Setup.md",
+      "bytes": 5046,
+      "sha256": "03ebf9f47a4775b06acd77c2bbb31329614465a0bc0f95f2819777d8fb4cea72",
+      "disposition": "keep-concise",
+      "current_destination": "Docs/Setup.md"
+    },
+    {
+      "original": "Docs/AIStack/Runtime-Reference.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/AIStack/Runtime-Reference.md",
+      "bytes": 13376,
+      "sha256": "7d4c80eaf29b5d67f20580df73d3800353af6e26f97f489dafde7e601160820c",
+      "disposition": "website-reference",
+      "current_destination": "documentation-archive/2026-11-25/Docs/AIStack/Runtime-Reference.md"
+    },
+    {
+      "original": "Docs/AIStack/Infra/README.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/AIStack/Infra/README.md",
+      "bytes": 18319,
+      "sha256": "180ceafb1d5bf8740f73c09616335fcb2b790e8d05b88b6edb4ae023700b19f3",
+      "disposition": "summarize-and-link",
+      "current_destination": "infra/README.md#stack-layout"
+    },
+    {
+      "original": "Docs/AIStack/Lambdas/AthenaQueryTool/README.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/AIStack/Lambdas/AthenaQueryTool/README.md",
+      "bytes": 9095,
+      "sha256": "645c17c377956bcaa478271bbba3f72c2c6d12d10a9d29cb24aff4c83585ec6f",
+      "disposition": "summarize-and-link",
+      "current_destination": "Docs/Guides/Investigation-Tools.md"
+    },
+    {
+      "original": "Docs/AIStack/Lambdas/ChatOrchestrator/Adaptive-Thinking.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/AIStack/Lambdas/ChatOrchestrator/Adaptive-Thinking.md",
+      "bytes": 21520,
+      "sha256": "57cb70fc80f8aad794e3eada34777c721ca2ec10fcbb4e629edba8c3713fde4f",
+      "disposition": "website-reference",
+      "current_destination": "documentation-archive/2026-11-25/Docs/AIStack/Lambdas/ChatOrchestrator/Adaptive-Thinking.md"
+    },
+    {
+      "original": "Docs/AIStack/Lambdas/ChatOrchestrator/Agent-Loop-and-Tools.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/AIStack/Lambdas/ChatOrchestrator/Agent-Loop-and-Tools.md",
+      "bytes": 38544,
+      "sha256": "95a3c896b45eceb9d4062cea04522c407756739cf351ffe07bb1b79e50a9de9e",
+      "disposition": "website-reference",
+      "current_destination": "documentation-archive/2026-11-25/Docs/AIStack/Lambdas/ChatOrchestrator/Agent-Loop-and-Tools.md"
+    },
+    {
+      "original": "Docs/AIStack/Lambdas/ChatOrchestrator/Cancellation.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/AIStack/Lambdas/ChatOrchestrator/Cancellation.md",
+      "bytes": 8057,
+      "sha256": "2befe5d2be8950e20692c0758518ee331edbb18d2244f06f7bce8c92c8e18df2",
+      "disposition": "website-reference",
+      "current_destination": "documentation-archive/2026-11-25/Docs/AIStack/Lambdas/ChatOrchestrator/Cancellation.md"
+    },
+    {
+      "original": "Docs/AIStack/Lambdas/ChatOrchestrator/Code-Guide.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/AIStack/Lambdas/ChatOrchestrator/Code-Guide.md",
+      "bytes": 10160,
+      "sha256": "3833966b1eb173f55016f047a14b99ef9894a0629226814f46aebab766612d3e",
+      "disposition": "summarize-and-link",
+      "current_destination": "Docs/Guides/Orchestration.md#source-map"
+    },
+    {
+      "original": "Docs/AIStack/Lambdas/ChatOrchestrator/End-to-End-Data-Flow.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/AIStack/Lambdas/ChatOrchestrator/End-to-End-Data-Flow.md",
+      "bytes": 41159,
+      "sha256": "0d73f505ce544bc1f2333f2b5413c6b92d6e29898849d0f5a310454e04f52e21",
+      "disposition": "historical-archive",
+      "current_destination": "documentation-archive/2026-11-25/Docs/AIStack/Lambdas/ChatOrchestrator/End-to-End-Data-Flow.md"
+    },
+    {
+      "original": "Docs/AIStack/Lambdas/ChatOrchestrator/Persistence-and-Context.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/AIStack/Lambdas/ChatOrchestrator/Persistence-and-Context.md",
+      "bytes": 36716,
+      "sha256": "40fe34cd401430814827b812acd7a021be31076f0be97a74251a92d1f2b5b7c1",
+      "disposition": "website-reference",
+      "current_destination": "documentation-archive/2026-11-25/Docs/AIStack/Lambdas/ChatOrchestrator/Persistence-and-Context.md"
+    },
+    {
+      "original": "Docs/AIStack/Lambdas/ChatOrchestrator/RAG-Tools.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/AIStack/Lambdas/ChatOrchestrator/RAG-Tools.md",
+      "bytes": 17534,
+      "sha256": "1ed42b5da2a1cf13edbec90c6f4cf978032eb270dd0a3929db418937ddfc64f3",
+      "disposition": "website-reference",
+      "current_destination": "documentation-archive/2026-11-25/Docs/AIStack/Lambdas/ChatOrchestrator/RAG-Tools.md"
+    },
+    {
+      "original": "Docs/AIStack/Lambdas/ChatOrchestrator/README.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/AIStack/Lambdas/ChatOrchestrator/README.md",
+      "bytes": 13240,
+      "sha256": "bacd7a3ac28a296dd835014ff1cd7d53ae5b9324fce1918a330845b98508688b",
+      "disposition": "summarize-and-link",
+      "current_destination": "Docs/Guides/Orchestration.md"
+    },
+    {
+      "original": "Docs/AIStack/Lambdas/ChatOrchestrator/Request-and-Streaming.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/AIStack/Lambdas/ChatOrchestrator/Request-and-Streaming.md",
+      "bytes": 24003,
+      "sha256": "b98932923ab11ab83b711046043b9261704776613210cb39640cf00615ac5740",
+      "disposition": "website-reference",
+      "current_destination": "documentation-archive/2026-11-25/Docs/AIStack/Lambdas/ChatOrchestrator/Request-and-Streaming.md"
+    },
+    {
+      "original": "Docs/AIStack/Lambdas/RAGTool/README.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/AIStack/Lambdas/RAGTool/README.md",
+      "bytes": 34941,
+      "sha256": "59646b3a7c4520faf51111d9bc1404b0847d5a5513dd2b3e18af3eaf7e6f8193",
+      "disposition": "summarize-and-link",
+      "current_destination": "Docs/Guides/Investigation-Tools.md"
+    },
+    {
+      "original": "Docs/FrontendStack/Authenticated-Chat.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/FrontendStack/Authenticated-Chat.md",
+      "bytes": 13360,
+      "sha256": "6215ef91719f679f9b6a5895e59b55780763ac1527dd0b693d92e31c1e26454d",
+      "disposition": "summarize-and-link",
+      "current_destination": "Docs/Guides/Authentication.md"
+    },
+    {
+      "original": "Docs/FrontendStack/Authentication-Execution-Flow.html",
+      "snapshot": "documentation-archive/2026-11-25/Docs/FrontendStack/Authentication-Execution-Flow.html",
+      "bytes": 221209,
+      "sha256": "f6494b947e46bc4fff0dc51fadded9e4be33790b4e6fce58b0c5ba250a98865b",
+      "disposition": "website-reference",
+      "current_destination": "documentation-archive/2026-11-25/Docs/FrontendStack/Authentication-Execution-Flow.html"
+    },
+    {
+      "original": "Docs/FrontendStack/Google-Linking.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/FrontendStack/Google-Linking.md",
+      "bytes": 18234,
+      "sha256": "c773324deffb6b8151aa1d2645bcac3cdb798d95ec195463970728fd1a8d5f23",
+      "disposition": "summarize-and-link",
+      "current_destination": "Docs/Guides/Google-Linking.md"
+    },
+    {
+      "original": "Docs/FrontendStack/Google-Login.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/FrontendStack/Google-Login.md",
+      "bytes": 14737,
+      "sha256": "aeac8b4c12c3d4cf0eeb59d239a376a123a324bf3e2bf172c8e1d9482ab277d5",
+      "disposition": "summarize-and-link",
+      "current_destination": "Docs/Guides/Google-Login.md"
+    },
+    {
+      "original": "Docs/FrontendStack/README.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/FrontendStack/README.md",
+      "bytes": 58356,
+      "sha256": "7ae72b428b7bb3e3e6e035c53d7b75c8f1e5f8b44844ce3d9bb6a93f692eb326",
+      "disposition": "summarize-and-link",
+      "current_destination": "infra/README.md#stack-layout"
+    },
+    {
+      "original": "Docs/FrontendStack/Runtime-Reference.md",
+      "snapshot": "documentation-archive/2026-11-25/Docs/FrontendStack/Runtime-Reference.md",
+      "bytes": 15797,
+      "sha256": "61f3a5e8eaccb0b14022d831ccb0e5d95706b77f690967c7251e4e80f53bf254",
+      "disposition": "website-reference",
+      "current_destination": "documentation-archive/2026-11-25/Docs/FrontendStack/Runtime-Reference.md"
+    }
+  ]
+}

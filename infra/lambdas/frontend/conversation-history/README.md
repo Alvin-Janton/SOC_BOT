@@ -391,7 +391,7 @@ local exact retries and borrowed tool-evidence reuse remain separate contracts.
 
 The operator confirmed the preceding message UI was reviewed, deployed and
 validated before implementation. The new required storage/status fields require
-a [coordinated fresh-data maintenance rollout](../../../../Docs/AIStack/Lambdas/ChatOrchestrator/Persistence-and-Context.md#coordinated-fresh-data-rollout):
+a [coordinated fresh-data maintenance rollout](../../../../documentation-archive/2026-11-25/Docs/AIStack/Lambdas/ChatOrchestrator/Persistence-and-Context.md#coordinated-fresh-data-rollout):
 stop submissions, drain executions, clear only designated conversation items,
 coordinate writer/reader/frontend publication and existing invalidation, verify
 new assets, and start fresh before resuming traffic. Do not delete tables/auth
@@ -461,7 +461,7 @@ adds only ConditionCheckItem on that same exact table, leaving its auth-session
 condition-check statement unchanged. No Put/Delete/Scan, new service/table/index,
 role, reverse dependency or broad read/write grant is added.
 
-See [cooperative control, final persistence and operator rollout](../../../../Docs/AIStack/Lambdas/ChatOrchestrator/Cancellation.md).
+See [cooperative control, final persistence and operator rollout](../../../../documentation-archive/2026-11-25/Docs/AIStack/Lambdas/ChatOrchestrator/Cancellation.md).
 Deploy the foundation boundary first and drain old workers before publishing the
 coordinated writer/reader/frontend update. Existing valid durable-retry records
 need no cleanup/backfill for optional cancel_requested_at. Python clients remain

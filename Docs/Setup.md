@@ -1,61 +1,69 @@
 # Setup and Existing Checks
 
-Commands assume the repository root unless noted. This guide does not authorize deployment, account creation, live validation, or paid evaluation. Read [Operations](Operations.md) before pushing to deployment branches.
+Run commands from the repository root. Local development does not require deploying AWS resources. Read [Operations](Operations.md) before pushing deployment branches or running any cloud/publishing command.
 
-## Prerequisites and Local Preview
+## Prerequisites
 
-The repository targets Node.js 22 with a shared root lockfile. `@soc-bot/infra` contains the TypeScript CDK application; `@soc-bot/frontend` contains the Vite/React browser application.
+- Node.js 22 and the root npm lockfile for the infrastructure/frontend workspaces.
+- Python 3.11+ only for the [manual clients](../scripts/README.md), [Glue tools](../glue/README.md) or [evaluator](../evaluation/README.md). Install their separate optional dependencies only when needed.
+- No populated environment file, AWS credentials or separate frontend install for the disconnected browser preview.
 
-Use `npm ci` with the committed shared lockfile. The manual Python clients require Python 3.11+ and only the standard library; Glue comparison and evaluation have separate requirements files. Use an existing/chosen Python environment rather than installing every optional tool for UI work.
+**Bash**
 
-```console
+```bash
 npm ci
 npm run frontend:dev
 ```
 
-The Vite preview binds to loopback. It is disconnected: `/login` makes no API requests and `/?preview=chat` is an inert layout, not authentication or a session bypass. `npm run frontend:build` typechecks/builds static assets without publishing them. See the [frontend guide](../frontend/README.md) for routes, styles and local behavior.
+**PowerShell**
+
+```powershell
+npm ci
+npm run frontend:dev
+```
+
+Open `http://127.0.0.1:5173/login`, or `http://127.0.0.1:5173/?preview=chat` for the inert layout. Vite is not AWS dev: it cannot authenticate, dispatch chat or retrieve live history. Stop the server before using the same terminal for checks. See [frontend setup](../frontend/README.md#local-setup).
 
 ## Existing Infrastructure Checks
 
-Install dependencies and run the infrastructure checks from the repository root:
+After installation, these existing checks do not need AWS credentials:
 
-```console
-npm ci
+**Bash**
+
+```bash
 npm run lint
 npm run build
+npm run frontend:build
 npm test
-npm run synth -- -- -c devFrontendAllowedClientCidr=203.0.113.1/32
 ```
 
-`npm run synth` synthesizes the foundation plus dev/demo Data, AI and Frontend stacks (`SOC-BOT-<ENV>-DATA`, `SOC-BOT-<ENV>-AI`, `SOC-BOT-<ENV>-FRONTEND`) for `us-east-1` and runs the `AwsSolutionsChecks` cdk-nag rules. The extra `--` forwards CDK arguments through the root npm wrapper; after building, the simpler equivalent is `npm run synth --workspace @soc-bot/infra -- -c devFrontendAllowedClientCidr=203.0.113.1/32`. The reserved CIDR is for offline/PR synthesis only, never a personal deployment allowlist. Full-app synthesis requires the dev IPv4 `/32` context even when selecting demo or foundation; the retired AI API needs no separate CIDR. Use `--lookups=false` and disable EC2 metadata discovery for explicitly offline checks. Synthesis bundles both environments' runtime assets and creates local templates, not AWS resources. Foundation changes, model/profile transitions and drained-traffic rollout requirements belong to [Operations](Operations.md#coordinated-runtime-changes), not these local check commands.
+**PowerShell**
 
-For explicitly offline synthesis, also avoid credential discovery/telemetry and use the established offline guidance in the [RAG local checks](AIStack/Lambdas/RAGTool/README.md#local-checks). Do not add `--analyzer`, run deployment/publication scripts, or invoke a valid evaluator run as an offline check.
-
-A focused AI synthesis command, run from `infra/` after dependency installation, remains:
-
-```console
+```powershell
+npm run lint
 npm run build
-npx cdk synth devAiStack --exclusively --lookups=false -c devFrontendAllowedClientCidr=203.0.113.1/32
+npm run frontend:build
+npm test
 ```
 
-These checks can create ignored local build/assembly output. They do not establish live WAF/streaming, browser races, model behavior, Lake Formation grant authority, deployed data parity, or production readiness.
+The root build/test commands target infrastructure/runtime code; frontend building is separate. These checks may create ignored output. They are not browser tests, live permissions checks, model evaluation or deployed-data parity verification. Do not add/change tests without explicit approval for that task.
 
-## Other Checks and Side Effects
+### Template Inspection
+
+The [infrastructure guide](../infra/README.md#inspect-generated-templates) gives the synthesis and policy-inspection commands. Full-app synthesis needs `devFrontendAllowedClientCidr` even when selecting demo/foundation; the reserved example is a template placeholder, never a deployment allowlist.
+
+Synthesis bundles code and writes local templates; it does not deploy, but **`--lookups=false` alone is not network isolation**. For explicitly offline synthesis, use blocked network access, a synthetic CDK account/Region, disabled EC2 metadata discovery and CLI telemetry, and nonexistent AWS configuration/credential files. Also remove environment/static, profile, web-identity and container credential sources; do not rely only on changing a profile. Review the [retained offline context](../documentation-archive/2026-11-25/Docs/AIStack/Lambdas/RAGTool/README.md#local-checks) if needed.
+
+After synthesis, `node infra/scripts/validate-policies.cjs` reads the existing foundation template. Its optional `--analyzer` calls AWS and is not an offline check.
+
+## Other Tools and Side Effects
 
 | Task | Guide / distinction |
 | --- | --- |
-| Glue normalization/parity suite and local outputs | [Glue checks](../glue/README.md#checks-and-parquet-comparison); local runner writes selected outputs |
-| Infrastructure suites | `npm test` uses the existing infrastructure Jest suite; it is not a browser/live QA campaign |
-| Playbook validation/previews | [RAG index guide](AIStack/Lambdas/RAGTool/README.md#index-and-local-validation); generated previews remain untracked |
-| Synthesized IAM policy validation | `node infra/scripts/validate-policies.cjs` checks resolved sizes, namespaces and quotas after synthesis; optional `--analyzer` makes AWS calls |
-| Manual API/chat clients | [Client guide](../scripts/README.md); actual actions make live requests and chat can incur model/query costs |
-| Local evaluation | [Evaluator guide](../evaluation/README.md); valid runs make paid app/judge calls and authorized DynamoDB reads |
-| Deployment / frontend publication / teardown / smoke workflows | [Operations](Operations.md); explicit live or destructive operator actions, never generic local checks |
+| Glue normalization / Parquet comparison | [Glue](../glue/README.md); local runner replaces selected output files |
+| Playbook validation / previews | [Investigation Tools](Guides/Investigation-Tools.md#local-corpus-validation); previews write under ignored `artifacts/` |
+| Manual API/chat actions | [Clients](../scripts/README.md); real account/API calls, with chat model/query costs |
+| Evaluation | [Evaluator](../evaluation/README.md); valid runs make paid app/judge calls and authorized evidence reads |
+| Deployment / publication / teardown / smoke workflows | [Operations](Operations.md); separately authorized live or destructive work |
 
-The policy validator's optional AWS IAM Access Analyzer mode requires credentials/network access. Temporary resolved policy copies use a synthetic account ID in the operating-system temporary directory; no live analyzer check is implied by offline validation.
-
-## Development Workflow
-
-Changes are designed in a planning task before implementation. Each approved implementation plan is handed to a separate development task, which makes the scoped changes, runs the relevant checks, and reports results. Architectural decisions discovered during implementation should be returned to planning instead of being silently introduced.
-
-Deployment and dev teardown are documented in [Operations](Operations.md); live operation remains with the operator.
+Use the planning/development process in [AGENTS.md](../AGENTS.md) for source changes. Routine documentation work does not require synthesis, paid evaluation, account creation or deployment.

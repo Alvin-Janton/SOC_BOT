@@ -15,6 +15,10 @@ The app uses seven stacks: one shared foundation and a Data, AI and Frontend sta
 
 Application updates follow **Data -> AI -> Frontend**: AI consumes the data resources, and Frontend connects authenticated users to AI. Required foundation changes are reviewed and applied separately by an administrator. Defining a stack in source does not mean it is currently deployed.
 
+AI's query Lambda owns controlled Athena access; its retrieval Lambda reads only the playbook corpus; the orchestrator owns the model/tool loop and conversation persistence without direct security-log reads. Frontend owns the origin/session authorizer, account and history handlers, and authenticated chat integration into AI. Its Cognito pool and session table are separate from AI's conversation table. Neither private tool has a public endpoint.
+
+See [Orchestration](../Docs/Guides/Orchestration.md), [Investigation Tools](../Docs/Guides/Investigation-Tools.md) and [Authentication](../Docs/Guides/Authentication.md) for concise integration guides; exact construct/IAM details remain in the [dated source archive](../documentation-archive/README.md).
+
 ### Dev and Demo
 
 Both environments use the same stack definitions, with separate resources in the configured AWS account in `us-east-1`; they are not separate AWS accounts.
@@ -84,7 +88,7 @@ The IP above is a reserved template-check placeholder, **not a deployment allowl
 | Tool | Option | What it does |
 | --- | --- | --- |
 | CDK | `-c devFrontendAllowedClientCidr=...` | Required IPv4 `/32` context for the whole app, even when selecting demo or foundation; real dev deployment needs the intended public client IP |
-| CDK | `-c devGoogleLoginEnabled=true` | Enable the optional dev Google flow; default `false`. Complete the [Google prerequisites](../Docs/FrontendStack/Google-Login.md) first |
+| CDK | `-c devGoogleLoginEnabled=true` | Enable the optional dev Google flow; default `false`. Complete the [Google prerequisites](../Docs/Guides/Google-Login.md) first |
 | CDK | `-c queryMaxTimeSpanDays=N` | Maximum query window, 1-366 days; default 30 |
 | CDK | `--lookups=false` | Prevent new context lookups; not a credential/network isolation switch |
 | CDK | `--exclusively` | Select only explicitly named stacks, without automatically including dependencies; prerequisites must already be satisfied |
@@ -108,4 +112,4 @@ Do not destroy dependencies first or assume retained resources are gone. Local c
 
 The previous detailed guide is preserved unchanged in [README.temp](README.temp) for website authoring, including resource/retention, history-index and asset-publication decisions.
 
-See [architecture](../Docs/Architecture.md), [security and accepted permissions](../Docs/Security.md), [AI constructs](../Docs/AIStack/Infra/README.md), [frontend resources](../Docs/FrontendStack/README.md) and [Glue](../glue/README.md) for focused guides.
+See [architecture](../Docs/Architecture.md), [security and accepted permissions](../Docs/Security.md), [AI constructs](README.md#stack-layout), [frontend resources](README.md#stack-layout) and [Glue](../glue/README.md) for focused guides.

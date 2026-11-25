@@ -93,4 +93,4 @@ Lint, typechecking, builds and disconnected previews do not establish live authe
 
 The previous detailed guide is preserved unchanged in [README.temp](README.temp) for website authoring, including UI/state contracts, publishing details, cross-tab isolation and dated QA notes. Historical or conflicting statements in that retained copy still need reconciliation before publication; it is not automatically approved public site content.
 
-See [frontend infrastructure](../Docs/FrontendStack/README.md), [authentication](../infra/lambdas/frontend/auth/README.md), [saved history](../infra/lambdas/frontend/conversation-history/README.md) and [Google prerequisites](../Docs/FrontendStack/Google-Login.md) for related guides.
+See [frontend infrastructure](../infra/README.md#stack-layout), [authentication](../infra/lambdas/frontend/auth/README.md), [saved history](../infra/lambdas/frontend/conversation-history/README.md) and [Google prerequisites](../Docs/Guides/Google-Login.md) for related guides.

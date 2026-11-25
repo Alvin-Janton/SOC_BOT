@@ -4,14 +4,14 @@ The frontend stack defines one `SOC-BOT-<ENV>-FRONTEND-AUTH` Lambda for nine
 email/password REST routes plus explicitly activated dev Google login/linking routes.
 It uses the existing Cognito pool, an unchanged password client, a separate Google
 client when enabled and the dedicated auth table. The separate origin authorizer protects these routes plus
-health. The [frontend guide](../../../../Docs/FrontendStack/README.md) describes
+health. The [frontend guide](../../../README.md#stack-layout) describes
 infrastructure, origin-secret handling, TLS and deployment prerequisites.
 
 This implements local source/CDK wiring, not a claim of successful live login.
 The frontend authorizer reuses these session readers for protected `/api/chat`;
 the orchestrator receives the validated Cognito sub, not session data. Legacy
 AI `/chat` retains its isolated temporary owner. See the
-[authenticated chat guide](../../../../Docs/FrontendStack/Authenticated-Chat.md). Public demo remains
+[authenticated chat guide](../../../../Docs/Guides/Authentication.md). Public demo remains
 deferred. Signup, confirmation, resend and password recovery/change are implemented;
 dev Google login/linking are staged/opt-in, while demo Google, unlinking/replacement,
 MFA challenges, renewal and all-device logout/disable APIs are not implemented.
@@ -53,7 +53,7 @@ Only the direct Google linking callback accepts optional query `iss`, requiring
 exact `https://accounts.google.com` with no empty, repeated or conflicting values.
 Missing `iss` is accepted; normal Cognito callback parameters and signed-token
 verification are unchanged.
-See [contracts, state and recovery](../../../../Docs/FrontendStack/Google-Linking.md).
+See [contracts, state and recovery](../../../../Docs/Guides/Google-Linking.md).
 `google/linking.ts` coordinates the flow, `google/link-provider.ts` owns fixed
 provider operations and `google/link-state.ts` owns operational records.
 `sessions.resolveProof` is internal; public session schemas remain unchanged.
@@ -86,7 +86,7 @@ authenticated navigation. Result hints are forgeable display data, not session/
 link evidence or mutation authority. No new Google redirect URI is required.
 See the [outcome mapping and dev operator checklists](../../../../frontend/README.temp#google-login-linking-and-browser-returns).
 
-See [Google setup, collision justification and limits](../../../../Docs/FrontendStack/Google-Login.md)
+See [Google setup, collision justification and limits](../../../../Docs/Guides/Google-Login.md)
 for staged provisioning, transaction fields and later operator validation.
 `google/login.ts` coordinates the flow, `google/oauth-transactions.ts` owns proof/cookie
 consumption, `google/provider.ts` verifies the dedicated Cognito identity,
@@ -447,10 +447,10 @@ with a permanent password. Registration validation instead needs a fresh
 self-service account and real deliverable email; that administrator-created
 account does not exercise code confirmation. Temporary-password and MFA challenges are unsupported.
 The developer does not create accounts or seed live metadata. Use the
-[private-cookie-jar example](../../../../Docs/FrontendStack/README.md#later-manual-auth-validation)
+[private-cookie-jar example](../../../../documentation-archive/2026-11-25/Docs/FrontendStack/README.md#later-manual-auth-validation)
 only after separate deployment authorization. Local build/synthesis and existing
 tests do not establish live Cognito, browser, CSRF or cookie behavior.
-See the [manual registration procedure](../../../../Docs/FrontendStack/README.md#later-manual-registration-validation)
+See the [manual registration procedure](../../../../documentation-archive/2026-11-25/Docs/FrontendStack/README.md#later-manual-registration-validation)
 for prompted passwords/codes; no live user or email is created during implementation.
 
 

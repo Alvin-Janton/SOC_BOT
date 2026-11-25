@@ -1,42 +1,35 @@
 # Documentation
 
-Start with the [project README](../README.md), then choose a guide below. Repository Markdown remains a supported reading path. A more detailed visual site is planned with GitHub Pages in mind, but no site or publishing workflow exists yet.
+Start with the [project README](../README.md), then choose a practical guide below. Repository Markdown remains useful without the future visual website. This documentation describes source and explicitly dated observations, not a production sign-off.
 
-## Start Here
-
-| Guide | Purpose |
-| --- | --- |
-| [Architecture](Architecture.md) | Current component ownership, trust boundaries, and investigation/data flow |
-| [Setup](Setup.md) | Local prerequisites, disconnected preview, and existing checks |
-| [Operations](Operations.md) | Deployment/publication triggers, teardown consequences, legacy retirement, and Lake Formation preflight |
-| [Security and accepted decisions](Security.md) | Runtime isolation, deployment trust, retained policy exceptions, privacy, and costs |
-| [Documentation inventory](Documentation-Inventory.md) | Coverage, known stale sections, reference scope, and migration progress |
-
-## Subsystems
+## Project Guides
 
 | Guide | Purpose |
 | --- | --- |
-| [Frontend workspace](../frontend/README.md) | Browser setup, rendering, account isolation, history/retry/Stop, and dated operator observations |
-| [Infrastructure](../infra/README.md) | CDK composition, resource ownership, retention, and prerequisite boundaries |
-| [Glue](../glue/README.md) | Source/module map, normalization, quarantine/provenance, local runner, and Parquet comparison |
-| [Manual Python clients](../scripts/README.md) | API/chat commands, private sessions, replay, errors, and limits |
-| [Evaluation](../evaluation/README.md) | Local evaluator setup, stages, scoring, privacy, and report handling |
-| [Evaluator case reference](../evaluation/Case-Reference.md) | Migrated case-scope decisions and dataset-parity caveats |
+| [Architecture](Architecture.md) | Components, environments, ownership and investigation/data flows |
+| [Setup](Setup.md) | Local prerequisites, disconnected preview and check commands |
+| [Operations](Operations.md) | Deployment/publication, teardown, compatibility and maintenance safeguards |
+| [Security](Security.md) | Trust boundaries, accepted permission exceptions, privacy and recovery limits |
 
-## Detailed References
+## Integration Guides
 
-These references retain useful material formerly in the root README. Some remain intentionally detailed until reviewed website replacements exist; they are not a reason to duplicate every contract in another entry guide.
+| Guide | Purpose |
+| --- | --- |
+| [Authentication](Guides/Authentication.md) | Cookie-backed sessions, account ownership, browser boundaries and recovery |
+| [Google Login](Guides/Google-Login.md) | Optional dev activation and browser sign-in |
+| [Google Linking](Guides/Google-Linking.md) | Explicit password-account linking and uncertain-outcome handling |
+| [Orchestration](Guides/Orchestration.md) | Turn lifecycle, module map, retry/Stop and private model data |
+| [Investigation Tools](Guides/Investigation-Tools.md) | Controlled queries, playbook retrieval and local corpus validation |
 
-- [AI runtime reference](AIStack/Runtime-Reference.md), [orchestrator module map](AIStack/Lambdas/ChatOrchestrator/Code-Guide.md), and [focused runtime guides](AIStack/Lambdas/ChatOrchestrator/README.md#documentation-and-future-integration).
-- [Query tool](AIStack/Lambdas/AthenaQueryTool/README.md) and [RAG/corpus contract](AIStack/Lambdas/RAGTool/README.md).
-- [Frontend runtime reference](FrontendStack/Runtime-Reference.md), [frontend infrastructure](FrontendStack/README.md), and [authenticated chat](FrontendStack/Authenticated-Chat.md).
-- [Auth Lambda](../infra/lambdas/frontend/auth/README.md), [history/retry/Stop Lambda](../infra/lambdas/frontend/conversation-history/README.md), [Google login](FrontendStack/Google-Login.md), and [Google linking](FrontendStack/Google-Linking.md).
-- [AI infrastructure](AIStack/Infra/README.md) and [retained manual resource-policy diagnostic](../.github/smoke-tests/resource-policy/README.md).
+## Folder Guides
 
-## Historical Material and Evidence
+Use [infra](../infra/README.md), [frontend](../frontend/README.md), [Glue](../glue/README.md), [manual clients](../scripts/README.md) and [evaluation](../evaluation/README.md) for their setup, options and everyday usage. Exact auth/history runtime contracts remain beside [auth](../infra/lambdas/frontend/auth/README.md) and [history](../infra/lambdas/frontend/conversation-history/README.md) until their own reviewed consolidation.
 
-[Final Spec](Final_Spec.md) is a proposed pre-implementation design; [AI Working Spec](AIStack_Spec-Temp.md) mixes historical decisions and later contracts. Neither is a complete current architecture. The older [orchestrator](../Orchestrator_Execution_Flow.html), [query](../Query_Execution_Flow.html), and [authentication](FrontendStack/Authentication-Execution-Flow.html) HTML walkthroughs contain scoped snapshots; the inventory identifies remaining drift.
+## Maintainer References
 
-[logs.md](../logs.md) records changes, not a single current contract. The [focused operator result table](../frontend/README.temp#focused-operator-validation-2026-11-24) records only named observations; incomplete QA remains incomplete. Source review, local checks, operator reports, and independently verified deployment behavior must not be conflated.
+- [Documentation inventory](Documentation-Inventory.md): current coverage, migration mapping, unresolved gaps and website priorities.
+- [Dated source archive](../documentation-archive/README.md): all 27 pre-consolidation Docs files, including historical specifications, technical walkthroughs and old inventory detail. Originals are immutable authoring inputs, not current manuals or automatically publishable pages.
+- [Change log](../logs.md): chronological implementation/verification history, not a single current contract.
+- [Focused operator observations](../frontend/README.temp#focused-operator-validation-2026-11-24): only named checks; saved-retry timing remained inconclusive.
 
-Evaluator answer keys, reports, credentials, local datasets, and diagnostic payloads are not automatically publishable website content. See the inventory's publication constraints before migrating material to site assets/search.
+No website or Pages workflow has been built. Detailed schemas, diagrams, walkthroughs and the complete interface/type/function reference belong in the future site. Review content before publication; never include private evaluator keys/reports, credentials, local evidence or diagnostic payloads in site output/search. A separately approved publication allowlist is required.

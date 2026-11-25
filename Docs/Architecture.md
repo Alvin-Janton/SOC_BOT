@@ -1,6 +1,6 @@
 # Current Architecture
 
-Source-oriented overview reviewed 2026-11-24 against `infra/bin/soc-bot.ts`, the stack/runtime boundaries, and existing subsystem guides. This is not an independent deployed-resource audit or production sign-off. The historical [Final Spec](Final_Spec.md) describes earlier intent.
+Source-oriented overview, with navigation consolidated 2026-11-25. This is not an independent deployed-resource audit or production sign-off. Use the [infrastructure guide](../infra/README.md) for stack contents and environments; the [archived Final Spec](../documentation-archive/2026-11-25/Docs/Final_Spec.md) describes earlier intent, not a current implementation contract.
 
 ## Components and Ownership
 
@@ -38,7 +38,7 @@ Same-profile tabs share the session cookie. Memory-only account generations, inv
 
 Ordinary same-account checks retain a gated workspace and draft; confirmed boundaries reset private state. Headerless legacy clients retain their original contracts. Reload is not live-stream resumption. An accepted backend request can finish after logout, revocation or disconnect; authentication is admission-only.
 
-Retry preparation is a read-only eligibility check followed by a separate explicit submission that revalidates admission. Stop records attempt-scoped intent: HTTP 202 means Stopping, not confirmed cancellation or immediate provider termination. See [cross-tab isolation](../frontend/README.temp#cross-tab-account-isolation), [history/retry](../infra/lambdas/frontend/conversation-history/README.md), and [cancellation](AIStack/Lambdas/ChatOrchestrator/Cancellation.md).
+Retry preparation is a read-only eligibility check followed by a separate explicit submission that revalidates admission. Stop records attempt-scoped intent: HTTP 202 means Stopping, not confirmed cancellation or immediate provider termination. See [authentication/account scope](Guides/Authentication.md), [history/retry](../infra/lambdas/frontend/conversation-history/README.md), and [orchestration](Guides/Orchestration.md).
 
 ## Environments and Verification
 
