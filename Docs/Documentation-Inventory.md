@@ -5,7 +5,7 @@ Reviewed **2026-11-25** against source revision `f1c7220218cd3b5eafae80d0e812165
 ## Documentation Model
 
 - Root/folder READMEs provide purpose, setup and usage. Cross-project Markdown remains useful without a website.
-- Active `Docs/` contains six core files and five consolidated integration guides. Detailed originals remain in a dated authoring archive, not in current navigation as competing manuals.
+- Active `Docs/` contains seven core files, including the first-deployment runbook, and five consolidated integration guides. Detailed originals remain in a dated authoring archive, not in current navigation as competing manuals.
 - The future website supplies detailed architecture, walkthroughs and a searchable interface/type/function reference. No website, generator or Pages workflow is built by this change.
 - Destructive/paid-operation, recovery, compatibility, retention and privacy warnings remain in active Markdown. Historical observations never become new verification claims.
 
@@ -14,7 +14,7 @@ Reviewed **2026-11-25** against source revision `f1c7220218cd3b5eafae80d0e812165
 | Area | Current entry | Detailed authoring source / remaining work |
 | --- | --- | --- |
 | Project and architecture | [Architecture](Architecture.md), [root README](../README.md), [infra](../infra/README.md) | Stack/trust/data diagrams; dedicated foundation/Data resource reference |
-| Setup and operations | [Setup](Setup.md), [Operations](Operations.md) | Consolidated configuration, release/recovery and offline/live verification reference |
+| Setup and operations | [Setup](Setup.md), [First Deployment](Deployment.md), [Operations](Operations.md) | Source-checked first-install order/commands now covered; deeper configuration, release/recovery and offline/live verification reference remains |
 | Security and auth | [Security](Security.md), [Authentication](Guides/Authentication.md) | Full authorizer/session/storage/error and boundary map; code-adjacent auth/history contracts remain active |
 | Google | [Login](Guides/Google-Login.md), [Linking](Guides/Google-Linking.md) | Detailed identity transactions, collision checks and reconciliation |
 | Browser | [Frontend](../frontend/README.md) | Full state/rendering/hook/type reference; `frontend/README.temp` retains earlier detail and dated QA |
@@ -61,6 +61,10 @@ Archive files are immutable historical/technical inputs, not a self-contained we
 | `FrontendStack/Runtime-Reference.md` | Website detail retained | [Frozen original](../documentation-archive/2026-11-25/Docs/FrontendStack/Runtime-Reference.md) |
 
 The compact AI/Frontend resource introductions now live in `infra/README.md`. The orchestrator Code Guide is merged into the current source map; function-level detail remains a website task. Corpus publication and compatibility safeguards were carried into Operations. Historical specifications and the pre-adaptive end-to-end example are no longer current guides.
+
+## First-Deployment Guide Addition (2026-11-25)
+
+The consolidation exposed a missing end-to-end first-install guide: local Setup and maintenance Operations did not explain how to prepare a fresh account. New `Deployment.md` follows administrator prerequisites -> standard CDK bootstrap -> shared foundation -> Lake Formation/GitHub authority -> Data/AI/Frontend -> frontend publication -> prepared raw data/Glue and indexed playbooks -> limited operator validation. It includes matching Bash/PowerShell examples, a dev-first manual alternative to the push-only workflows, exact identity/role/model/output names, fork/OIDC and existing-resource stop points, optional later Google activation, and distinct update/recreation procedures. CLI/source and official AWS/GitHub references were checked without running examples or contacting live accounts. This adds a twelfth active guide; the original 27-file snapshot and prior eleven-file consolidation remain unchanged historical records. Clean-account deployment, live authority/model availability and complete QA remain unverified; broad lake-administrator provisioning is an explicitly reviewed dedicated-account option, not a runtime permission recommendation.
 
 ## Currentness and Omission Tracking
 

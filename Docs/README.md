@@ -8,6 +8,7 @@ Start with the [project README](../README.md), then choose a practical guide bel
 | --- | --- |
 | [Architecture](Architecture.md) | Components, environments, ownership and investigation/data flows |
 | [Setup](Setup.md) | Local prerequisites, disconnected preview and check commands |
+| [First deployment](Deployment.md) | Administrator bootstrap/foundation, lake/GitHub prerequisites, application deployment and content preparation |
 | [Operations](Operations.md) | Deployment/publication, teardown, compatibility and maintenance safeguards |
 | [Security](Security.md) | Trust boundaries, accepted permission exceptions, privacy and recovery limits |
 

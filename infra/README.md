@@ -98,9 +98,9 @@ Use the IDs in the stack table when selecting CDK targets. Keep generated `dist/
 
 ## Cloud Operations
 
-Deployment requires separately provisioned AWS permissions, CDK bootstrap/foundation prerequisites and Lake Formation setup. Follow [Operations](../Docs/Operations.md), rather than treating deployment as a local setup step. Application workflows do not deploy the foundation; when enabled, their `dev`/`main` pushes also publish frontend assets after the application stacks.
+Deployment requires separately provisioned AWS permissions, CDK bootstrap/foundation prerequisites and Lake Formation setup. Follow [First Deployment](../Docs/Deployment.md) for a new installation and [Operations](../Docs/Operations.md) for maintenance/teardown, rather than treating deployment as local setup. Application workflows do not deploy the foundation; when enabled, their `dev`/`main` pushes also publish frontend assets after the application stacks.
 
-Before teardown, review the exact scope and confirmations in that guide:
+Before teardown, review the exact scope and confirmations in Operations:
 
 - Dev frontend deletion removes Cognito users and application sessions, not just the website.
 - Nonempty S3 buckets can block deletion; the project does not automatically empty them.

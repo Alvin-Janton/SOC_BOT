@@ -2,6 +2,8 @@
 
 These are operator safeguards, not commands to execute during local setup. Cloud changes, paid checks, destructive actions and recovery require separate authorization. Use [Setup](Setup.md) for local work and [Security](Security.md) for accepted permission/trust limits.
 
+For a fresh installation, follow [First Deployment](Deployment.md) before the update/maintenance procedures here. It separates account/bootstrap/foundation preparation from application deployment, frontend publication and data/corpus setup.
+
 **Workflow status:** the operator reported disabling GitHub Actions. The committed dev/main push definitions still deploy application stacks and publish frontend assets **when enabled**, without documentation path exclusions. A future Pages workflow alone will not separate those triggers; review that before pushing documentation to deployment branches.
 
 ## Application Stack Deployment and Teardown
@@ -51,7 +53,7 @@ Before deployment, an administrator must separately verify for each affected env
 3. Existing database/table grants, including `IAMAllowedPrincipals`, and any manual grants on the five CloudFormation-owned query principal/resource pairs. Do not mix owners: deletion revokes permissions on the pair, including manual additions.
 4. The matching execution role has actual Lake Formation catalog/grant authority and any data-location permissions required for later catalog replacements/location changes. IAM actions and initial creation ordering do not establish that authority.
 
-Do not change account-wide data-lake settings or unrelated principals/resources. Empty new-table default permissions do not revoke old grants. After successful Data/AI deployment, inspect all five query grants, then revoke **only** this environment database/four tables' `IAMAllowedPrincipals` Super/ALL grant if present. Preserve other grants. Separately verify bounded allowed/denied queries with appropriately authorized operator identities.
+Do not replace account-wide data-lake settings, alter defaults or change unrelated principals/resources as deployment cleanup. Deliberate first-install administrator appointment is a separate reviewed step in [First Deployment](Deployment.md#3-establish-lake-formation-authority), preserving existing administrators/settings. Empty new-table default permissions do not revoke old grants. After successful Data/AI deployment, inspect all five query grants, then revoke **only** this environment database/four tables' `IAMAllowedPrincipals` Super/ALL grant if present. Preserve other grants. Separately verify bounded allowed/denied queries with appropriately authorized operator identities.
 
 The old record confirmed only the service-linked-role prerequisite, not the complete preflight. See the [retained exact procedure](../documentation-archive/2026-11-25/Docs/Operations.md#lake-formation-governance-and-operator-rollout). No fresh permission check is implied.
 

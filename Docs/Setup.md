@@ -1,6 +1,6 @@
 # Setup and Existing Checks
 
-Run commands from the repository root. Local development does not require deploying AWS resources. Read [Operations](Operations.md) before pushing deployment branches or running any cloud/publishing command.
+Run commands from the repository root. Local development does not require deploying AWS resources. Use [First Deployment](Deployment.md) for a new AWS installation and [Operations](Operations.md) before updates, deployment-branch pushes or cloud/publishing commands.
 
 ## Prerequisites
 
