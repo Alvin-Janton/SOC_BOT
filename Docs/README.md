@@ -29,6 +29,7 @@ Use [infra](../infra/README.md), [frontend](../frontend/README.md), [Glue](../gl
 ## Maintainer References
 
 - [Documentation inventory](Documentation-Inventory.md): current coverage, migration mapping, unresolved gaps and website priorities.
+- [Website content map](Website-Content-Map.md): planned pages, canonical module/contract navigation, reusable sources, corrections and missing content; no site has been built.
 - [Dated source archive](../documentation-archive/README.md): all 27 pre-consolidation Docs files, including historical specifications, technical walkthroughs and old inventory detail. Originals are immutable authoring inputs, not current manuals or automatically publishable pages.
 - [Change log](../logs.md): chronological implementation/verification history, not a single current contract.
 - [Focused operator observations](../frontend/README.temp#focused-operator-validation-2026-11-24): only named checks; saved-retry timing remained inconclusive.

@@ -5,7 +5,7 @@ Reviewed **2026-11-25** against source revision `f1c7220218cd3b5eafae80d0e812165
 ## Documentation Model
 
 - Root/folder READMEs provide purpose, setup and usage. Cross-project Markdown remains useful without a website.
-- Active `Docs/` contains seven core files, including the first-deployment runbook, and five consolidated integration guides. Detailed originals remain in a dated authoring archive, not in current navigation as competing manuals.
+- Active `Docs/` contains seven core files, including the first-deployment runbook, five consolidated integration guides and one website content-planning map. Detailed originals remain in a dated authoring archive, not in current navigation as competing manuals.
 - The future website supplies detailed architecture, walkthroughs and a searchable interface/type/function reference. No website, generator or Pages workflow is built by this change.
 - Destructive/paid-operation, recovery, compatibility, retention and privacy warnings remain in active Markdown. Historical observations never become new verification claims.
 
@@ -87,11 +87,16 @@ Google success and named same-account/cross-account transitions have narrow [ope
 
 ## Website and Reference Backlog
 
+The [page-by-page website content map](Website-Content-Map.md), planned **2026-11-26** against source revision `e6725f7f742268193996c9e1d48de9baf39da7e0` plus the current documentation changes, assigns preserved sources, corrections and missing work across nine agreed sections, including top-level API Reference. Code Reference branches by domain, with Contracts and Types as a cross-domain index linking to canonical module entries and API Reference rather than duplicating HTTP contracts. Its 90 guide/index/API pages and 167 module pages are a staged authoring backlog, not built/published pages or reviewed symbol coverage. The file-assignment check covers 162 non-test application modules plus the stylesheet/local/operator utilities; meaningful internal/inferred definitions still need extraction and prose review. Currentness findings, privacy/license gates and documentation-versus-AWS workflow isolation remain open. The map is the thirteenth active Docs Markdown file; archived originals and subsystem `.temp` files stay unchanged.
+
+API Reference plans eight pages: overview/conventions, authentication/sessions, account registration/recovery, Google login/linking, chat/streaming, conversations/messages, retry/cancellation and health. They assign the 19 frontend method/path definitions, including four optional Google routes, and will use a source-reviewed OpenAPI description; no specification/version/renderer is implemented or selected. Canonical HTTP schemas, examples, headers, responses/errors, redirects/cookies and NDJSON behavior belong there, with implementation links through C08. Private tool invocations are not REST endpoints; any legacy AI HTTP surface requires separately labeled source/access review. Examples remain synthetic/read-only, with no live Try it execution or embedded deployment endpoints.
+
 | Priority | Work still required |
 | --- | --- |
 | P1 | Reconcile all historical/source conflicts before publishing canonical contracts; distinguish design, implementation, operator reports and verified live state |
 | P1 | Review publication content, privacy and licenses; never publish keys/reports, session files, private evidence or diagnostic payloads |
 | P2 | Fill foundation/Data, public/internal route, configuration/limits, logging/privacy and reader-writer compatibility maps |
+| P2 | Author and validate the planned OpenAPI operations/wire schemas against route registration, handlers/validators and consumers; keep C08 a discovery index and API Reference read-only |
 | P2 | Current end-to-end auth/chat/query/retrieval/ETL/evaluation visuals and state sequences |
 | P2 | Consolidate remaining code-adjacent auth/history READMEs and root HTML walkthroughs under the same short-entry/detailed-reference model |
 | P3 | Index every named interface/type, important inferred/inline schema, class/method and most functions/hooks/components, including meaningful internal logic |

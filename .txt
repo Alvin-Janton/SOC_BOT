@@ -1,0 +1,28 @@
+Title: Documentation website content and authoring plan
+Date: 2026-11-26
+Repo: C:\Users\alvin\OneDrive\Desktop\GitHub_Repos\SOC_BOT
+
+Goal:
+- Map the agreed nine-section website, including top-level API Reference, to preserved sources and current code without building or publishing it.
+- Keep concise repository Markdown independent; provide canonical module references and a cross-domain Contracts and Types index.
+- Detailed deliverable: Docs/Website-Content-Map.md. Scope: dev branch, source e6725f7f742268193996c9e1d48de9baf39da7e0 plus existing documentation edits.
+
+Plan:
+1) Reconcile stale archived/root HTML claims against source and define page, symbol-identity and safe-example conventions before authoring.
+2) Establish project/architecture, the eight API Reference groups and domain/contract indexes with canonical ownership. Plan a source-reviewed OpenAPI description and links from C08; select its version/renderer or build a site only in a separately approved task.
+3) Adapt authentication/orchestrator detail and write missing infrastructure, Glue, scripts and evaluation content alongside module explanations.
+4) Author current synthetic walkthroughs linked to guides and defining modules; retain historical verification limits.
+5) Complete security, operations and decision pages; reconcile extracted symbols and explicit exclusions, tracking prose review separately.
+6) Before separately authorized publication, review the artifact allowlist, privacy/licenses, links/search, responsive/accessibility behavior, Pages base path and separation from AWS workflows.
+
+Risks/Notes:
+- The map is a staged backlog, not a requirement to launch every page or a claim of complete reference documentation.
+- Exclude archives/temp files, hidden evaluation keys/reports, sessions, credentials and private model/evidence/diagnostic payloads from publication.
+- Existing application push workflows can deploy when enabled; a Pages workflow alone would not isolate documentation changes.
+- Source architecture is not verified live state. Stopped QA and deferred Cognito work remain unchanged.
+- API Reference owns HTTP wire contracts; module pages own implementation types. Private Lambda tools are not REST routes. Examples stay synthetic/read-only with no live Try it execution or real deployment endpoints.
+- No runtime/test/workflow changes, fault activation, installs, live calls, site build, deployment or publication for this task.
+
+Tests/Verification:
+- Read-only file-assignment and local-link/format checks; preserve archives, existing changes and historical logs.
+- No application builds/tests, synthesis, live verification or website implementation authorized by this plan.
