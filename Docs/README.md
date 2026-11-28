@@ -1,6 +1,6 @@
 # Documentation
 
-Start with the [project README](../README.md), then choose a practical guide below. Repository Markdown remains useful without the future visual website. This documentation describes source and explicitly dated observations, not a production sign-off.
+Start with the [project README](../README.md), then choose a practical guide below. Repository Markdown remains useful independently of the local visual website. This documentation describes source and explicitly dated observations, not a production sign-off. For the new local entry and Architecture Overview, see the [website review commands](../website/README.md); A01 is pending user approval and is not published.
 
 ## Project Guides
 
@@ -29,9 +29,9 @@ Use [infra](../infra/README.md), [frontend](../frontend/README.md), [Glue](../gl
 ## Maintainer References
 
 - [Documentation inventory](Documentation-Inventory.md): current coverage, migration mapping, unresolved gaps and website priorities.
-- [Website content map](Website-Content-Map.md): planned pages, canonical module/contract navigation, reusable sources, corrections and missing content; no site has been built.
+- [Website content map](Website-Content-Map.md): planned pages, canonical module/contract navigation and local A01 implementation status; the remaining sections are not built.
 - [Dated source archive](../documentation-archive/README.md): all 27 pre-consolidation Docs files, including historical specifications, technical walkthroughs and old inventory detail. Originals are immutable authoring inputs, not current manuals or automatically publishable pages.
 - [Change log](../logs.md): chronological implementation/verification history, not a single current contract.
 - [Focused operator observations](../frontend/README.temp#focused-operator-validation-2026-11-24): only named checks; saved-retry timing remained inconclusive.
 
-No website or Pages workflow has been built. Detailed schemas, diagrams, walkthroughs and the complete interface/type/function reference belong in the future site. Review content before publication; never include private evaluator keys/reports, credentials, local evidence or diagnostic payloads in site output/search. A separately approved publication allowlist is required.
+A local website foundation and A01 now exist; no Pages workflow or publication is included. Detailed schemas, walkthroughs and the complete interface/type/function reference remain future work. Review content before publication; never include private evaluator keys/reports, credentials, local evidence or diagnostic payloads in site output/search. The local package has an explicit input allowlist; hosting still requires separate publication, license and trigger-isolation review.

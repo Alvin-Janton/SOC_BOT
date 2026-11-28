@@ -1,0 +1,37 @@
+.figure {margin: 1.5rem 0;}
+.viewer {border: 1px solid var(--docs-line); border-radius: 8px; background: var(--docs-surface); overflow: hidden;}
+.viewer:fullscreen {overflow: auto; padding: 1rem; background: var(--docs-surface);}
+.toolbar {display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; padding: .65rem; border-bottom: 1px solid var(--docs-line); position: sticky; top: 0; z-index: 2; background: var(--docs-surface);}
+.toolbar button {display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 36px; min-width: 36px; padding: .4rem .55rem; border: 1px solid var(--docs-line); border-radius: 5px; background: transparent; color: inherit; cursor: pointer; font: inherit; font-size: .8rem;}
+.toolbar button:disabled {opacity: .4; cursor: default;}
+.toolbar button:last-child {margin-left: auto;}
+.toolbar output {font-size: .8rem; min-width: 44px; text-align: center;}
+.viewport {overflow: hidden; position: relative; width: 100%; background: #fff; aspect-ratio: 2312 / 1913; max-height: 65vh; display: flex; align-items: center; justify-content: center; cursor: grab;}
+.canvas {position: relative; width: min(100%, calc(65vh * 2312 / 1913)); flex: none; aspect-ratio: 2312 / 1913; transform-origin: center; user-select: none;}
+.canvas img {width: 100%; height: 100%; display: block; object-fit: contain;}
+.hotspots {position: absolute; inset: 0;}
+.hotspots button {position: absolute; border: 2px solid transparent; background: transparent; border-radius: 5px; cursor: pointer; padding: 0;}
+.hotspots button:hover, .hotspots button[aria-pressed='true'] {background: #33746324; border-color: #356459;}
+.hotspots button:focus-visible {outline: 3px solid #296cbd; outline-offset: 1px;}
+.hint {padding: .55rem .8rem; margin: 0; display: flex; align-items: center; gap: .4rem; font-size: .75rem; color: var(--docs-muted); border-top: 1px solid var(--docs-line);}
+.details {display: grid; grid-template-columns: minmax(180px, .85fr) minmax(0, 1.5fr); border-top: 1px solid var(--docs-line);}
+.list {padding: 1rem; border-right: 1px solid var(--docs-line); min-width: 0;}
+.list label {display: block; font-size: .85rem; font-weight: 600; margin-bottom: .4rem;}
+.list select {width: 100%; max-width: 100%; padding: .55rem .3rem; font: inherit; font-size: .8rem; background: var(--docs-surface); color: inherit; border: 1px solid var(--docs-line); border-radius: 5px;}
+.list details {font-size: .8rem; margin-top: .8rem;}
+.list summary {cursor: pointer;}
+.list h4 {font-size: .8rem; margin: 1rem 0 .3rem;}
+.list ul {padding: 0; list-style: none; margin: 0;}
+.list li {margin: .2rem 0;}
+.list li button {background: transparent; color: var(--ifm-color-primary); border: 0; padding: .35rem 0; cursor: pointer; text-align: left; font: inherit;}
+.inspector {padding: 1rem 1.25rem; font-size: .85rem; min-height: 230px;}
+.inspector h3 {font-size: 1.1rem; margin: .3rem 0 .6rem;}
+.inspector p {margin-bottom: .7rem;}
+.kicker {text-transform: uppercase; font-size: .65rem; font-weight: 700; color: var(--docs-muted); letter-spacing: .06em; margin-bottom: .35rem;}
+.inspector dl {margin: .5rem 0;}
+.inspector dt {font-size: .72rem; font-weight: 650; color: var(--docs-muted);}
+.inspector dd {margin: .1rem 0 .6rem;}
+.inspector nav {display: flex; flex-wrap: wrap; gap: .5rem 1rem; font-size: .75rem;}
+.figure figcaption {font-size: .75rem; color: var(--docs-muted); margin-top: .75rem;}
+.downloads {display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; font-size: .8rem; margin: .6rem 0;}
+@media (max-width: 650px) {.details {grid-template-columns: 1fr;} .list {border-right: 0; border-bottom: 1px solid var(--docs-line);} .toolbar button span {display: none;} .inspector {padding: 1rem;} .hint {align-items: flex-start;}}

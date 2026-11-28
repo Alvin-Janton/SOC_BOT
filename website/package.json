@@ -1,0 +1,33 @@
+{
+  "name": "@soc-bot/documentation",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "prepare-assets": "node scripts/prepare-assets.mjs",
+    "start": "npm run prepare-assets && docusaurus start --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run prepare-assets && docusaurus build && pagefind --site build --root-selector \"[data-pagefind-body]\" --exclude-selectors \"[data-pagefind-ignore]\"",
+    "serve": "docusaurus serve --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
+    "@mdx-js/react": "3.1.1",
+    "clsx": "2.1.1",
+    "lucide-react": "1.82.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@docusaurus/module-type-aliases": "3.10.2",
+    "@docusaurus/tsconfig": "3.10.2",
+    "@docusaurus/types": "3.10.2",
+    "@types/react": "19.2.2",
+    "@types/react-dom": "19.2.2",
+    "pagefind": "1.6.0",
+    "typescript": "5.9.3"
+  }
+}

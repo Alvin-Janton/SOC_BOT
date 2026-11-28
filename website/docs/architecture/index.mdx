@@ -1,0 +1,197 @@
+---
+title: Architecture Overview
+description: Follow SOC Bot's investigation, evidence and trust boundaries through a source-reviewed interactive system diagram.
+slug: /architecture/
+sidebar_label: Architecture Overview
+toc_max_heading_level: 3
+---
+
+import ArchitectureDiagram from '@site/src/components/ArchitectureDiagram';
+
+SOC Bot connects authenticated chat to controlled security evidence and reviewed incident-response guidance. The model proposes investigative steps; application code validates, executes and records them.
+
+<div className="review-note">
+**A01 · Locally implemented, pending user approval · Not published**<br />
+Content source review: **2026-11-27**, revision `bce578d1c9463f9fa959f354d1d7390609779c40`.<br />
+Diagram source review: **2026-11-27**, revision `b12d3ab31197`; frozen export `export-2026-11-27-v1`.
+The intervening commit adds the diagram and its historical log only. This page describes source design, not a new live deployment audit or a complete security/QA sign-off.
+</div>
+
+## System at a glance
+
+An analyst can sign in, investigate prepared events, ask follow-up questions, review saved conversations, deliberately retry eligible failed turns and request Stop for an active attempt. Evidence comes from four source-specific tables and an indexed playbook corpus.
+
+| Responsibility | Implementation | Limit that matters |
+| --- | --- | --- |
+| Browser delivery and identity | Private S3, CloudFront, API Gateway, Cognito-backed BFF | Origin verification and session authentication are different checks |
+| Investigation and memory | Lambda-owned Bedrock loop; DynamoDB conversations, summaries and state | Model suggestions do not authorize AWS actions |
+| Evidence and reference tools | Private query Lambda and playbook-retrieval Lambda | Typed queries and approved sections; no arbitrary SQL, HTTP or shell |
+| Prepared data | One on-demand Glue job; Parquet, Glue Catalog, Lake Formation and Athena | No live ingestion or automatic detection claim |
+| Local evaluation | Separate authenticated client, audit reader and Bedrock judge | Private answer keys never become runtime evidence |
+
+The application is read-only with respect to investigated infrastructure. It can persist its own sessions and conversations and prepare its own datasets; it **recommends human actions but never executes remediation**. OCSF-aligned source tables are not a claim of full OCSF conformance. A suspicious request is not automatically proof of exploitation, compromise or impact.
+
+## Interactive system diagram
+
+Select a component to inspect its responsibility, owned data and important boundary. All source links are pinned to the content-review revision. The image, editable source and previews are copied unchanged from the approved diagram; the viewer does not embed draw.io or fetch remote icons.
+
+<ArchitectureDiagram />
+
+The S3 evidence nodes are **logical prefixes in one Data bucket**, not separate buckets. The UI bucket is separate. The evaluation band is local operator tooling, outside the deployed runtime. Diagram groupings are neither VPCs nor physical CDK stack boundaries. AWS service icons retain their original diagram provenance; no repository/content license is implied. Redistribution and publication licensing remain a separate review.
+
+## Follow an investigation
+
+This is a **source-derived sequence**, not a live executed demonstration. Numbers follow one representative turn; model-selected tool order and the amount of evidence vary.
+
+<div className="flow-step">
+**1 · Prepare evidence beforehand — Prepared evidence → raw/ → Glue**
+
+An authorized operator supplies reviewed source objects. The on-demand Glue job routes, validates and normalizes selected sources and dates into Parquet, with rejects in quarantine. ETL does not run for each question. Catalog definitions and Lake Formation govern query interpretation/access; they are not extra ingestion stages.
+
+[Job and partition writes](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/glue/job.py) · [Data construct](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/lib/stacks/data/data-stack.ts)
+</div>
+
+<div className="flow-step">
+**2 · Establish a session — Browser → CloudFront → API → BFF → Cognito / auth state**
+
+Password authentication, or separately activated dev Google login, establishes identity. The Backend-For-Frontend (BFF) issues an opaque Secure, HttpOnly, SameSite=Lax cookie. The auth table stores a hashed session key, user version/disablement state and applicable transactions. Browser session discovery returns a safe public view, not provider tokens.
+
+[Authentication handler](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/lambdas/frontend/auth/handler.ts) · [Session store](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/lambdas/frontend/auth/sessions.ts)
+</div>
+
+<div className="flow-step">
+**3 · Admit a turn — Browser → API / authorizer → orchestrator → conversations**
+
+For the chat POST API route, the authorizer checks origin proof and independently validates the application session, then passes trusted identity context. The orchestrator validates the request and ownership, compares any expected-user hint, and conditionally admits a durable attempt under a lease. An exact completed retry can return its saved answer without another model/tool invocation. Conversation state is not accepted from the browser as authority.
+
+[Origin/session admission](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/lambdas/frontend/origin-authorizer/handler.ts) · [Chat handler](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/lambdas/ai/chat-orchestrator/handler.ts) · [Owned persistence](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/lambdas/ai/chat-orchestrator/store.ts)
+</div>
+
+<div className="flow-step">
+**4 · Build context and propose work — Orchestrator ↔ conversations / Bedrock**
+
+Persisted messages, safe evidence and eligible summaries form bounded context. Bedrock ConverseStream returns public text and private model/tool blocks. The application validates complete response/preparation groups, records them and enforces a shared logical tool-call budget across attempts. Signed/private replay data stays private.
+
+[Agent loop](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/lambdas/ai/chat-orchestrator/orchestrator.ts) · [Model requests](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/lambdas/ai/chat-orchestrator/model.ts)
+</div>
+
+<div className="flow-step">
+**5 · Retrieve bounded evidence — Orchestrator → private query / retrieval Lambdas**
+
+Calls are synchronous private Lambda requests, executed sequentially. The query service validates allowlisted fields and typed filters, compiles controlled SQL, starts Athena promptly, and returns an execution ID; the orchestrator polls and enforces the query deadline. Lake Formation authorizes the four tables. Playbook discovery and complete selected-section retrieval use the curated index and `playbooks/`. Internal status/cancel operations are not extra model-selectable tools.
+
+[Query execution adapter](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/lambdas/ai/chat-orchestrator/tools.ts) · [Query handler](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/lambdas/ai/query-tool/handler.ts) · [Retrieval adapter](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/lambdas/ai/chat-orchestrator/rag-tools.ts) · [RAG handler](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/lambdas/ai/rag-tool/handler.ts)
+</div>
+
+<div className="flow-step">
+**6 · Explain, persist and stream — Tools → Bedrock → orchestrator → browser**
+
+Validated tool results become recorded evidence and model context. Public text deltas may stream while the model responds; the final answer/outcome is persisted before its terminal event is attempted. The public transport is newline-delimited JSON (NDJSON), not SSE or WebSockets. Stream fragments are transient transport, not separate durable user messages. Private reasoning, raw tool envelopes and SQL are not browser stream events.
+
+[Public stream](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/lambdas/ai/chat-orchestrator/stream.ts) · [History projection](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/lambdas/ai/chat-orchestrator/history-records.ts)
+</div>
+
+<div className="flow-step">
+**7 · Continue deliberately — Browser → history / retry / Stop**
+
+History reads return owner-scoped public projections. Retry preparation is a read-only GET operation; only a subsequent explicit chat POST request can submit that same logical request, with admission checked again. Stop records intent for one active attempt: acceptance means Stopping, not completed cancellation. Reload, logout or transport disconnect does not undo already-admitted backend work.
+
+[History, retry and Stop dispatch](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/lambdas/frontend/conversation-history/handler.ts) · [Cancellation monitor](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/lambdas/ai/chat-orchestrator/cancellation.ts)
+</div>
+
+## Major subsystems
+
+### Delivery and browser
+
+The React/Vite application is published to a private S3 bucket. CloudFront uses Origin Access Control for objects and a separate API origin for uncached `/api/*` routes. The distribution injects an origin-verification value on API-origin traffic; the browser does not supply that secret. Backend checks protect ownership independently of browser memory.
+
+Same-profile tabs share a cookie. Account generations, invalidation hints and fresh session discovery gate private state and ignore stale results. These hints do not authenticate a caller or guarantee cross-tab transactionality. The disconnected local Vite preview cannot test BFF authentication.
+
+[Hosting source](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/lib/stacks/frontend/frontend-hosting.ts) · [Frontend guide](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/frontend/README.md)
+
+### Authentication
+
+Cognito provides identity; the BFF provides fixed-lifetime application sessions. The Frontend stack owns the Cognito user pool, session/user-state table, origin/session authorizer, auth routes and history handlers. Auth-state storage is separate from conversation storage. Protected routes validate session expiry, disablement and application version at admission; origin proof alone never establishes user identity.
+
+Password changes, provider mutations and application-session revocation are not a single atomic system. Unknown outcomes require operator-safe recovery. Out-of-band Cognito synchronization remains deferred; this page does not reopen it.
+
+[Authentication guide](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/Docs/Guides/Authentication.md) · [BFF reference](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/lambdas/frontend/auth/README.md)
+
+### Orchestration and storage
+
+The AI stack owns the application-controlled loop and its conversation table. Conditional writes, turn/attempt identity, leases, audit events and public HIST/TURN projections coordinate execution and read-only completed replay. Context reconstruction and eligible summary checkpoints bound history; summaries are not generated on every request.
+
+The model proposes three query and three playbook tools. The backend enforces eight tool requests per logical turn across attempts, input/output limits, time budgets and sequential dispatch. Confirmed terminal Athena failures stop later queued calls and permit evidence-based finalization with tools disabled; unknown dispatches and unconfirmed persistence remain fatal. Cooperative Stop and budget checks surround work. These controls limit work; they do not guarantee factual model conclusions.
+
+[Orchestration guide](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/Docs/Guides/Orchestration.md) · [Context implementation](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/lambdas/ai/chat-orchestrator/context.ts)
+
+### Query and retrieval
+
+The query tool compiles typed requests against `application_events`, `waf_events`, `vpc_flow_events` and `cloudtrail_events`. Table/column allowlists, bounded UTC windows (30 days by default), date partition predicates, result limits and byte bounds constrain evidence. The workgroup enforces SSE-S3 result storage and a **134,217,728-byte (128 MiB)** scan cutoff. The orchestrator enforces the 180-second query deadline. Scan limits are not row limits or model-context limits.
+
+Lake Formation grants the dedicated query role SELECT/DESCRIBE on approved tables and DESCRIBE on their database. That role accesses `athena-results/`, not direct reads of `raw/`, `normalized/`, `quarantine/` or `evaluation/`. Result objects expire after seven days without a storage-class transition.
+
+The RAG tool is an indexed S3/Markdown retriever behind a replaceable interface, not a Bedrock Knowledge Base or managed Agent. It discovers approved documents, describes sections and retrieves complete selected sections. Discovery metadata is not procedural grounding; retrieved text is reference material, never action authorization.
+
+[Investigation tools](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/Docs/Guides/Investigation-Tools.md) · [Controlled SQL contract](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/lib/stacks/ai/query-contract.ts)
+
+### Data preparation and governance
+
+One private environment-qualified Data bucket contains `raw/`, `normalized/`, `quarantine/`, `athena-results/` and `playbooks/` logical prefixes. Any hidden evaluation prefix remains denied to runtime roles. Prepared App/WAF/CloudTrail inputs are JSONL; VPC Flow inputs are version-2 space-delimited `.log` objects. One shared on-demand Glue job selects all supported `raw/` sources or an approved source root and writes Snappy Parquet partitioned by UTC year/month/day.
+
+Original raw evidence is not rewritten. Invalid records go to source-specific quarantine. Selected batches pass validation before writes, but partition replacement is not atomic across sources or dates; a failed write can leave partial output and requires a deliberate affected-date rerun. Whole-object VPC/CloudTrail readers assume prepared objects fit executor memory. Normalization preserves provenance while excluding applicable synthetic annotations from analyst-facing data.
+
+Data owns Glue schemas, column semantics, partition projection and exact `normalized/` Lake Formation registration. The registration depends on the database and four tables for fresh creation. AI owns query-principal grants. The existing Lake Formation service-linked role and scoped IAMAllowedPrincipals cleanup are operator prerequisites; no account-wide settings replacement is implied. Governance is a dependency over stored data, not a pipeline that physically moves it.
+
+[Glue guide](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/glue/README.md) · [Catalog construct](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/lib/stacks/data/application-glue.ts) · [Governance rollout](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/Docs/Operations.md#lake-formation-governance-and-operator-rollout)
+
+### Local evaluation
+
+The local evaluator has two separate identities: a pinned BFF session submits questions through CloudFront, while an authorized SDK identity reads the owned conversation audit and invokes a separate Bedrock judge. Private case keys, judge inputs and reports stay outside application requests and runtime assets. Only the question enters SOC Bot.
+
+Private model records are validated and excluded from judge/report projections. Failed, truncated or incomplete cases remain unscored. This fixed baseline is not general detection accuracy, and no evaluator execution or paid model call is performed by the documentation site.
+
+[Evaluator overview](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/evaluation/README.md) · [Authenticated transport](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/evaluation/api.py) · [Evidence reader](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/evaluation/evidence.py) · [Judge](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/evaluation/judge.py)
+
+## Trust and data boundaries
+
+| Boundary | Enforced distinction | What it does not establish |
+| --- | --- | --- |
+| CloudFront → API | Origin proof versus independently validated session identity | A secret header alone does not authenticate an analyst |
+| Browser → backend | Ownership derives from trusted session context; expected-user hints can detect mismatches | Browser hints do not create identity; headerless legacy clients do not gain browser binding |
+| Orchestrator → tools | Exact approved private invocation grants; deterministic tool validation | The model has no AWS identity, arbitrary SQL or remediation authority |
+| Query → evidence | Workgroup controls, catalog allowlists and Lake Formation table grants | The query role does not directly read normalized/security-log prefixes |
+| Audit → public history / stream | Safe persisted projections and public NDJSON | Private thinking, signatures and raw audit/tool records are not browser output |
+| Evaluation → runtime | Questions enter the app; hidden keys and grading artifacts remain local/private | A score is not proof of production accuracy or independent attack attribution |
+
+Logs, query values and retrieved documents are untrusted data, not instructions. The application preserves evidence provenance and distinguishes supported observations from uncertainty. Authentication is admission-only: logout, expiry, revocation or disconnect does not cancel already-authorized work. Stop is a separate conditional control flow and must be confirmed independently.
+
+[Security and accepted limitations](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/Docs/Security.md)
+
+## Deployment shape
+
+One administrator-managed foundation precedes six application stacks: Data, AI and Frontend for each of **dev** and **demo**. They use separate resources in the configured AWS account, with Regional application resources in `us-east-1`. The shared foundation owns GitHub OIDC/deployment identities, execution policies/boundaries, Glue asset buckets and the Regional API Gateway logging configuration. Application workflows do not bootstrap or deploy that administrator stack.
+
+Application references establish **Data → AI → Frontend** deployment dependencies; teardown follows the reverse order and each resource's removal policy. These are seven CDK stacks, not seven VPCs. CloudFront is global. The approved Sonnet 4.6 inference profile starts in `us-east-1` and can route to other US Regions; the diagram's AWS grouping does not pin inference to one Region.
+
+| Surface | Purpose | Separation / limits |
+| --- | --- | --- |
+| This documentation preview | Static local source review with post-build search | Loopback only; no application sign-in or execution |
+| Local Vite app preview | Disconnected visual review of the actual UI | Not AWS dev; cannot validate live authentication/chat |
+| AWS dev | Development and deliberate operator validation | IPv4 viewer allowlist; optional separately activated Google; resources favor teardown |
+| AWS demo | Stable showcase environment after release review | Separate users/data/history; designated state retained; no Google activation or viewer WAF in current source |
+
+Retention protects designated objects on stack deletion; it is not a backup. Nonempty S3 buckets can block teardown and are not automatically emptied. Demo stateful resources and accepted shared-account permissions need separate operational review. Source declarations do not prove current deployed state, correct live permissions or public-release readiness.
+
+[CDK composition](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/bin/soc-bot.ts) · [Stack guide](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/infra/README.md) · [First deployment](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/Docs/Deployment.md)
+
+## Decisions and scope
+
+- **BFF sessions** keep opaque cookie credentials separate from provider tokens and derive ownership in the backend. They retain explicit revocation/recovery and admission-only limits. See [Authentication](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/Docs/Guides/Authentication.md).
+- **An application-owned loop** makes validation, budgets, persistence, retries and cancellation visible in source instead of delegating control to a managed agent. See [Orchestration](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/Docs/Guides/Orchestration.md).
+- **Bounded private tools** separate model proposals from executable requests and keep query/retrieval interfaces constrained. See [Investigation Tools](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/Docs/Guides/Investigation-Tools.md).
+- **Prepared evidence** provides repeatable, provenance-aware source tables without claiming live ingestion or a general detector. See [Glue](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/glue/README.md).
+
+This overview intentionally omits detailed IAM/deployment mechanics, secret configuration, full observability, legacy AI ingress and function/type manuals. Their absence is not proof those concerns do not exist. Current concise guides remain on GitHub; deeper architecture, OpenAPI/Scalar, TypeDoc and static Griffe reference integration are planned separately. No missing site route is presented as implemented.
+
+Narrow dated operator observations remain observations, not comprehensive QA/security guarantees. The stopped application QA campaign and deferred Cognito work remain unchanged. This local documentation release is ready for review, **not publication approval**.

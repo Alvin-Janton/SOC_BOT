@@ -1,0 +1,68 @@
+/* Documentation-only tokens. No application CSS or components are imported. */
+:root {
+  --ifm-color-primary: #356459;
+  --ifm-color-primary-dark: #305a50;
+  --ifm-color-primary-darker: #2d554c;
+  --ifm-color-primary-darkest: #25463e;
+  --ifm-color-primary-light: #3a6e62;
+  --ifm-color-primary-lighter: #3d7366;
+  --ifm-color-primary-lightest: #458273;
+  --ifm-font-family-base: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --ifm-heading-font-family: var(--ifm-font-family-base);
+  --ifm-font-size-base: 16px;
+  --ifm-line-height-base: 1.75;
+  --ifm-heading-line-height: 1.25;
+  --ifm-background-color: #fafaf8;
+  --ifm-navbar-background-color: #fafaf8;
+  --ifm-font-color-base: #242a2d;
+  --ifm-code-font-size: 85%;
+  --ifm-navbar-height: 3.75rem;
+  --ifm-global-radius: 6px;
+  --doc-sidebar-width: 245px;
+  --docs-surface: #ffffff;
+  --docs-muted: #59646a;
+  --docs-line: #d9dedb;
+  --docs-soft: #eef2ef;
+  --docs-focus: #296cbd;
+}
+[data-theme='dark'] {
+  --ifm-color-primary: #a1cdbb;
+  --ifm-color-primary-dark: #8bc1aa;
+  --ifm-color-primary-darker: #80bba2;
+  --ifm-color-primary-darkest: #5fa98a;
+  --ifm-color-primary-light: #b7d9cc;
+  --ifm-color-primary-lighter: #c2dfd4;
+  --ifm-color-primary-lightest: #e3f0e9;
+  --ifm-background-color: #181b1e;
+  --ifm-navbar-background-color: #181b1e;
+  --ifm-background-surface-color: #202427;
+  --ifm-font-color-base: #e0e5e3;
+  --docs-surface: #202427;
+  --docs-muted: #aab5b0;
+  --docs-line: #3c4542;
+  --docs-soft: #292f2c;
+  --docs-focus: #94c7ff;
+}
+.navbar {box-shadow: none; border-bottom: 1px solid var(--docs-line);}
+.navbar__brand {font-size: 1.15rem;}
+.navbar__link {font-size: .9rem;}
+.theme-doc-sidebar-container {border-color: var(--docs-line) !important;}
+.menu {font-size: .9rem; padding: 1.4rem .8rem;}
+.menu__list-item-collapsible {margin-top: .65rem;}
+.menu__link--active:not(.menu__link--sublist) {background: var(--docs-soft);}
+.theme-doc-markdown {max-width: 960px; margin-inline: auto; overflow-wrap: anywhere;}
+.theme-doc-markdown h1 {font-size: 2.5rem; margin-bottom: 1rem;}
+.theme-doc-markdown h2 {font-size: 1.65rem; margin-top: 3rem; padding-top: .3rem;}
+.theme-doc-markdown h3 {font-size: 1.15rem;}
+.theme-doc-markdown > p, .theme-doc-markdown > ul, .theme-doc-markdown > ol {max-width: 76ch;}
+.theme-doc-markdown table {display: block; max-width: 100%; overflow-x: auto; font-size: .9rem;}
+.theme-doc-markdown code {overflow-wrap: anywhere;}
+.table-of-contents {font-size: .8rem; border-color: var(--docs-line);}
+.footer {border-top: 1px solid var(--docs-line); background: var(--ifm-background-color); color: var(--docs-muted); font-size: .8rem;}
+:focus-visible {outline: 3px solid var(--docs-focus); outline-offset: 3px;}
+.review-note {font-size: .83rem; color: var(--docs-muted); border-left: 3px solid var(--ifm-color-primary); padding: .6rem 1rem; background: var(--docs-soft); margin-bottom: 1.5rem;}
+.flow-step {border-left: 2px solid var(--docs-line); padding: .1rem 0 .1rem 1.25rem; margin: 1.2rem 0;}
+.flow-step strong {color: var(--ifm-color-primary);}
+@media (min-width: 1440px) {.container {max-width: 1500px;}}
+@media (max-width: 600px) {.theme-doc-markdown h1 {font-size: 2rem;} .theme-doc-markdown h2 {font-size: 1.4rem;} .navbar__title {font-size: 1rem;}}
+@media (prefers-reduced-motion: reduce) {*, *::before, *::after {scroll-behavior: auto !important; animation: none !important; transition: none !important;}}

@@ -1,0 +1,36 @@
+---
+id: index
+slug: /
+title: SOC Bot
+description: Read-only security investigations over prepared AWS-style evidence. Start with the system architecture.
+sidebar_label: Start here
+---
+
+import Link from '@docusaurus/Link';
+
+SOC Bot is a serverless security incident-response copilot built as a senior capstone project. An analyst asks a question; an application-owned model loop requests bounded evidence and playbook sections, then streams an explanation with its uncertainties.
+
+It investigates **prepared synthetic AWS-style data**. It does not remediate, ingest live telemetry, or grant the model direct access to AWS. Supported source families are application, AWS WAF, VPC Flow and CloudTrail logs.
+
+## Start with the system
+
+<Link to="/architecture/">**Read the Architecture Overview →**</Link>
+
+Follow one investigation from the browser to durable conversation history. Explore the approved system diagram, inspect component responsibilities, and see how evidence preparation is separated from interactive requests.
+
+## Reading this documentation
+
+This first local release contains this entry and **A01: Architecture Overview**. It explains source behavior reviewed at a specific revision, not independently verified live state or a production-readiness claim. Search indexes these two articles only.
+
+The destination map has nine sections: Project Overview, Architecture, System Guides, Execution Walkthroughs, API Reference, Code Reference, Security, Setup and Operations, and Design Decisions. Later sections will appear when they have reviewed content; there are no placeholder reference pages here.
+
+## Repository and practical guides
+
+The repository Markdown remains the concise setup and operational layer:
+
+- [Project and repository map](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/README.md)
+- [Local setup](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/Docs/Setup.md)
+- [Operations and deliberate cloud actions](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/Docs/Operations.md)
+- [Security boundaries and accepted limitations](https://github.com/Alvin-Janton/SOC_BOT/blob/bce578d1c9463f9fa959f354d1d7390609779c40/Docs/Security.md)
+
+The documentation preview is static and local. It does not sign in, call SOC Bot, query AWS, or submit model requests. Publishing it is a separate decision.

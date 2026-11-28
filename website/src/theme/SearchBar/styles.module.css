@@ -1,0 +1,9 @@
+.trigger {display: inline-flex; align-items: center; gap: .6rem; border: 1px solid var(--docs-line); color: var(--docs-muted); background: var(--docs-surface); border-radius: 6px; padding: .45rem .8rem; cursor: pointer; font: inherit; font-size: .85rem;}
+.label {display: block; color: var(--docs-muted); font-size: .85rem; margin-bottom: .5rem;}
+.input {display: block; width: 100%; border: 1px solid var(--docs-line); background: var(--ifm-background-color); color: inherit; border-radius: 5px; font: inherit; padding: .8rem;}
+.status {font-size: .9rem; color: var(--docs-muted); margin: 1rem 0;}
+.results {padding: 0; list-style: none; margin: 0;}
+.results li {padding: 1rem 0; border-top: 1px solid var(--docs-line);}
+.results a {font-weight: 600;}
+.results p {font-size: .9rem; margin: .4rem 0 0;}
+@media (max-width: 450px) {.trigger span {display: none;} .trigger {padding: .5rem;}}

@@ -1,0 +1,48 @@
+import {createHash} from 'node:crypto';
+import {copyFile, mkdir, readFile, readdir} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+
+const website = fileURLToPath(new URL('../', import.meta.url));
+const source = path.resolve(website, '../Docs/Diagrams');
+const destination = path.join(website, 'static/generated/diagram');
+const manifest = JSON.parse(await readFile(path.join(website, 'src/data/diagram-geometry.json'), 'utf8'));
+const expected = {
+  'system-overview.drawio': '9e46a5c41463225e12d59b90edeb49cd4638ffb24cb21335b4ac8454ba750914',
+  'system-overview.drawio.svg': '4be260b62acd5c62336207f9ad86b7a897a1d9d23e662ff50289ece808df8234',
+  'system-overview.drawio.png': '181d794db66f904590123d8e28fa34fb24f3e4de69075c60048d8fd7b7dbd46d',
+};
+const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+const xml = await readFile(path.join(source, 'system-overview.drawio'), 'utf8');
+const svg = await readFile(path.join(source, 'system-overview.drawio.svg'), 'utf8');
+if (!svg.includes(`viewBox="0 0 ${manifest.width} ${manifest.height}"`)) throw new Error('Diagram viewBox changed; review hotspot geometry.');
+const cells = new Map([...xml.matchAll(/<mxCell\b([^>]+)>([\s\S]*?)<\/mxCell>/g)].map(match => {
+  const attrs = Object.fromEntries([...match[1].matchAll(/([\w-]+)="([^"]*)"/g)].map(item => [item[1], item[2]]));
+  const geometry = /<mxGeometry\b([^>]+)\/>/.exec(match[2]);
+  const box = geometry ? Object.fromEntries([...geometry[1].matchAll(/(x|y|width|height)="([^"]*)"/g)].map(item => [item[1], Number(item[2])])) : {};
+  return [attrs.id, {...attrs, box}];
+}));
+for (const [id, rect] of Object.entries(manifest.nodes)) {
+  const cell = cells.get(id);
+  if (!cell) throw new Error(`Missing reviewed diagram node: ${id}`);
+  let x = cell.box.x ?? 0, y = cell.box.y ?? 0, parent = cells.get(cell.parent);
+  while (parent) { x += parent.box.x ?? 0; y += parent.box.y ?? 0; parent = cells.get(parent.parent); }
+  const actual = [x + manifest.offset[0], y + manifest.offset[1], cell.box.width, cell.box.height];
+  if (JSON.stringify(actual) !== JSON.stringify(rect)) throw new Error(`Hotspot no longer matches native geometry: ${id}`);
+  if (!svg.includes(`data-cell-id="${id}"`)) throw new Error(`Missing exported node: ${id}`);
+}
+await mkdir(destination, {recursive: true});
+// Fail on stale/unreviewed static inputs instead of publishing or deleting them silently.
+for (const [directory, allowed] of [
+  [path.join(website, 'static'), ['search-loader.js', 'generated']],
+  [path.join(website, 'static/generated'), ['diagram']],
+  [destination, Object.keys(expected)],
+]) {
+  for (const name of await readdir(directory)) if (!allowed.includes(name)) throw new Error(`Unreviewed static input: ${path.relative(website, path.join(directory, name))}`);
+}
+for (const [name, approvedHash] of Object.entries(expected)) {
+  if (hash(await readFile(path.join(source, name))) !== approvedHash) throw new Error(`Diagram revision changed: ${name}; review before copying.`);
+  await copyFile(path.join(source, name), path.join(destination, name));
+  if (hash(await readFile(path.join(destination, name))) !== approvedHash) throw new Error(`Asset copy mismatch: ${name}`);
+}
+console.log(`Prepared only 3 approved diagram assets; verified hashes and ${Object.keys(manifest.nodes).length} hotspots (${manifest.revision}).`);

@@ -1,0 +1,7 @@
+.backdrop {position: fixed; inset: 0; z-index: 500; background: #080c13b8; padding: 4vh 1rem; display: grid; place-items: start center; overflow: auto;}
+.panel {width: min(100%, 680px); max-height: 92vh; overflow: auto; background: var(--docs-surface); color: var(--ifm-font-color-base); border: 1px solid var(--docs-line); border-radius: 10px; box-shadow: 0 20px 80px #0004; padding: 1.2rem;}
+.wide {width: min(100%, 1600px);}
+.panel > header {display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem;}
+.panel > header h2 {font-size: 1.2rem; margin: 0;}
+.panel button {color: inherit; background: var(--docs-soft); border: 1px solid var(--docs-line); border-radius: 5px; padding: .5rem; cursor: pointer; display: inline-flex; align-items: center; gap: .4rem;}
+@media (max-width: 600px) {.backdrop {padding: .5rem;} .panel {max-height: calc(100dvh - 1rem); padding: .8rem;}}

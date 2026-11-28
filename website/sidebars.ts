@@ -1,0 +1,13 @@
+import type {SidebarsConfig} from '@docusaurus/plugin-content-docs';
+
+/** Destination sections; only reviewed pages with content are rendered in navigation. */
+const sectionMap = [
+  'Project Overview', 'Architecture', 'System Guides', 'Execution Walkthroughs',
+  'API Reference', 'Code Reference', 'Security', 'Setup and Operations', 'Design Decisions',
+] as const;
+
+const sidebars: SidebarsConfig = {documentation: [
+  {type: 'category', label: sectionMap[0], collapsed: false, items: ['index']},
+  {type: 'category', label: sectionMap[1], collapsed: false, items: ['architecture/index']},
+]};
+export default sidebars;
