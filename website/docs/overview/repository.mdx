@@ -1,0 +1,81 @@
+---
+title: Repository Guide
+description: Find SOC Bot's browser, infrastructure, Lambda, Glue, local-client, evaluation and documentation responsibilities.
+slug: /overview/repository/
+sidebar_label: Repository Guide
+---
+
+import Link from '@docusaurus/Link';
+
+The repository groups code by responsibility, but a request crosses several folders. Start with the map below, then follow one of the reading paths rather than trying to read every helper first.
+
+<div className="review-note">
+**O03 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-11-28**, revision `5d32f346a988d001419776cccc240a1509526d39`.
+Repository links are pinned to that revision. This is a responsibility and reading map, not generated symbol/API coverage or an assertion of deployed state. The new overview pages themselves are local changes awaiting review.
+</div>
+
+## Folder map
+
+```graphql
+SOC_BOT/
+├── frontend/              Browser application and static publisher
+├── infra/
+│   ├── bin/               CDK composition and local corpus validator
+│   ├── lib/               Stack constructs and shared contracts
+│   ├── lambdas/           Deployed API/orchestration/tool implementations
+│   ├── scripts/           Local policy inspection
+│   └── test/              Existing infrastructure/runtime checks
+├── glue/                  Deployed normalization job and source transforms
+│   └── test/              Local runners, Parquet utilities and checks
+├── scripts/               Manual API and streaming-chat clients
+├── evaluation/            Separate local investigation evaluator
+├── playbooks/             Reviewed retrieval corpus and index
+├── website/               Independent documentation site
+├── Docs/                  Active concise cross-project guides
+├── documentation-archive/ Immutable historical authoring material
+└── .github/               CI, deployment and manual diagnostic workflows
+```
+
+## Responsibilities and source entry points
+
+All source and guide links below refer to the reviewed revision, not a moving branch.
+
+| Area | Begin with | Responsibility and next reading |
+| --- | --- | --- |
+| Browser | [App.tsx](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/frontend/src/App.tsx) and [routing.ts](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/frontend/src/routing.ts) | Page/session gates connect pages, account-scoped hooks and same-origin API clients; [frontend guide](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/frontend/README.md) |
+| CDK composition | [infra/bin/soc-bot.ts](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/infra/bin/soc-bot.ts) | Shared foundation plus environment Data, AI and Frontend stacks; [infrastructure guide](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/infra/README.md) |
+| Resource definitions and contracts | [infra/lib/stacks/](https://github.com/Alvin-Janton/SOC_BOT/tree/5d32f346a988d001419776cccc240a1509526d39/infra/lib/stacks) and [lib/shared/](https://github.com/Alvin-Janton/SOC_BOT/tree/5d32f346a988d001419776cccc240a1509526d39/infra/lib/shared) | Constructs, naming, catalog/query and lifecycle validation contracts; a folder's location alone does not make every module deploy-time code |
+| API identity and history | [auth/handler.ts](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/infra/lambdas/frontend/auth/handler.ts), [origin-authorizer/handler.ts](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/infra/lambdas/frontend/origin-authorizer/handler.ts), [conversation-history/handler.ts](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/infra/lambdas/frontend/conversation-history/handler.ts) | Account/session operations, protected admission, owner-scoped history, retry preparation and Stop; [authentication guide](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/Docs/Guides/Authentication.md) |
+| Agent loop | [chat-orchestrator/handler.ts](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/infra/lambdas/ai/chat-orchestrator/handler.ts) | Admission/lease lifecycle delegates to orchestrator, store, context, model, tools and stream modules; [orchestration source map](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/Docs/Guides/Orchestration.md#source-map) |
+| Private tools | [query-tool/handler.ts](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/infra/lambdas/ai/query-tool/handler.ts) and [rag-tool/handler.ts](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/infra/lambdas/ai/rag-tool/handler.ts) | Athena lifecycle/bounded results and indexed section retrieval; [tools guide](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/Docs/Guides/Investigation-Tools.md) |
+| Prepared-data processing | [glue/job.py](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/glue/job.py), [config.py](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/glue/config.py) and [routing.py](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/glue/routing.py) | On-demand source selection, parsing, normalization, quarantine and partition writes; [Glue guide](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/glue/README.md) |
+| Manual clients | [scripts/api_client.py](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/scripts/api_client.py) and [chat_client.py](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/scripts/chat_client.py) | Operator-driven HTTP/auth and readable streaming; clients of application APIs, not server endpoints; [client guide](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/scripts/README.md) |
+| Local evaluation | [evaluation/run.py](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/evaluation/run.py) | Separate application client, owned DynamoDB evidence and independent judge; [evaluation guide](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/evaluation/README.md). Keys/reports are not runtime or site inputs |
+| Playbook corpus | [playbooks/](https://github.com/Alvin-Janton/SOC_BOT/tree/5d32f346a988d001419776cccc240a1509526d39/playbooks) | Reviewed Markdown plus curated index; only indexed content is retrievable, with source/license context |
+| Documentation website | [website/README.md](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/website/README.md) | Separate Docusaurus package and local Pagefind build, outside the application workspaces; not the React application or a connected app demo |
+| Active and retained documentation | [Docs/README.md](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/Docs/README.md) and [archive index](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/documentation-archive/README.md) | Current concise guidance versus immutable historical inputs; reconcile old contracts against current source |
+| Automation | [.github/workflows/](https://github.com/Alvin-Janton/SOC_BOT/tree/5d32f346a988d001419776cccc240a1509526d39/.github/workflows) | CI, environment deployments, manual smoke checks and bounded dev teardown; [operations guide](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/Docs/Operations.md) |
+
+## Boundaries that are easy to miss
+
+**Browser versus Frontend stack.** `frontend/src/` runs in the browser. `infra/lib/stacks/frontend/` defines hosting, identity and APIs; `infra/lambdas/frontend/` implements their server logic. The same word names a product surface and a deployment responsibility, not one runtime.
+
+**Shared runtime code inside infrastructure folders.** The [query contract/compiler](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/infra/lib/stacks/ai/query-contract.ts) lives under `lib/stacks/ai/` but is imported by the query Lambda. Shared catalog and lifecycle contracts also connect deployment and runtime code. CDK composes resources; these imported modules validate actual requests.
+
+**Hooks versus clients.** Browser [auth](https://github.com/Alvin-Janton/SOC_BOT/tree/5d32f346a988d001419776cccc240a1509526d39/frontend/src/auth), [chat](https://github.com/Alvin-Janton/SOC_BOT/tree/5d32f346a988d001419776cccc240a1509526d39/frontend/src/chat) and [conversation hooks](https://github.com/Alvin-Janton/SOC_BOT/tree/5d32f346a988d001419776cccc240a1509526d39/frontend/src/conversations) coordinate in-memory state and account scope. [API clients](https://github.com/Alvin-Janton/SOC_BOT/tree/5d32f346a988d001419776cccc240a1509526d39/frontend/src/api) handle bounded requests/responses. Server handlers independently validate identity and ownership.
+
+**Preparation versus interactive work.** Glue runs before investigations to produce queryable data. The agent queries prepared tables and retrieves playbooks; it does not launch ETL for every question. The evaluator is separate operator tooling with access to private grading material, never a deployed investigation tool.
+
+**Utilities outside obvious script folders.** [run_local.py](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/glue/test/run_local.py), [compare_parquet.py](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/glue/test/compare_parquet.py) and [parquet_analysis.py](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/glue/test/parquet_analysis.py) are substantial local tools under `glue/test/`; they are not runtime services. Nearby `test_*.py` files are the automated checks. The [frontend publisher](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/frontend/scripts/publish.mjs), [playbook validator](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/infra/bin/validate-playbook-index.ts) and [policy inspector](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/infra/scripts/validate-policies.cjs) have different side effects: publication is a cloud operation; local validation is not deployment.
+
+**Current guides versus authoring history.** Active concise Markdown is the current reading layer. `documentation-archive/` and subsystem `README.temp` files preserve earlier material and dated observations, not automatically current contracts. They are not copied into this site's assets or search. Credentials, caches, ignored datasets/reports, sessions and local diagnostics are likewise excluded.
+
+## Suggested reading sequences
+
+1. **Understand the project:** <Link to="/">SOC Bot</Link> → <Link to="/overview/capabilities/">Capabilities and Limitations</Link> → <Link to="/architecture/">Architecture Overview</Link>.
+2. **Trace browser to chat:** `App.tsx` → `useSession.ts` and account scope → `ChatPage.tsx` / `useChat.ts` / API clients → registered routes and authorizer → orchestrator `handler.ts` → `store.ts`, `orchestrator.ts` and private tools. Start from the linked folder/guide entries above; detailed API/symbol pages are future work.
+3. **Inspect data preparation:** Glue guide → `config.py` / `routing.py` → source validators, transforms and schemas → `job.py` partition writes → Data constructs → query compiler and result bounds. Keep local JSONL output distinct from deployed Parquet.
+4. **Work on infrastructure or evaluation:** CDK composition → stack constructs/shared contracts → [setup](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/Docs/Setup.md) and operations before any cloud action. For evaluation, read its guide and `run.py` → `api.py` / `evidence.py` → `judge.py` / `report.py`; preserve the private/runtime boundary.
+
+This map does not provide TypeDoc/Griffe extraction or canonical symbol links. It connects the current modules and practical guides until those separately reviewed reference pages exist.

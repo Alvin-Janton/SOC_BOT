@@ -7,7 +7,7 @@ const sectionMap = [
 ] as const;
 
 const sidebars: SidebarsConfig = {documentation: [
-  {type: 'category', label: sectionMap[0], collapsed: false, items: ['index']},
+  {type: 'category', label: sectionMap[0], collapsed: false, items: ['index', 'overview/capabilities', 'overview/repository']},
   {type: 'category', label: sectionMap[1], collapsed: false, items: ['architecture/index']},
 ]};
 export default sidebars;

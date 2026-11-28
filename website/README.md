@@ -1,6 +1,6 @@
 # Local documentation website
 
-An isolated Docusaurus classic / React / TypeScript / MDX site for local review. It contains a useful project entry and **A01: Architecture Overview**, with the approved system diagram, a source-linked component inspector and Pagefind search. A01 is locally implemented pending user approval, not published. No Pages settings/workflow or application deployment hook is included.
+An isolated Docusaurus classic / React / TypeScript / MDX site for local review. It contains **O01: SOC Bot**, **O02: Capabilities and Limitations**, **O03: Repository Guide**, and **A01: Architecture Overview**, with the approved application screenshots, system diagram, source-linked component inspector and Pagefind search. O01–O03 are locally implemented pending user review; A01 has been reviewed locally and retains its original content-review provenance. Nothing is published. No Pages settings/workflow or application deployment hook is included.
 
 ## Install and review
 
@@ -13,7 +13,7 @@ npm --prefix website run build
 npm --prefix website run serve -- --port 3187
 ```
 
-Open **http://127.0.0.1:3187/SOC_BOT/** or **http://127.0.0.1:3187/SOC_BOT/architecture/**. `serve` binds to loopback. Choose another unused port if necessary; do not stop someone else's server. The optimized build is the indexed review mode: build runs asset preparation → Docusaurus static generation → Pagefind over final article HTML. Rebuild and refresh after changes.
+Open **http://127.0.0.1:3187/SOC_BOT/**, **http://127.0.0.1:3187/SOC_BOT/overview/capabilities/**, **http://127.0.0.1:3187/SOC_BOT/overview/repository/** or **http://127.0.0.1:3187/SOC_BOT/architecture/**. `serve` binds to loopback. Choose another unused port if necessary; do not stop someone else's server. The optimized build is the indexed review mode: build runs asset preparation → Docusaurus static generation → Pagefind over final article HTML. Rebuild and refresh after changes.
 
 For source hot reload:
 
@@ -48,17 +48,28 @@ Open `http://127.0.0.1:3189/architecture/`. After stopping that server, clear th
 
 ## Content and assets
 
-- `docs/index.mdx`: concise project/docs entry. `docs/architecture/index.mdx`: seven-part source-reviewed A01.
+- `docs/index.mdx`: O01 project overview at `/`. `docs/overview/capabilities.mdx` and `repository.mdx`: O02/O03 at `/overview/capabilities/` and `/overview/repository/`. `docs/architecture/index.mdx`: seven-part source-reviewed A01. Exactly four authored articles; no separate `/index/` home.
 - `sidebars.ts`: nine destination sections registered, only the two real content groups rendered. Absent sections are planned, not empty pages or fake reference coverage.
 - `src/components/`: diagram controls, inspector and keyboard modal. `src/data/components.ts`: typed 25-element component manifest, pinned source/guide links. `src/data/diagram-geometry.json`: versioned export geometry.
 - `src/css/`: documentation-only tokens. CSS Modules isolate custom components. Narrow theme wrappers add article-only search indexing and the local search dialog; no application components, clients or session hooks are imported.
-- `static/`: only explicitly approved public inputs. `scripts/prepare-assets.mjs` copies exactly `Docs/Diagrams/system-overview.drawio`, `.drawio.svg`, `.drawio.png` into ignored `static/generated/diagram/`. It verifies approved source/copy SHA-256 hashes, SVG viewBox and every native node's absolute geometry (including export offset). Diagram changes require a deliberate asset/geometry/provenance review; never refresh hashes merely to silence failure.
+- `static/`: only explicitly approved public inputs. `scripts/prepare-assets.mjs` copies exactly `Docs/Diagrams/system-overview.drawio`, `.drawio.svg`, `.drawio.png` into ignored `static/generated/diagram/`. It verifies approved source/copy SHA-256 hashes, SVG viewBox and every native node's absolute geometry (including export offset), plus the two exact tracked screenshot filenames/hashes below. Missing, altered or unknown inputs fail validation. Asset changes require a deliberate provenance review; never refresh hashes merely to silence failure.
+
+### Approved application screenshots
+
+`static/screenshots/` holds byte-for-byte canonical JPEG inputs, captured **2026-11-28** from a disposable copy of SOC Bot's disconnected local frontend and approved by the user after visual review. Both are labeled **Disconnected application preview with synthetic content**. The conversation, answer, timestamps and evidence references are invented; no authentication/backend/model execution is established. Visible preview/synthetic labels and complete image frames remain unchanged.
+
+| Tracked input | Intrinsic dimensions | Approved SHA-256 |
+| --- | --- | --- |
+| `soc-bot-desktop-1440.jpg` | 1440 × 1000 | `3d651a4974f377fad7238b08f7c00a6e8c4b35867865ccb7641be7dc54821ebe` |
+| `soc-bot-mobile-390.jpg` | 390 × 1184 | `73fe61424541572fd6a7f7bae3f57a601639c673e1caf3b3dbfe1b76e874155d` |
+
+The mobile viewport was configured as 390 × 1200, but the approved JPEG's actual frame is 390 × 1184; use those intrinsic dimensions. Both evidence references are visible; further next-step guidance continues below the captured transcript. Only basic JFIF metadata is present, without EXIF/location/comment fields. Source captures originally lived in an ignored local review directory; normal builds use only the tracked copies, never local capture tooling, fixture activation or temporary paths. No image was cropped, retouched or regenerated. The native mobile disclosure and ordinary full-resolution links use the configured documentation base; the mobile figure never exceeds its natural width.
 
 The diagram remains an external image element, never injected SVG/HTML. It has a text alternative, unchanged downloadable source/previews and an accompanying article usable without JavaScript. Native fullscreen is used when available; an accessible expanded dialog is the fallback. Component selection also has grouped, full-sized list/select controls for mobile/keyboard users. The image itself retains a white background in either theme so the approved colors are unchanged.
 
 Search indexes only authored article bodies. Chrome, repeated inspector details and downloads are excluded; result excerpts are rendered as plain text. Bundles, index fragments and results resolve locally through the same base. There is no external search, telemetry, remote font, icon CDN, iframe or live execution widget. Source links are ordinary pinned GitHub links, not prefetched source imports.
 
-**Public-input allowlist:** the two MDX articles; the reviewed component text/geometry; local website configuration/theme/CSS/JS and installed static framework assets; the three named diagram files. Do not point a static/content plugin at the repository root, all of `Docs/`, archives or `.temp` files. Evaluator keys/reports, private diagnostics, credentials, sessions, downloaded evidence and real application endpoints are excluded. Inspect HTML, JS, maps, downloads and search after each content change. A Git ignore rule alone is not a publication control.
+**Public-input allowlist:** the four MDX articles; the reviewed component text/geometry; local website configuration/theme/CSS/JS and installed static framework assets; the three named diagram files; and exactly the two canonical screenshots above. Do not point a static/content plugin at the repository root, all of `Docs/`, archives or `.temp` files. Evaluator keys/reports, private diagnostics, credentials, sessions, downloaded evidence and real application endpoints are excluded. The fabricated answer remains inside the image rather than searchable prose. Inspect HTML, JS, maps, downloads and search after each content change. A Git ignore rule alone is not a publication control.
 
 ## Dependencies and boundaries
 
@@ -77,4 +88,4 @@ Tooling references: [Docusaurus installation](https://docusaurus.io/docs/install
 - **Review state:** extracted signatures and human-reviewed explanations are separate states. Counts in the content map are assignments, never coverage percentages.
 - **API Reference:** a reviewed OpenAPI specification and Scalar renderer with live Try it disabled. HTTP contracts belong there; implementation types remain under their defining modules. No empty viewer/specification or generator dependencies are installed now.
 
-Continue through the [content map](../Docs/Website-Content-Map.md) and [inventory](../Docs/Documentation-Inventory.md) after A01 review. Do not begin another section as part of this handoff.
+Continue through the [content map](../Docs/Website-Content-Map.md) and [inventory](../Docs/Documentation-Inventory.md) after O01–O03 review. A02 and later sections remain planned; this handoff authorizes neither their implementation nor publication.

@@ -1,0 +1,76 @@
+---
+title: Capabilities and Limitations
+description: What SOC Bot implements, which capabilities depend on configuration, and the limits of prepared-data investigation.
+slug: /overview/capabilities/
+sidebar_label: Capabilities and Limitations
+---
+
+import Link from '@docusaurus/Link';
+
+SOC Bot helps an analyst investigate prepared security evidence through a saved, multi-turn conversation. This page separates **implementation status** from **verification confidence**: code can implement a feature without proving its current deployed availability or every failure path.
+
+<div className="review-note">
+**O02 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-11-28**, revision `5d32f346a988d001419776cccc240a1509526d39`.
+Claims below are grounded in the linked browser, runtime, CDK and local-tool sources. The synthetic screenshots on the <Link to="/">project overview</Link> demonstrate presentation only; this documentation work makes no live application, AWS or model requests.
+</div>
+
+## Implemented capabilities
+
+“Implemented” means present in the reviewed source. “Optional” means a capability additionally requires deliberate environment configuration; it is not an assertion that the option is currently enabled.
+
+| Capability | Source status | Boundary that matters |
+| --- | --- | --- |
+| Password accounts and sessions | Implemented | Signup, confirmation/resend, sign-in/out, password recovery/change and safe session discovery; Cognito-backed BFF uses opaque HttpOnly cookies, not browser AWS credentials |
+| Google login and explicit account linking | Optional, dev-only | Separate activation/prerequisites and collision/ownership checks; not enabled for demo, and not an automatic account merge |
+| Multi-turn streaming investigation | Implemented | Application-owned Bedrock loop, validated tools and persisted context; partial text or connection closure does not establish completed work |
+| Saved conversations and messages | Implemented | Owner-scoped listing and paginated public message history; loading a conversation does not resubmit its questions or reconnect a past stream |
+| Explicit eligible retry | Implemented | Preparation is a read; separate explicit chat submission reuses the original logical request. Eligibility can change before submission |
+| Attempt-scoped Stop | Implemented | Requests cooperative cancellation of the selected attempt; acceptance is not confirmed provider termination |
+| Query and playbook tools | Implemented | Private Lambda operations with strict inputs, bounded results and approved resources; no arbitrary SQL, HTTP or shell tools |
+| Four-source normalization | Implemented | One on-demand Glue job writes separate application, WAF, VPC Flow and CloudTrail Parquet tables and quarantines rejects |
+| Local investigation evaluation | Implemented, separate operator tooling | Authenticated application client, owned audit-evidence reader and independent Bedrock judge; private answer keys never enter runtime prompts or retrieval |
+
+The [frontend guide](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/frontend/README.md), [auth handler](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/infra/lambdas/frontend/auth/handler.ts), [registered routes](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/infra/lambdas/frontend/shared/origin-routes.ts) and [orchestration guide](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/Docs/Guides/Orchestration.md) explain the source behind this summary. The <Link to="/overview/repository/">Repository Guide</Link> supplies a reading order.
+
+## Evidence and investigation limits
+
+### Prepared data, bounded interpretation
+
+The system investigates prepared AWS-style records. It is not live ingestion, a SIEM replacement, a general-purpose detector or an automatic incident trigger. The initial scenarios emphasize web application and suspicious identity/S3 activity; the broader suspicious-workload network scenario remains deferred even though VPC Flow normalization and querying exist.
+
+The source-specific tables are **OCSF-aligned**, not certified as fully OCSF-compliant. Their meanings and severity rules differ by source. A WAF match may be a false positive; a response status or flow action alone cannot prove exploitation, compromise, benignness or data loss. Missing or contradictory evidence must remain visible in the explanation.
+
+Glue preserves provenance and leaves raw input unchanged. Reruns replace processed output partitions; writes across partitions and sources are not one transaction. Local normalization/parity utilities do not establish Spark execution, deployed permissions or complete data parity. See the [Glue guide](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/glue/README.md) and <Link to="/architecture/#data-preparation-and-governance">data preparation and governance</Link>.
+
+### Controlled queries and retrieved guidance
+
+The query tool accepts typed event queries and aggregates over allowlisted tables/columns, time ranges and date partitions. Results are bounded; truncation must be interpreted rather than mistaken for a complete population. The configured default maximum window is 30 days, and the workgroup has a 128 MiB per-query scan cutoff. These controls bound work, not semantic accuracy, complete evidence or total project spending.
+
+The query role uses its dedicated workgroup and Lake Formation grants, without direct reads of security-log S3 prefixes. The model has no AWS identity; the orchestrator invokes approved tools rather than querying Athena itself. See <Link to="/architecture/#query-and-retrieval">Query and retrieval</Link> and the [query compiler](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/infra/lib/stacks/ai/query-contract.ts).
+
+Playbook discovery describes what can be retrieved; only retrieved section text supports procedural guidance. Playbooks are not evidence that an attack occurred or permission to execute containment. The copilot recommends human actions and **never performs remediation**. See the [investigation-tools guide](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/Docs/Guides/Investigation-Tools.md).
+
+## Sessions, retries and stopping
+
+- **Shared browser profile:** tabs share the cookie. Cross-tab account checks and in-memory generations fence stale UI work; use separate profiles for simultaneous accounts. Expected-user headers are consistency hints, not authentication.
+- **Admission-only authorization:** identity/ownership checks govern acceptance. Logout, session expiry/revocation or disconnect does not undo already admitted work or guarantee its immediate termination.
+- **Retry preparation versus execution:** the history API checks the latest eligible turn and returns its original request. That read does not execute the model. Explicit submission reacquires the appropriate server-side state; a completed exact retry can replay a saved answer without new tool/model work.
+- **Stop acceptance versus completion:** a `stopping` receipt records intent. Wait for confirmed cancellation or refresh saved messages; a lost response or closed tab is not cancellation proof.
+- **Known query failures:** a durably recorded, confirmed Athena failure/cancellation stops later queued tools and leads to a tools-disabled final explanation. It does not give the model unlimited corrective queries. Unknown dispatch or unconfirmed outcomes remain failures requiring recovery.
+
+These distinctions follow the [retry client](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/frontend/src/api/retry.ts), [Stop client](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/frontend/src/api/cancel.ts) and [orchestrator loop](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/infra/lambdas/ai/chat-orchestrator/orchestrator.ts). See <Link to="/architecture/#trust-and-data-boundaries">trust boundaries</Link> for their wider context.
+
+## What current verification does not establish
+
+The [retained operator observations](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/frontend/README.temp#focused-operator-validation-2026-11-24) cover named Google and same-/cross-account interactions only. Saved-retry timing remained inconclusive, and named race/denial paths were not all established. The broader QA campaign remains stopped; Cognito out-of-band synchronization remains deferred. No fresh deployment state is independently verified here.
+
+The [local evaluator](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/evaluation/README.md) checks a fixed reviewed baseline. Its presence does not imply measured general detection accuracy, calibrated judging or production readiness. Incomplete/truncated answers and invalid judgments remain unscored, not successful investigations.
+
+Offline builds, tests and static documentation review establish only their reported checks. WAF, throttling and query/model budgets are guardrails, not a hard $100/month spending ceiling. Demo retention is not backup. Accepted deployment/Lake Formation authority and privacy exceptions still require the [security guide](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/Docs/Security.md) and [operations guide](https://github.com/Alvin-Janton/SOC_BOT/blob/5d32f346a988d001419776cccc240a1509526d39/Docs/Operations.md); this overview does not replace their procedures.
+
+## Deliberately outside this overview's implemented scope
+
+Live telemetry ingestion, arbitrary investigation tools and automatic remediation are excluded. Full OCSF coverage, general accuracy claims and complete production/security certification are not established. Detailed website API/module references and deeper architecture pages remain planned, with no placeholder routes or generated reference coverage claimed.
+
+Continue with the <Link to="/overview/repository/">Repository Guide</Link> or <Link to="/architecture/">Architecture Overview</Link>.

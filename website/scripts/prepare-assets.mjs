@@ -12,6 +12,11 @@ const expected = {
   'system-overview.drawio.svg': '4be260b62acd5c62336207f9ad86b7a897a1d9d23e662ff50289ece808df8234',
   'system-overview.drawio.png': '181d794db66f904590123d8e28fa34fb24f3e4de69075c60048d8fd7b7dbd46d',
 };
+const screenshots = path.join(website, 'static/screenshots');
+const expectedScreenshots = {
+  'soc-bot-desktop-1440.jpg': '3d651a4974f377fad7238b08f7c00a6e8c4b35867865ccb7641be7dc54821ebe',
+  'soc-bot-mobile-390.jpg': '73fe61424541572fd6a7f7bae3f57a601639c673e1caf3b3dbfe1b76e874155d',
+};
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const xml = await readFile(path.join(source, 'system-overview.drawio'), 'utf8');
 const svg = await readFile(path.join(source, 'system-overview.drawio.svg'), 'utf8');
@@ -34,15 +39,19 @@ for (const [id, rect] of Object.entries(manifest.nodes)) {
 await mkdir(destination, {recursive: true});
 // Fail on stale/unreviewed static inputs instead of publishing or deleting them silently.
 for (const [directory, allowed] of [
-  [path.join(website, 'static'), ['search-loader.js', 'generated']],
+  [path.join(website, 'static'), ['search-loader.js', 'generated', 'screenshots']],
   [path.join(website, 'static/generated'), ['diagram']],
   [destination, Object.keys(expected)],
+  [screenshots, Object.keys(expectedScreenshots)],
 ]) {
   for (const name of await readdir(directory)) if (!allowed.includes(name)) throw new Error(`Unreviewed static input: ${path.relative(website, path.join(directory, name))}`);
+}
+for (const [name, approvedHash] of Object.entries(expectedScreenshots)) {
+  if (hash(await readFile(path.join(screenshots, name))) !== approvedHash) throw new Error(`Screenshot revision changed: ${name}; review before publishing.`);
 }
 for (const [name, approvedHash] of Object.entries(expected)) {
   if (hash(await readFile(path.join(source, name))) !== approvedHash) throw new Error(`Diagram revision changed: ${name}; review before copying.`);
   await copyFile(path.join(source, name), path.join(destination, name));
   if (hash(await readFile(path.join(destination, name))) !== approvedHash) throw new Error(`Asset copy mismatch: ${name}`);
 }
-console.log(`Prepared only 3 approved diagram assets; verified hashes and ${Object.keys(manifest.nodes).length} hotspots (${manifest.revision}).`);
+console.log(`Prepared only 3 approved diagram assets; verified 2 canonical screenshots, all asset hashes and ${Object.keys(manifest.nodes).length} hotspots (${manifest.revision}).`);

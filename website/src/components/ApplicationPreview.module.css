@@ -1,0 +1,6 @@
+.figure {margin: 1.5rem 0; min-width: 0;}
+.image {display: block; width: 100%; height: auto; box-sizing: border-box; border: 1px solid var(--docs-line);}
+.caption {margin-top: .65rem; color: var(--docs-muted); font-size: .875rem; line-height: 1.65; overflow-wrap: anywhere;}
+.companion {margin: 1.5rem 0 2rem;}
+.companion > summary {cursor: pointer; color: var(--ifm-color-primary); font-weight: 600; padding: .4rem 0;}
+.mobile {width: 100%; max-width: 390px;}

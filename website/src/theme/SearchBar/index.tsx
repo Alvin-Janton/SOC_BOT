@@ -47,7 +47,7 @@ export default function SearchBar(): React.JSX.Element {
       <input id="documentation-search" className={styles.input} type="search" maxLength={200} value={query} onChange={event => setQuery(event.target.value)} placeholder="Try Lake Formation or retry" autoFocus />
       <p role="status" aria-live="polite" className={styles.status}>
         {state === 'unavailable' ? 'Search index unavailable. Run the production build, then serve it for indexed review. Source hot reload does not include search.'
-          : state === 'loading' ? 'Searching local index…' : state === 'idle' ? 'Search covers the two reviewed articles. Planned sections are not indexed.'
+          : state === 'loading' ? 'Searching local index…' : state === 'idle' ? 'Search covers the locally built articles. Planned sections are not indexed.'
           : results.length ? `${results.length} result${results.length === 1 ? '' : 's'}` : 'No matching documentation. Try another term.'}
       </p>
       <ul className={styles.results}>{state === 'ready' && results.map(result => {
