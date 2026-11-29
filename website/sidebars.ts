@@ -12,5 +12,6 @@ const sidebars: SidebarsConfig = {documentation: [
     'architecture/index', 'architecture/stacks', 'architecture/environments', 'architecture/request-boundaries',
     'architecture/storage', 'architecture/data-pipeline', 'architecture/model-and-tools',
   ]},
+  {type: 'category', label: sectionMap[2], collapsed: false, items: ['guides/infrastructure']},
 ]};
 export default sidebars;

@@ -1,0 +1,126 @@
+---
+title: Infrastructure Implementation
+description: Trace CDK inputs through stack Props, resource references, permissions, code assets and runtime validation.
+slug: /guides/infrastructure/
+sidebar_label: Infrastructure
+---
+
+To follow an infrastructure change, start with its producer, follow the value through stack inputs, then find the consumer that enforces it. A resource reference connects two pieces of code; it does not, by itself, authorize either resource to use the other.
+
+<div className="review-note">
+**G01 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-11-29**, checkout `f63da8fffed76200d6c2bb9a4c01283527bb47d0`.
+Pinned citations use accessible GitHub revision `aebde9509cc65dacce1dbf486d07347b1ebd4acf`, after confirming identical relevant implementation. The reviewed checkout's remote revision was unavailable. This guide describes source wiring, not deployed state or an executed deployment.
+</div>
+
+## Read the assembly from the entry point
+
+The [CDK entry point](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/bin/soc-bot.ts) constructs the shared foundation and a Data → AI → Frontend chain for each environment. For the resource map, use [Architecture Overview](/architecture/); for stack ownership, use [Stacks and Dependencies](/architecture/stacks/).
+
+<div className="architecture-table">
+
+| Producer | What it passes or creates | Next reader |
+| --- | --- | --- |
+| `App` and context | Validated dev viewer CIDR, optional dev Google activation, query-window setting | Stack constructors and their Props |
+| Shared `CicdFoundationStack` | Deployment/execution roles, runtime boundaries, Glue asset buckets and shared API logging configuration | Deployment tooling, runtime-role declarations and account-level prerequisites |
+| `DataStack` | Bucket, database, four table references and Athena workgroup | `AiStackProps`; Data's own Glue, Athena and location constructs |
+| `AiStack` | Query/RAG/orchestrator functions, history table and query-principal grants | `FrontendStackProps` receives the orchestrator function and history table |
+| `FrontendStack` | API, origin authorizer, hosting, auth and history integration | Generated configuration and application-facing integrations |
+
+</div>
+
+A **stack** is a CloudFormation deployment unit. A **construct** groups resources within that unit, such as `AthenaQueryTool` or `FrontendChat`; it does not create an independently deployable stack. A helper such as `dataBucketName()` produces a value without owning a resource. See the [shared naming/type helpers](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/shared/environment.ts).
+
+**Props** are TypeScript inputs between constructors. For example, `AiStackProps.dataBucket` is an `IBucket` reference. AWS resource properties are the resulting configuration, such as a workgroup's output location. Passing an `IBucket` does not create another bucket, and the interface alone grants no S3 access.
+
+Known strings, such as `dev`, coexist with **CDK tokens**: account, Region, generated names, resource ARNs and cross-stack references may resolve only in CloudFormation. `Aws.PARTITION` supplies the ARN partition; `Aws.ACCOUNT_ID` and `Aws.REGION` supply deployment context. Naming/ARN helpers keep physical names and policy scopes aligned. Preserve those contracts when tracing a change; a similar-looking name may fall outside its IAM namespace.
+
+## Parse inputs before selecting a stack
+
+The App instantiates every stack before the CLI selects deployment targets. Its [frontend CIDR parser](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-waf.ts) requires `devFrontendAllowedClientCidr` to be one IPv4 `/32`. Selecting foundation or demo does not bypass that validation. Optional `devGoogleLoginEnabled` uses the [Google activation parser](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/google/config.ts), accepts the supported boolean/string forms, defaults off, and is passed only to dev. See [Environments](/architecture/environments/) for the separate local/dev/demo surfaces.
+
+Separate four kinds of values: source defaults, operator-supplied context, generated resource references and string Lambda environment settings. An environment variable carries configuration; it is neither a secret store nor an access grant. Origin verification uses a Secrets Manager reference and separate access permissions, not a documented secret value.
+
+### Trace 1: propagate the query-window cap
+
+This is a source trace, not a query or deployment recipe. The [query contract](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/query-contract.ts) owns the default and validator: **30 days**, with an integer range of **1–366**.
+
+<div className="architecture-table">
+
+| Step / source | Produced value | Consumer and enforcement |
+| --- | --- | --- |
+| 1. Entry-point `queryMaxTimeSpanDays` context | `Number(context ?? DEFAULT_QUERY_WINDOW_DAYS)`, checked by `queryWindowDays()` | Rejects an invalid configured cap during App construction |
+| 2. `AiStackProps.maxQueryWindowDays` | Same validated number | [AI stack](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/ai-stack.ts) passes it to both query and orchestrator constructs |
+| 3. Both constructs | String `MAX_QUERY_WINDOW_DAYS` | [Query construct](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/athena-query-tool.ts) and [orchestrator construct](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/chat-orchestrator.ts) serialize Lambda configuration |
+| 4. Runtime configuration | Parsed, range-validated number | [Query handler](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/query-tool/handler.ts) and [orchestrator config](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/config.ts) independently reject invalid settings |
+| 5. Request validation/compiler | Bounded `query_events` or `aggregate_events` SQL | [Orchestrator tool validation](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/contracts.ts) and the query handler call `compileQuery()` with their configured cap; its time validation enforces the requested range |
+
+</div>
+
+The compiler lives under `infra/lib/` but also executes inside Lambda bundles. Source location does not imply construction-only behavior. The window cap is independent of the workgroup scan cutoff, result bounds and query deadline; see [Data Pipeline](/architecture/data-pipeline/) and [Model and Tools](/architecture/model-and-tools/).
+
+## Order references and prerequisites deliberately
+
+Construction order determines which objects are available to pass as Props. **Cross-stack references** produce CloudFormation exports/imports and deployment dependencies. Explicit `addStackDependency()` adds ordering without passing a resource value. A resource dependency orders resources within their templates. A matching string name is none of these.
+
+In the entry point, AI and Frontend explicitly depend on foundation. Data's Glue synthesizer names the foundation-owned asset bucket using the same contract, but that string creates **no Data-to-foundation reference or dependency**. Existing bootstrap resources, foundation buckets and shared account settings remain operational prerequisites. Strong cross-stack references also constrain producer updates/removal while consumers import them; see [Deployment](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Deployment.md).
+
+### Trace 2: reuse the AI function and table in Frontend
+
+1. `AiStack` exposes `chatOrchestrator.function` and `chatHistoryTable`. The entry point passes those objects to [FrontendStack](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-stack.ts); their references create AI → Frontend deployment ordering.
+2. [FrontendChat](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-chat.ts) connects authenticated `POST /api/chat` directly to that orchestrator through a streaming Lambda integration. Its Lambda resource policy restricts invocation to the account and configured API/stage/method/path. There is no intermediate chat proxy Lambda.
+3. [ConversationHistory](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/conversation-history.ts) receives the same table. Its role has scoped table/index read permissions and table-level update/condition permissions; handler validation constrains ownership and cancellation intent. IAM does not itself restrict writes to individual cancellation attributes. No duplicate conversation table is created.
+
+Within Frontend, a related sequence wires the generated browser origin:
+
+<div className="architecture-table">
+
+| Construction step | Reference produced | Subsequent consumer |
+| --- | --- | --- |
+| Origin-access construct, then API/authorizer creation | Secret reference, REST API and authorizer | Hosting uses the API origin and secret-backed origin header |
+| [Hosting construct](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-hosting.ts) | CloudFront distribution hostname | Stack forms `https://` plus the generated hostname |
+| [Origin-access configuration](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-origin-access.ts) | Existing authorizer receives session-table/pool/client/browser-origin settings and its table-read grant | `configureChatAuthorization()` configures the already-created authorizer; it does not create a second one |
+| Auth/optional dev Google constructs | Browser-origin and identity/session references | Auth runtime validates requests and configured callbacks; the AI function does not import Frontend configuration |
+
+</div>
+
+The origin is wired after hosting because its hostname is a resource reference produced there. Route-specific admission and session rules remain in [Request Boundaries](/architecture/request-boundaries/); this ordering is not a substitute for those checks.
+
+## Follow authority separately from configuration
+
+The [foundation stack](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/cicd-foundation/cicd-foundation-stack.ts) and [policy statements](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/cicd-foundation/policy-statements.ts) establish distinct layers:
+
+1. GitHub OIDC trust identifies the environment deployment role. That identity may control approved application stacks and pass its matching CloudFormation execution role; it cannot manage foundation.
+2. Execution-role policies authorize CloudFormation's resource operations. Runtime-role creation must match environment/class namespaces and the corresponding boundary.
+3. Application, query and Glue boundaries set runtime maximum permissions. **A boundary is a ceiling, not an allow grant.** Individual role policies supply the allowed actions/resources within that ceiling. The reviewed deployment path remains trusted because it can remove runtime boundaries for rollback/deletion.
+4. Lambda resource policies authorize API invocation; query-principal Lake Formation grants authorize approved catalog access. Neither follows automatically from an ARN environment variable.
+5. Handler validation still enforces typed input, ownership, workgroup and result constraints. Passing IAM authorization does not make arbitrary input acceptable.
+
+Data's [stack composition](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/data/data-stack.ts) connects the private bucket to Glue's assets/four catalog tables and Athena's workgroup. Its [location construct](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/data/lake-formation-location.ts) registers only `normalized/`, after the database and four tables. AI's [grants construct](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/lake-formation-grants.ts) uses their references and the query role ARN for database DESCRIBE and table SELECT/DESCRIBE. Removing AI revokes its owned grants without owning Data's registration.
+
+The Lake Formation service-linked role must already exist, and execution identities need grantor authority in addition to IAM API permissions. Scoped `IAMAllowedPrincipals` cleanup and pre-existing grants need operator review. Dev/demo share an account; accepted account-wide Lake Formation administration and other shared prerequisites are documented in [Security](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Security.md). References and a successful local build do not prove live governance. See [Storage and Access Patterns](/architecture/storage/) for data-access separation.
+
+## Package code without conflating publication
+
+The [infra package](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/package.json) compiles TypeScript to `dist/`; [cdk.json](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/cdk.json) runs `dist/bin/soc-bot.js`. Lambda `NodejsFunction` constructs separately locate tracked handler `.ts` files using source/compiled-directory candidates. They use the root lockfile and esbuild to bundle Node.js 22 handlers, including SDK dependencies. Moving files must preserve both entry resolution and lockfile paths.
+
+[ApplicationGlue](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/data/application-glue.ts) locates the top-level `glue/` package. `job.py` is a separate script asset; the library excludes that script, `test/` and Python caches. Asset URLs become the job's script location and `--extra-py-files`; its role gets exact asset-object reads. Data's caller-credentials synthesizer publishes under `glue/` in the environment's dedicated Glue-files bucket. AI and Frontend use caller-credentials synthesis with the existing bootstrap assets instead; no administrator bootstrap deployment-role assumption is introduced.
+
+CDK deployment can publish necessary infrastructure/code assets. The application UI has a **separate build/publish step**, and the playbook index/corpus has a separate publication procedure. Deploying stacks does not run Glue, seed evidence/playbooks, upload the UI by itself, or establish model availability. Never copy templates, private outputs or synthesized secrets into website assets. Use [Setup](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Setup.md) and Deployment for executable procedures.
+
+## Locate a failure and its change impact
+
+<div className="architecture-table">
+
+| When / symptom class | Begin reading | Distinction to preserve |
+| --- | --- | --- |
+| Local construction rejects context | Entry point, frontend parser, `queryWindowDays()` | Invalid App-wide input can block even an unrelated selected stack |
+| Build/bundling cannot locate code | Infra compilation, `handlerEntry()`, Glue source resolver and asset exclusions | Compiled infrastructure and separately bundled runtime sources have different paths |
+| Deployment cannot resolve/create resources | Props, exports/imports, explicit dependencies and foundation prerequisites | A name string does not order a producer; retained names can collide during recreation |
+| Deployment is denied | Execution policy scope, resource tags and Lake Formation grantor/service-role prerequisites | IAM API access and service-level authority are separate |
+| Runtime rejects configuration/access/input | Environment producer, runtime validator, role/boundary, invocation policy and grants | Configuration/reference wiring is not authorization or proof of acceptable input |
+| Teardown/recreation is blocked | [Stack lifecycle](/architecture/stacks/) and [Operations](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Operations.md) | Consumers, retained state and nonempty buckets require deliberate handling; no automatic destructive cleanup is implied |
+
+</div>
+
+For a configuration change, trace entry → Props → string setting → runtime validator. For a composition change, follow resource producers and import consumers. For an authority change, inspect execution policy, runtime ceiling/grant and service-specific checks independently. For an asset change, inspect resolvers, bundle inputs and the publication owner. These are reading paths, not authorization to change the implementation. Detailed symbol reference and later System Guides remain planned.
