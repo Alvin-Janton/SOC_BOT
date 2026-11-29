@@ -1,0 +1,72 @@
+---
+title: Data Pipeline
+description: Prepared source logs become source-specific Parquet and controlled query evidence, with explicit rejection and partial-write boundaries.
+slug: /architecture/data-pipeline/
+sidebar_label: Data Pipeline
+---
+
+Glue prepares evidence **before** investigations. A chat request queries already prepared data; it does not initiate live collection, normalization or automatic attack detection.
+
+import useBaseUrl from '@docusaurus/useBaseUrl';
+
+<div className="review-note">
+**A06 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-11-28**, checkout `21f889723421dc0cd1cd825b736a58e65fdbaaf1`.
+Runtime citations use verified GitHub revision `aebde9509cc65dacce1dbf486d07347b1ebd4acf`; relevant source is unchanged. New artwork has separate local provenance: **2026-11-28 · data-pipeline-v1**. No live ETL or query was run for this page.
+</div>
+
+## Preparation and investigation
+
+<figure className="pipeline-figure">
+  <a href={useBaseUrl('/generated/diagram/data-pipeline.drawio.svg')} aria-label="Open full-size data pipeline diagram">
+    <img src={useBaseUrl('/generated/diagram/data-pipeline.drawio.svg')} width="1035" height="1309" alt="Prepared raw source records flow through the shared Glue job to normalized Parquet or rejected-record quarantine. During later investigation, a private query Lambda uses Athena over governed normalized data; Catalog and Lake Formation supply dashed metadata and access dependencies. Athena writes separate query results. Every S3 tile is a prefix in one environment Data bucket." />
+  </a>
+  <figcaption>Solid blue shows data/query flow; orange shows rejected output; dashed gray shows metadata/governance dependencies. All S3 tiles are logical prefixes in the same environment Data bucket. AWS service icons retain AWS Architecture Icons/draw.io aws4 provenance; publication licensing remains separate.</figcaption>
+  <p><a href={useBaseUrl('/generated/diagram/data-pipeline.drawio.svg')}>Full-size SVG</a> · <a href={useBaseUrl('/generated/diagram/data-pipeline.drawio')}>Editable draw.io</a> · <a href={useBaseUrl('/generated/diagram/data-pipeline.drawio.png')}>PNG preview</a></p>
+</figure>
+
+The image is a focused editable visual, not another interactive viewer. On narrow screens open the full-size preview to inspect labels. The equivalent path is:
+
+1. **Prepared raw objects → source router/parser:** only selected supported roots are read; raw source objects remain unchanged.
+2. **Validation/normalization → date outputs:** accepted records become source-specific Snappy Parquet; rejected records go to quarantine. Selected-source validation completes before any selected output is written.
+3. **Catalog and governance:** CDK declares schemas/partition projection and the normalized location/grants. These are metadata/access dependencies, not services through which ETL bytes pass.
+4. **Private query → Athena:** controlled SQL targets approved tables/workgroup. Athena reads governed normalized data and writes separate results; bounded, typed evidence returns through the private Lambda to the orchestrator.
+
+## Four source contracts
+
+<div className="architecture-table">
+
+| Input under `raw/` | Parser / normalizer → table | Provenance and interpretation |
+| --- | --- | --- |
+| `app/`, `.jsonl` | Application parser / `normalize_application` → `application_events` | Source key + request ID; synthetic attack annotations are excluded, including from the safe raw-event subset. Request evidence drives deterministic application rules. |
+| `waf/`, `.jsonl` | WAF parser / `normalize_waf` → `waf_events` | Source key + WAF request ID; preserves source action/rule evidence. A WAF match is not proof of exploitation. |
+| `vpc/`, `.log` | Fourteen-field version-2 parser / `normalize_vpc` → `vpc_flow_events` | Physical line number within each object, including retained blank-line rejects. Start timestamp drives UTC event time; flow severity stays informational. |
+| `cloudtrail/`, prepared `.jsonl` | CloudTrail parser / `normalize_cloudtrail` → `cloudtrail_events` | Valid events use event ID; rejects use physical line reference. Prepared JSONL is not an arbitrary native CloudTrail export/envelope. Project severity uses current synthetic-data heuristics. |
+
+</div>
+
+[Routing](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/routing.py) · [parsers](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/validation.py) · [source transforms](https://github.com/Alvin-Janton/SOC_BOT/tree/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/transforms) · [severity rules](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/severity.py)
+
+Shared categories include UTC `event_time`, deterministic `event_uid`, `source_type`, source object/reference, severity/explanation and schema version, plus source-specific evidence. UTC `year`/`month`/`day` helpers become partition paths rather than persisted Parquet data columns. OCSF-aligned does not mean complete OCSF conformance. Rows are **not deduplicated**; request/event IDs may repeat, and a deterministic identifier does not establish a unique real-world occurrence. Ground-truth labels are not detector inputs; do not infer universal redaction of every source's raw evidence.
+
+The deployed job writes Parquet. The offline [local runner](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/test/run_local.py) exercises shared routing/normalizers but writes inspectable JSONL, without Spark/S3 authorization or partition commits. The [Parquet comparator](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/test/compare_parquet.py) supports app, WAF and VPC flow; it does not currently accept CloudTrail. Its duplicate-preserving offline parity result is not proof of Glue execution or the original S3 placement of flattened downloads.
+
+## Selection, partitions and failure boundaries
+
+The [configuration](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/config.py) admits `raw/` or one exact supported source root, with `normalized/` and `quarantine/` in the same bucket. Root selection can skip absent supported roots; an explicitly selected absent root fails. Other prefixes are not source discovery requests.
+
+The [Spark job](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/job.py) uses line readers for App/WAF and whole-object readers for VPC/CloudTrail to retain physical provenance where required. Those prepared whole objects must fit executor memory. CloudTrail blanks are ignored; VPC physical blanks are classified and can be quarantined. Malformed-record quarantine dates fall back to a valid dated source filename; an unusable source path/date can fail the job instead of producing a fabricated date.
+
+`full` mode selects available dates represented by valid or rejected input. `incremental` requires explicit UTC dates and intersects them with those available dates; it is not an arrival cursor. Full mode is not append-only. Each selected source is bounded to 366 dates, and its rejection fraction must pass the configured threshold before **any** selected-source write begins.
+
+For each input-backed date, overwrite writes replace that source's normalized and quarantine date destinations with Snappy Parquet. Other sources/dates are not swept or automatically cleaned. Validation-before-write does **not** make outputs atomic across valid/quarantine destinations, dates or sources: a later write can fail after earlier replacements succeeded. Inspect the failure and deliberately rerun the intended scope; do not infer rollback, transactional commit or successful backfill from an incomplete run.
+
+## Catalog, governance and query controls
+
+[ApplicationGlue](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/data/application-glue.ts) declares one on-demand job, a database and four tables with date projection and semantic comments. No crawler or schedule discovers a new schema. Data orders the database/tables before registering exact `normalized/`; AI owns the dedicated query principal's database/table grants. The existing service-linked role, grantor authority and scoped operator default-grant cleanup are separate prerequisites. No other Data prefix is registered by this construct.
+
+[Lake Formation location](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/data/lake-formation-location.ts) · [AI grants](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/lake-formation-grants.ts) · [query role](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/athena-query-tool.ts)
+
+The [query compiler](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/query-contract.ts) enforces table/column allowlists, typed filters, bounded UTC ranges and partition predicates. It fetches an extra row to detect truncation, then returns bounded typed results/provenance. Query output is capped at 100 requested rows and 65,536 serialized bytes; the [Athena workgroup](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/data/application-athena.ts) enforces SSE-S3 results and a 134,217,728-byte scan cutoff. These limits are not proof of complete evidence or a total project cost cap.
+
+Internal start/status/cancel operations validate workgroup ownership; the orchestrator polls and manages the query deadline. See [Model and Tools](/architecture/model-and-tools/) for that lifecycle, [Storage](/architecture/storage/) for evidence/projection boundaries, and the pinned [Deployment](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Deployment.md) / [Operations](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Operations.md) guides for deliberate operator procedures.

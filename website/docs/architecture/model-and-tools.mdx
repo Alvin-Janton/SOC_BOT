@@ -1,0 +1,97 @@
+---
+title: Model and Tools
+description: The application-owned Bedrock lifecycle, private investigation tools and enforced limits behind SOC Bot's answers.
+slug: /architecture/model-and-tools/
+sidebar_label: Model and Tools
+---
+
+The model proposes investigations; application code authorizes, validates, executes and records the work. SOC Bot uses its own Bedrock `ConverseStream` loop, not a managed Bedrock Agent or Knowledge Base. The model has no AWS identity.
+
+<div className="review-note">
+**A07 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-11-28**, checkout `21f889723421dc0cd1cd825b736a58e65fdbaaf1`.
+Runtime citations use verified GitHub revision `aebde9509cc65dacce1dbf486d07347b1ebd4acf`; relevant source is unchanged. Settings and flows describe source behavior, not model availability, live executions or a correctness guarantee.
+</div>
+
+## Current model configuration
+
+The [configuration validator](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/config.ts) pins `us.anthropic.claude-sonnet-4-6` through Bedrock in us-east-1. The US inference profile can route across permitted US Regions. The current [system prompt](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/prompt.ts) is `soc_bot_system_v10`.
+
+The [model runner](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/model.ts) uses adaptive thinking with medium effort for investigation/finalization. Its ordinary inference settings specify the output-token limit without a temperature override. Summary requests are separate: thinking disabled, temperature zero, no tools and smaller summary bounds. Archived model/prompt versions do not redefine these settings.
+
+## Application-owned lifecycle
+
+This is a representative control map, **not a fabricated executed turn or a fixed model-selected query order**.
+
+<div className="architecture-table">
+
+| Stage | Application responsibility | Boundary before the next stage |
+| --- | --- | --- |
+| Admit the owned turn | Handler validates BFF identity/request, ownership and attempt lease; starts cancellation monitoring | API admission is distinct from durable admission. Completed exact replay can return saved output without new model/tool calls. |
+| Recover and build context | Recover recorded work; select bounded evidence/history and eligible summary at attempt entry | No blind resubmission of uncertain Athena starts. Retry does not reset the logical tool budget. |
+| Request and assemble a response | ConverseStream emits public text/activity while the parser assembles native blocks | Validate stream order, supported block/type/input, signature structure, sizes and complete response before accepting a group; this is not independent cryptographic verification of Bedrock signatures. |
+| Commit response/preparations | Classify calls and persist the entire validated response/preparation group | A model proposal alone never dispatches a tool. Rejected calls retain durable rejection decisions. |
+| Dispatch sequentially | Approved private query/RAG adapters validate outputs and persist checkpoints/results | A submission checkpoint is not terminal evidence; persistence uncertainty remains an error. |
+| Continue or finalize | Append matching native tool results to the active exchange, or create fresh tools-disabled evidence-only context | Budget, time, context and confirmed-query-failure controls can end tool use early. |
+| Save the outcome and stream completion | Persist the final response/outcome, then attempt terminal public delivery and lease cleanup | Text deltas can precede durable completion. A missing terminal stream event does not prove the backend failed. |
+
+</div>
+
+[Handler](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/handler.ts) · [loop](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/orchestrator.ts) · [stream assembly](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/response-stream.ts) · [public stream](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/stream.ts)
+
+## Six model-selectable tools
+
+<div className="architecture-table">
+
+| Model tool name | Private adapter/service | Purpose and actual authority |
+| --- | --- | --- |
+| `describe_table` | Query adapter → query Lambda | Approved catalog metadata; not event evidence or unrestricted catalog browsing. |
+| `query_events` | Query adapter → query Lambda | Allowlisted projection, typed filters/time range and bounded event rows; no supplied SQL. |
+| `aggregate_events` | Query adapter → query Lambda | Approved grouping/metrics over bounded ranges; counts describe selected rows, not automatically unique requests or actors. |
+| `describe_documents` | RAG adapter → RAG Lambda | Approved document catalog metadata for discovery; not the underlying guidance. |
+| `describe_document` | RAG adapter → RAG Lambda | One indexed document's section metadata; no arbitrary document/URL access. |
+| `retrieve_sections` | RAG adapter → RAG Lambda | Complete selected indexed sections with document/version/section provenance; invalid or oversized output is not silently clipped into success. |
+
+</div>
+
+[Tool definitions/validation](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/contracts.ts) · [query adapter](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/tools.ts) · [RAG adapter](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/rag-tools.ts) · [query handler](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/query-tool/handler.ts) · [RAG corpus](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/rag-tool/corpus.ts)
+
+Athena start/status/cancel are **internal lifecycle operations**, not extra model tools or public HTTP endpoints. The query service compiles SQL and independently checks execution workgroup/original-request agreement where applicable. Indexed S3 retrieval is a different authority: it neither queries security logs nor follows links from retrieved Markdown. See [Data Pipeline](/architecture/data-pipeline/#catalog-governance-and-query-controls).
+
+## Instructions versus enforced controls
+
+The prompt requests evidence-bounded conclusions, faithful retrieved guidance, uncertainty and resistance to untrusted content. Those instructions are not IAM grants or proof of correctness. Enforced controls include strict tool names/schemas, input/output validation, exact private-function invocation permissions, class boundaries, the Athena workgroup/table grants and corpus key/section allowlists.
+
+<div className="architecture-table">
+
+| Control | Current source bound | Meaning and limit |
+| --- | --- | --- |
+| Logical tool allowance | Eight individual requests across attempts and both families | Includes rejected/skipped requests; a ceiling, not a target. Requests beyond the allowance are rejected, not granted more work. |
+| Turn budget | 600,000 ms; 90,000 ms finalization and 45,000 ms outcome reserves | The acceptance-time clock spans the attempt's work; dispatch can stop before the hard deadline. |
+| Model call / public answer | Model call up to 90,000 ms; ordinary maximum 8,192 output tokens and 32,768 public-text bytes | Truncation is explicit; tokens and UTF-8 bytes are different limits. |
+| Context / response group / stored envelope | 262,144 request bytes; 65,536 group bytes; normally 98,304 record bytes | Complete groups and encoded envelopes must fit; a byte limit is not a fixed count of messages or rows. |
+| Atomic response write | At most 100 transaction actions and 4 MiB serialized request | An atomic group is not a whole-turn/external-operation transaction. |
+| Query | 180-second orchestrator query deadline; at most 100 requested rows / 65,536 response bytes; 128 MiB scan cutoff | Bounded evidence, not unrestricted results or a hard total spending cap. |
+| Retrieval | At most three requested sections / 32,768 response bytes | Complete indexed sections must fit; discovery does not substitute for retrieved procedure content. |
+
+</div>
+
+[Budget constants](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/config.ts) · [model deadlines/summary limits](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/model.ts) · [response bounds](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/response.ts) · [transaction bounds](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/response-transaction.ts) · [query contract](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/query-contract.ts) · [RAG bounds](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/rag-tool/contracts.ts)
+
+## Failure, replay and Stop
+
+A **confirmed terminal Athena failure**, with its bounded failure result persisted, stops later queued calls. They are saved as not executed, and the model receives a fresh tools-disabled context to explain available evidence. This includes a query-deadline cancellation only after its terminal cancellation is confirmed; the model does not then get another query attempt in that turn. Recovery preserves that decision without duplicating results.
+
+Unknown dispatches, unconfirmed cancellation, protocol and persistence failures are different: the application cannot safely pretend their external outcomes are known. Recovery uses durable checkpoints and checks the workgroup; it does not guarantee exactly-once external execution or roll back Athena. Ordinary correctable tool-input/retrieval failures are not automatically classified as terminal Athena failures.
+
+Stop records intent for an exact attempt. The [cancellation monitor](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/cancellation.ts) checkpoints and aborts normal work, while bounded cleanup confirms query outcomes and persists the turn outcome where possible. Acceptance of Stop is not instant cancellation; logout/expiry/disconnect do not undo admitted work.
+
+## Evidence and privacy
+
+Public text/activity and safe tool evidence differ from private native model groups/signed replay. Complete-group validation and persistence precede tool execution; summaries and tools-disabled finalization use separate contexts without copying private native blocks into public evidence. [Storage and Access Patterns](/architecture/storage/#public-views-context-and-lifetimes) owns the item/encoding explanation.
+
+Rows, log strings, retrieved documents and model output are untrusted. Missing telemetry, NULL values, truncation and contradictory observations must remain visible; severity and HTTP success do not prove compromise or exploit success. Playbook recommendations require retrieved content and retain human-controlled prerequisites/limitations. There is no remediation, arbitrary SQL/shell/HTTP or hidden evaluation-answer access.
+
+Active [dev parser diagnostics](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/parser-diagnostics.ts) record bounded structural categories, not raw tool input or private reasoning/signatures. The separate temporary dev public-answer preview remains an accepted synthetic-data exception, not a universal payload-free logging claim. The [force-retry helper](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/dev-retry-fault.ts) is retained inactive with no runtime caller; this page does not activate it.
+
+For current operational detail, use [Orchestration](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Guides/Orchestration.md), [Investigation Tools](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Guides/Investigation-Tools.md) and [Security](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Security.md). Full code/API references and deferred security/QA decisions remain separate work.

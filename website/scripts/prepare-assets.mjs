@@ -11,6 +11,9 @@ const expected = {
   'system-overview.drawio': '9e46a5c41463225e12d59b90edeb49cd4638ffb24cb21335b4ac8454ba750914',
   'system-overview.drawio.svg': '4be260b62acd5c62336207f9ad86b7a897a1d9d23e662ff50289ece808df8234',
   'system-overview.drawio.png': '181d794db66f904590123d8e28fa34fb24f3e4de69075c60048d8fd7b7dbd46d',
+  'data-pipeline.drawio': 'be7f5e0a0ebff37b5ff60269c75ed6e68d4d133519634c7f79f6891998caeee6',
+  'data-pipeline.drawio.svg': '070317c585fb27a38ff1a8ee489514476048a083c0ee42861e873752d66cd971',
+  'data-pipeline.drawio.png': '77e45488f48a097374c114190a5c3781c0ac1c48525e12f3f76129f96b03404e',
 };
 const screenshots = path.join(website, 'static/screenshots');
 const expectedScreenshots = {
@@ -54,4 +57,4 @@ for (const [name, approvedHash] of Object.entries(expected)) {
   await copyFile(path.join(source, name), path.join(destination, name));
   if (hash(await readFile(path.join(destination, name))) !== approvedHash) throw new Error(`Asset copy mismatch: ${name}`);
 }
-console.log(`Prepared only 3 approved diagram assets; verified 2 canonical screenshots, all asset hashes and ${Object.keys(manifest.nodes).length} hotspots (${manifest.revision}).`);
+console.log(`Prepared only 6 reviewed diagram assets; verified 2 canonical screenshots, all asset hashes and ${Object.keys(manifest.nodes).length} System Overview hotspots (${manifest.revision}). Pipeline: data-pipeline-v1, 2026-11-28.`);

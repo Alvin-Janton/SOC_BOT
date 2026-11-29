@@ -1,0 +1,232 @@
+<mxfile host="app.diagrams.net" agent="SOC Bot documentation">
+  <diagram id="soc-bot-data-pipeline-v1" name="Data pipeline">
+    <mxGraphModel dx="2412" dy="1314" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="960" pageHeight="1300" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=27;fontColor=#253746;fontStyle=1;spacing=0;" value="Prepared evidence to bounded query results" vertex="1">
+          <mxGeometry height="38" width="900" x="25" y="15" as="geometry" />
+        </mxCell>
+        <mxCell id="bucket-note" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=17;fontColor=#253746;fontStyle=0;spacing=0;" value="Every S3 tile below is a logical prefix in ONE environment Data bucket." vertex="1">
+          <mxGeometry height="32" width="900" x="25" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="prepare" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=19;fontColor=#176b4b;fontStyle=1;spacing=0;" value="1 · PREPARATION — on demand, before investigation" vertex="1">
+          <mxGeometry height="30" width="900" x="25" y="115" as="geometry" />
+        </mxCell>
+        <mxCell id="raw" parent="1" style="group;" value="" vertex="1">
+          <mxGeometry height="140" width="210" x="25" y="175" as="geometry" />
+        </mxCell>
+        <mxCell id="raw-box" parent="raw" style="rounded=1;arcSize=8;html=1;fillColor=#ffffff;strokeColor=#aebdca;strokeWidth=1.5;" value="" vertex="1">
+          <mxGeometry height="140" width="210" as="geometry" />
+        </mxCell>
+        <mxCell id="raw-icon" parent="raw" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#7AA116;strokeColor=#ffffff;html=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;" value="" vertex="1">
+          <mxGeometry height="42" width="42" x="12" y="12" as="geometry" />
+        </mxCell>
+        <mxCell id="raw-title" parent="raw" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=19;fontStyle=1;fontColor=#253746;" value="Raw evidence" vertex="1">
+          <mxGeometry height="50" width="133" x="65" y="8" as="geometry" />
+        </mxCell>
+        <mxCell id="raw-detail" parent="raw" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#253746;" value="App / WAF / CloudTrail: JSONL&lt;br&gt;VPC v2: space-delimited .log&lt;br&gt;&lt;b&gt;raw/&lt;/b&gt;" vertex="1">
+          <mxGeometry height="65" width="186" x="12" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="glue" parent="1" style="group;" value="" vertex="1">
+          <mxGeometry height="140" width="210" x="345" y="175" as="geometry" />
+        </mxCell>
+        <mxCell id="glue-box" parent="glue" style="rounded=1;arcSize=8;html=1;fillColor=#ffffff;strokeColor=#aebdca;strokeWidth=1.5;" value="" vertex="1">
+          <mxGeometry height="140" width="210" as="geometry" />
+        </mxCell>
+        <mxCell id="glue-icon" parent="glue" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#8C4FFF;strokeColor=#ffffff;html=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.glue;" value="" vertex="1">
+          <mxGeometry height="42" width="42" x="12" y="12" as="geometry" />
+        </mxCell>
+        <mxCell id="glue-title" parent="glue" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=19;fontStyle=1;fontColor=#253746;" value="Shared Glue" vertex="1">
+          <mxGeometry height="50" width="133" x="65" y="8" as="geometry" />
+        </mxCell>
+        <mxCell id="glue-detail" parent="glue" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#253746;" value="Route · validate · normalize&lt;br&gt;Selected sources and dates&lt;br&gt;Raw objects stay unchanged" vertex="1">
+          <mxGeometry height="65" width="186" x="12" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="normalized" parent="1" style="group;" value="" vertex="1">
+          <mxGeometry height="140" width="210" x="665" y="175" as="geometry" />
+        </mxCell>
+        <mxCell id="normalized-box" parent="normalized" style="rounded=1;arcSize=8;html=1;fillColor=#ffffff;strokeColor=#aebdca;strokeWidth=1.5;" value="" vertex="1">
+          <mxGeometry height="140" width="210" as="geometry" />
+        </mxCell>
+        <mxCell id="normalized-icon" parent="normalized" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#7AA116;strokeColor=#ffffff;html=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;" value="" vertex="1">
+          <mxGeometry height="42" width="42" x="12" y="12" as="geometry" />
+        </mxCell>
+        <mxCell id="normalized-title" parent="normalized" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=19;fontStyle=1;fontColor=#253746;" value="Normalized" vertex="1">
+          <mxGeometry height="50" width="133" x="65" y="8" as="geometry" />
+        </mxCell>
+        <mxCell id="normalized-detail" parent="normalized" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#253746;" value="Snappy Parquet&lt;br&gt;Source + UTC date partitions&lt;br&gt;&lt;b&gt;normalized/&lt;/b&gt;" vertex="1">
+          <mxGeometry height="65" width="186" x="12" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="quarantine" parent="1" style="group;" value="" vertex="1">
+          <mxGeometry height="140" width="210" x="345" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="quarantine-box" parent="quarantine" style="rounded=1;arcSize=8;html=1;fillColor=#ffffff;strokeColor=#aebdca;strokeWidth=1.5;" value="" vertex="1">
+          <mxGeometry height="140" width="210" as="geometry" />
+        </mxCell>
+        <mxCell id="quarantine-icon" parent="quarantine" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#7AA116;strokeColor=#ffffff;html=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;" value="" vertex="1">
+          <mxGeometry height="42" width="42" x="12" y="12" as="geometry" />
+        </mxCell>
+        <mxCell id="quarantine-title" parent="quarantine" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=19;fontStyle=1;fontColor=#253746;" value="Quarantine" vertex="1">
+          <mxGeometry height="50" width="133" x="65" y="8" as="geometry" />
+        </mxCell>
+        <mxCell id="quarantine-detail" parent="quarantine" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#253746;" value="Rejected source records&lt;br&gt;Source + UTC date partitions&lt;br&gt;&lt;b&gt;quarantine/&lt;/b&gt;" vertex="1">
+          <mxGeometry height="65" width="186" x="12" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="lake" parent="1" style="group;" value="" vertex="1">
+          <mxGeometry height="140" width="210" x="25" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="lake-box" parent="lake" style="rounded=1;arcSize=8;html=1;fillColor=#ffffff;strokeColor=#aebdca;strokeWidth=1.5;" value="" vertex="1">
+          <mxGeometry height="140" width="210" as="geometry" />
+        </mxCell>
+        <mxCell id="lake-icon" parent="lake" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#8C4FFF;strokeColor=#ffffff;html=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lake_formation;" value="" vertex="1">
+          <mxGeometry height="42" width="42" x="12" y="12" as="geometry" />
+        </mxCell>
+        <mxCell id="lake-title" parent="lake" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=19;fontStyle=1;fontColor=#253746;" value="Lake Formation" vertex="1">
+          <mxGeometry height="50" width="133" x="65" y="8" as="geometry" />
+        </mxCell>
+        <mxCell id="lake-detail" parent="lake" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#253746;" value="normalized/ registered&lt;br&gt;SELECT + DESCRIBE grants&lt;br&gt;Governance, not data transit" vertex="1">
+          <mxGeometry height="65" width="186" x="12" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="catalog" parent="1" style="group;" value="" vertex="1">
+          <mxGeometry height="140" width="210" x="665" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="catalog-box" parent="catalog" style="rounded=1;arcSize=8;html=1;fillColor=#ffffff;strokeColor=#aebdca;strokeWidth=1.5;" value="" vertex="1">
+          <mxGeometry height="140" width="210" as="geometry" />
+        </mxCell>
+        <mxCell id="catalog-icon" parent="catalog" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#8C4FFF;strokeColor=#ffffff;html=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.glue;" value="" vertex="1">
+          <mxGeometry height="42" width="42" x="12" y="12" as="geometry" />
+        </mxCell>
+        <mxCell id="catalog-title" parent="catalog" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=19;fontStyle=1;fontColor=#253746;" value="Glue Catalog" vertex="1">
+          <mxGeometry height="50" width="133" x="65" y="8" as="geometry" />
+        </mxCell>
+        <mxCell id="catalog-detail" parent="catalog" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#253746;" value="Four source-specific tables&lt;br&gt;Schema + date projection&lt;br&gt;Metadata, not data transit" vertex="1">
+          <mxGeometry height="65" width="186" x="12" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="phase-note" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=15;fontColor=#253746;fontStyle=0;spacing=0;" value="Validation precedes writes; output writes are not atomic across sources, dates or destinations." vertex="1">
+          <mxGeometry height="42" width="850" x="25" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="boundary" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=18;fontColor=#aebdca;fontStyle=0;spacing=0;" value="────────────────────────────────────────────────────────" vertex="1">
+          <mxGeometry height="20" width="900" x="25" y="692" as="geometry" />
+        </mxCell>
+        <mxCell id="investigate" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=19;fontColor=#245c9c;fontStyle=1;spacing=0;" value="2 · INVESTIGATION — query already prepared evidence" vertex="1">
+          <mxGeometry height="30" width="900" x="25" y="730" as="geometry" />
+        </mxCell>
+        <mxCell id="query" parent="1" style="group;" value="" vertex="1">
+          <mxGeometry height="140" width="210" x="25" y="815" as="geometry" />
+        </mxCell>
+        <mxCell id="query-box" parent="query" style="rounded=1;arcSize=8;html=1;fillColor=#ffffff;strokeColor=#aebdca;strokeWidth=1.5;" value="" vertex="1">
+          <mxGeometry height="140" width="210" as="geometry" />
+        </mxCell>
+        <mxCell id="query-icon" parent="query" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#ED7100;strokeColor=#ffffff;html=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;" value="" vertex="1">
+          <mxGeometry height="42" width="42" x="12" y="12" as="geometry" />
+        </mxCell>
+        <mxCell id="query-title" parent="query" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=19;fontStyle=1;fontColor=#253746;" value="Query Lambda" vertex="1">
+          <mxGeometry height="50" width="133" x="65" y="8" as="geometry" />
+        </mxCell>
+        <mxCell id="query-detail" parent="query" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#253746;" value="Private controlled query tool&lt;br&gt;Typed filters + UTC predicates&lt;br&gt;No direct normalized/ reads" vertex="1">
+          <mxGeometry height="65" width="186" x="12" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="athena" parent="1" style="group;" value="" vertex="1">
+          <mxGeometry height="140" width="210" x="345" y="815" as="geometry" />
+        </mxCell>
+        <mxCell id="athena-box" parent="athena" style="rounded=1;arcSize=8;html=1;fillColor=#ffffff;strokeColor=#aebdca;strokeWidth=1.5;" value="" vertex="1">
+          <mxGeometry height="140" width="210" as="geometry" />
+        </mxCell>
+        <mxCell id="athena-icon" parent="athena" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#8C4FFF;strokeColor=#ffffff;html=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.athena;" value="" vertex="1">
+          <mxGeometry height="42" width="42" x="12" y="12" as="geometry" />
+        </mxCell>
+        <mxCell id="athena-title" parent="athena" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=19;fontStyle=1;fontColor=#253746;" value="Amazon Athena" vertex="1">
+          <mxGeometry height="50" width="133" x="65" y="8" as="geometry" />
+        </mxCell>
+        <mxCell id="athena-detail" parent="athena" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#253746;" value="Dedicated workgroup&lt;br&gt;Governed normalized reads&lt;br&gt;128 MiB per-query scan cutoff" vertex="1">
+          <mxGeometry height="65" width="186" x="12" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="results" parent="1" style="group;" value="" vertex="1">
+          <mxGeometry height="140" width="210" x="665" y="815" as="geometry" />
+        </mxCell>
+        <mxCell id="results-box" parent="results" style="rounded=1;arcSize=8;html=1;fillColor=#ffffff;strokeColor=#aebdca;strokeWidth=1.5;" value="" vertex="1">
+          <mxGeometry height="140" width="210" as="geometry" />
+        </mxCell>
+        <mxCell id="results-icon" parent="results" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#7AA116;strokeColor=#ffffff;html=1;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;" value="" vertex="1">
+          <mxGeometry height="42" width="42" x="12" y="12" as="geometry" />
+        </mxCell>
+        <mxCell id="results-title" parent="results" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=19;fontStyle=1;fontColor=#253746;" value="Query results" vertex="1">
+          <mxGeometry height="50" width="133" x="65" y="8" as="geometry" />
+        </mxCell>
+        <mxCell id="results-detail" parent="results" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#253746;" value="SSE-S3 query output&lt;br&gt;Seven-day expiration&lt;br&gt;&lt;b&gt;athena-results/&lt;/b&gt;" vertex="1">
+          <mxGeometry height="65" width="186" x="12" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="evidence" parent="1" style="rounded=1;html=1;whiteSpace=wrap;align=center;fontFamily=Helvetica;fontSize=18;fillColor=#eaf2fb;strokeColor=#245c9c;fontColor=#253746;" value="&lt;b&gt;Bounded evidence&lt;/b&gt;&lt;br&gt;to the orchestrator" vertex="1">
+          <mxGeometry height="80" width="210" x="25" y="1030" as="geometry" />
+        </mxCell>
+        <mxCell id="privacy" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=17;fontColor=#253746;fontStyle=0;spacing=0;" value="The model has no AWS identity.&lt;br&gt;The orchestrator has no direct Athena or security-log S3 access." vertex="1">
+          <mxGeometry height="80" width="530" x="345" y="1030" as="geometry" />
+        </mxCell>
+        <mxCell id="raw-glue" edge="1" parent="1" source="raw" style="endArrow=block;endFill=1;strokeWidth=2;strokeColor=#245c9c;fontColor=#245c9c;fontFamily=Helvetica;fontSize=14;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;html=1;" target="glue" value="source records">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="glue-normalized" edge="1" parent="1" source="glue" style="endArrow=block;endFill=1;strokeWidth=2;strokeColor=#245c9c;fontColor=#245c9c;fontFamily=Helvetica;fontSize=14;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;html=1;" target="normalized" value="valid records">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="glue-quarantine" edge="1" parent="1" source="glue" style="endArrow=block;endFill=1;strokeWidth=2;strokeColor=#bc5a17;fontColor=#bc5a17;fontFamily=Helvetica;fontSize=14;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;html=1;" target="quarantine" value="rejects">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="data-athena" edge="1" parent="1" source="normalized" style="endArrow=block;endFill=1;strokeWidth=2;strokeColor=#245c9c;fontColor=#245c9c;fontFamily=Helvetica;fontSize=14;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;html=1;" target="athena" value="governed reads">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="955" y="245" />
+              <mxPoint x="955" y="795" />
+              <mxPoint x="450" y="795" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="schema-athena" edge="1" parent="1" source="catalog" style="endArrow=block;endFill=1;strokeWidth=2;strokeColor=#677987;fontColor=#677987;fontFamily=Helvetica;fontSize=14;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;html=1;" target="athena" value="schema / partitions">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="941" y="520" />
+              <mxPoint x="941" y="781" />
+              <mxPoint x="450" y="781" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="grants-athena" edge="1" parent="1" source="lake" style="endArrow=block;endFill=1;strokeWidth=2;strokeColor=#677987;fontColor=#677987;fontFamily=Helvetica;fontSize=14;labelBackgroundColor=#ffffff;dashed=1;edgeStyle=orthogonalEdgeStyle;rounded=0;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;html=1;" target="athena" value="registration / grants">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="9" y="520" />
+              <mxPoint x="9" y="792" />
+              <mxPoint x="450" y="792" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="query-athena" edge="1" parent="1" source="query" style="endArrow=block;endFill=1;strokeWidth=2;strokeColor=#245c9c;fontColor=#245c9c;fontFamily=Helvetica;fontSize=14;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;html=1;startArrow=block;startFill=1;fontSize=12;" target="athena" value="typed SQL / rows">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="athena-results" edge="1" parent="1" source="athena" style="endArrow=block;endFill=1;strokeWidth=2;strokeColor=#245c9c;fontColor=#245c9c;fontFamily=Helvetica;fontSize=14;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;html=1;" target="results" value="query output">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="query-evidence" edge="1" parent="1" source="query" style="endArrow=block;endFill=1;strokeWidth=2;strokeColor=#245c9c;fontColor=#245c9c;fontFamily=Helvetica;fontSize=14;labelBackgroundColor=#ffffff;edgeStyle=orthogonalEdgeStyle;rounded=0;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;html=1;" target="evidence" value="bounded rows">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=16;fontColor=#253746;fontStyle=0;spacing=0;" value="&lt;b&gt;Legend&lt;/b&gt;  Blue solid: data and query flow · Orange solid: rejected output&lt;br&gt;Gray dashed: metadata / governance dependency; neither is an ETL transit stage." vertex="1">
+          <mxGeometry height="62" width="900" x="25" y="1160" as="geometry" />
+        </mxCell>
+        <mxCell id="attribution" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=13;fontColor=#536675;fontStyle=0;spacing=0;" value="SOC Bot · Source: aebde950 · Reviewed 2026-11-28 · Diagram v1&lt;br&gt;AWS service icons: AWS Architecture Icons via draw.io aws4 stencils. Publication licensing remains separate." vertex="1">
+          <mxGeometry height="52" width="900" x="25" y="1240" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

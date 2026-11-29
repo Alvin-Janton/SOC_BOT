@@ -1,6 +1,6 @@
 # Local documentation website
 
-An isolated Docusaurus classic / React / TypeScript / MDX site for local review. Its seven authored articles cover **O01–O03: Project Overview**, **A01: Architecture Overview**, **A02: Stacks and Dependencies**, **A03: Environments**, and **A04: Request Boundaries**, with the approved application screenshots, system diagram, source-linked component inspector and Pagefind search. O01–O03 and A02–A04 are locally implemented pending user review; A01 has been reviewed locally and retains its original content-review provenance. A02–A04 review source at `aebde9509cc65dacce1dbf486d07347b1ebd4acf` on 2026-11-28. Nothing is published. No Pages settings/workflow or application deployment hook is included.
+An isolated Docusaurus classic / React / TypeScript / MDX site for local review. Its ten authored articles cover **O01–O03: Project Overview** and **A01–A07: Architecture**, including storage/access patterns, the data pipeline and model/tool controls, with the approved application screenshots, system diagram, source-linked component inspector and Pagefind search. O01–O03 and A02–A07 are locally implemented pending user review; A01 has been reviewed locally and retains its original content-review provenance. A02–A04 review source at `aebde9509cc65dacce1dbf486d07347b1ebd4acf` on 2026-11-28. A05–A07 review checkout `21f889723421dc0cd1cd825b736a58e65fdbaaf1` on 2026-11-28; their runtime citations use remotely verified `aebde9509cc65dacce1dbf486d07347b1ebd4acf`, with identical relevant source. Nothing is published. No Pages settings/workflow or application deployment hook is included.
 
 ## Install and review
 
@@ -15,7 +15,7 @@ npm --prefix website run serve -- --port 3187
 
 Open **http://127.0.0.1:3187/SOC_BOT/**, **http://127.0.0.1:3187/SOC_BOT/overview/capabilities/**, **http://127.0.0.1:3187/SOC_BOT/overview/repository/** or **http://127.0.0.1:3187/SOC_BOT/architecture/**. `serve` binds to loopback. Choose another unused port if necessary; do not stop someone else's server. The optimized build is the indexed review mode: build runs asset preparation → Docusaurus static generation → Pagefind over final article HTML. Rebuild and refresh after changes.
 
-New architecture review pages: **http://127.0.0.1:3187/SOC_BOT/architecture/stacks/**, **http://127.0.0.1:3187/SOC_BOT/architecture/environments/** and **http://127.0.0.1:3187/SOC_BOT/architecture/request-boundaries/**.
+Architecture review pages live under **http://127.0.0.1:3187/SOC_BOT/architecture/**: `stacks/`, `environments/`, `request-boundaries/`, `storage/`, `data-pipeline/` and `model-and-tools/`.
 
 For source hot reload:
 
@@ -50,12 +50,24 @@ Open `http://127.0.0.1:3189/architecture/`. After stopping that server, clear th
 
 ## Content and assets
 
-- `docs/index.mdx`: O01 project overview at `/`. `docs/overview/capabilities.mdx` and `repository.mdx`: O02/O03 at `/overview/capabilities/` and `/overview/repository/`. `docs/architecture/index.mdx`: seven-part source-reviewed A01; `stacks.mdx`, `environments.mdx` and `request-boundaries.mdx` add A02–A04 at their matching `/architecture/` paths. Exactly seven authored articles; no separate `/index/` home or category placeholder pages.
+- `docs/index.mdx`: O01 project overview at `/`. `docs/overview/capabilities.mdx` and `repository.mdx`: O02/O03 at `/overview/capabilities/` and `/overview/repository/`. `docs/architecture/index.mdx`: seven-part source-reviewed A01; `stacks.mdx`, `environments.mdx` and `request-boundaries.mdx` add A02–A04 at their matching `/architecture/` paths. `storage.mdx`, `data-pipeline.mdx` and `model-and-tools.mdx` complete A05–A07 at their matching paths. Exactly ten authored articles; no separate `/index/` home or category placeholder pages.
 - `sidebars.ts`: nine destination sections registered, only the two real content groups rendered. Absent sections are planned, not empty pages or fake reference coverage. The installed classic theme's `themeConfig.docs.sidebar.hideable: true` supplies the desktop whole-sidebar collapse/reopen controls. Category defaults and auto-collapse behavior are unchanged; mobile retains its existing drawer. No custom sidebar state or persistence is added.
 - New architecture matrices use scoped minimum column widths and horizontal scrolling within the table wrapper on narrow screens. Whole-sidebar collapse releases article space up to the existing 960px readable width. The standard theme can shift the visible reading position during reflow at a deep section; its hash remains intact and the table-of-contents link returns to that section. No custom scroll-restoration behavior is added.
 - `src/components/`: diagram controls, inspector and keyboard modal. `src/data/components.ts`: typed 25-element component manifest, pinned source/guide links. `src/data/diagram-geometry.json`: versioned export geometry.
 - `src/css/`: documentation-only tokens. CSS Modules isolate custom components. Narrow theme wrappers add article-only search indexing and the local search dialog; no application components, clients or session hooks are imported.
-- `static/`: only explicitly approved public inputs. `scripts/prepare-assets.mjs` copies exactly `Docs/Diagrams/system-overview.drawio`, `.drawio.svg`, `.drawio.png` into ignored `static/generated/diagram/`. It verifies approved source/copy SHA-256 hashes, SVG viewBox and every native node's absolute geometry (including export offset), plus the two exact tracked screenshot filenames/hashes below. Missing, altered or unknown inputs fail validation. Asset changes require a deliberate provenance review; never refresh hashes merely to silence failure.
+- `static/`: only explicitly approved public inputs. `scripts/prepare-assets.mjs` copies exactly the native/SVG/PNG triples for `Docs/Diagrams/system-overview.drawio` and `Docs/Diagrams/data-pipeline.drawio` into ignored `static/generated/diagram/`. It verifies approved source/copy SHA-256 hashes, SVG viewBox and every native node's absolute geometry (including export offset), plus the two exact tracked screenshot filenames/hashes below. Missing, altered or unknown inputs fail validation. Asset changes require a deliberate provenance review; never refresh hashes merely to silence failure.
+
+### Focused Data Pipeline artwork
+
+A06 uses a plain local SVG image with native full-size navigation and editable/SVG/PNG downloads; there is no second viewer or hotspot map. Narrow screens scroll the image locally instead of shrinking all labels. The image/text path and legend separate preparation from investigation, one Data bucket’s logical prefixes, rejected output and metadata/governance dependencies.
+
+New artwork provenance: **2026-11-28 · data-pipeline-v1**. The native file retains editable cells/connectors and verified AWS Architecture Icons via draw.io’s `aws4` stencils. Light SVG/PNG previews are **1035 × 1309**, include the same graph model and have no external resource requirements. They were rendered/exported with the draw.io editor; normal builds require neither that editor nor an icon service. No redistribution license is implied. These hashes freeze the locally reviewed revision pending user approval:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `data-pipeline.drawio` | `be7f5e0a0ebff37b5ff60269c75ed6e68d4d133519634c7f79f6891998caeee6` |
+| `data-pipeline.drawio.svg` | `070317c585fb27a38ff1a8ee489514476048a083c0ee42861e873752d66cd971` |
+| `data-pipeline.drawio.png` | `77e45488f48a097374c114190a5c3781c0ac1c48525e12f3f76129f96b03404e` |
 
 ### Approved application screenshots
 
@@ -72,7 +84,7 @@ The diagram remains an external image element, never injected SVG/HTML. It has a
 
 Search indexes only authored article bodies. Chrome, repeated inspector details and downloads are excluded; result excerpts are rendered as plain text. Bundles, index fragments and results resolve locally through the same base. There is no external search, telemetry, remote font, icon CDN, iframe or live execution widget. Source links are ordinary pinned GitHub links, not prefetched source imports.
 
-**Public-input allowlist:** the seven MDX articles; the reviewed component text/geometry; local website configuration/theme/CSS/JS and installed static framework assets; the three named diagram files; and exactly the two canonical screenshots above. Do not point a static/content plugin at the repository root, all of `Docs/`, archives or `.temp` files. Evaluator keys/reports, private diagnostics, credentials, sessions, downloaded evidence and real application endpoints are excluded. The fabricated answer remains inside the image rather than searchable prose. Inspect HTML, JS, maps, downloads and search after each content change. A Git ignore rule alone is not a publication control.
+**Public-input allowlist:** the ten MDX articles; the reviewed component text/geometry; local website configuration/theme/CSS/JS and installed static framework assets; the six named diagram files; and exactly the two canonical screenshots above. Do not point a static/content plugin at the repository root, all of `Docs/`, archives or `.temp` files. Evaluator keys/reports, private diagnostics, credentials, sessions, downloaded evidence and real application endpoints are excluded. The fabricated answer remains inside the image rather than searchable prose. Inspect HTML, JS, maps, downloads and search after each content change. A Git ignore rule alone is not a publication control.
 
 ## Dependencies and boundaries
 
@@ -91,4 +103,4 @@ Tooling references: [Docusaurus installation](https://docusaurus.io/docs/install
 - **Review state:** extracted signatures and human-reviewed explanations are separate states. Counts in the content map are assignments, never coverage percentages.
 - **API Reference:** a reviewed OpenAPI specification and Scalar renderer with live Try it disabled. HTTP contracts belong there; implementation types remain under their defining modules. No empty viewer/specification or generator dependencies are installed now.
 
-Continue through the [content map](../Docs/Website-Content-Map.md) and [inventory](../Docs/Documentation-Inventory.md) after review of O01–O03 and A02–A04. A05 and later sections remain planned; this handoff authorizes neither their implementation nor publication.
+Continue through the [content map](../Docs/Website-Content-Map.md) and [inventory](../Docs/Documentation-Inventory.md) after review of O01–O03 and A02–A07. The Architecture page set is locally implemented; system guides, API/code references and later sections remain planned; this handoff authorizes neither their implementation nor publication.

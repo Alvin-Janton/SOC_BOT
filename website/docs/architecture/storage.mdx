@@ -1,0 +1,87 @@
+---
+title: Storage and Access Patterns
+description: Follow evidence, identity, conversations and safe projections through SOC Bot's separate storage responsibilities.
+slug: /architecture/storage/
+sidebar_label: Storage and Access Patterns
+---
+
+SOC Bot stores prepared evidence, application identity/session state and investigation history for different purposes. Browser messages and model context are selected views of that state, not copies of every stored record.
+
+<div className="review-note">
+**A05 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-11-28**, checkout `21f889723421dc0cd1cd825b736a58e65fdbaaf1`.
+Runtime citations use the verified GitHub revision `aebde9509cc65dacce1dbf486d07347b1ebd4acf`; relevant source is identical in this checkout. This is a source-derived access map, not an inspection of stored user data.
+</div>
+
+## Different stores, different authority
+
+<div className="architecture-table">
+
+| Store / logical area | Producer and consumer | Lifetime and boundary |
+| --- | --- | --- |
+| Data bucket: `raw/` | Operator-prepared input → Glue source reads | Original source evidence; Glue does not overwrite it. Runtime investigation tools cannot read it directly. |
+| Same bucket: `normalized/` | Glue → Athena under Lake Formation | Source-specific Parquet/date partitions. The query Lambda has no direct normalized-object reads. |
+| Same bucket: `quarantine/` | Glue rejected records → authorized operator review | Can contain original invalid input; not an investigation-tool evidence source. |
+| Same bucket: `athena-results/` | Athena query output → approved query lifecycle | Seven-day expiration, SSE-S3; separate from normalized evidence. |
+| Same bucket: `playbooks/` | Reviewed operator publication → private RAG Lambda | Fixed index and approved document keys; not arbitrary S3 retrieval or procedural evidence of an incident. |
+| Frontend UI bucket | Explicit frontend publisher → CloudFront/OAC | Static browser build, not conversations or security logs. |
+| Foundation Glue asset buckets | CDK asset publisher → Glue script/library reads | Deployment code; retained independently of the Data bucket. |
+| Cognito | Account/authentication workflows → BFF | Identity and password/provider proof; not the application session or conversation database. |
+| Frontend auth table | BFF/Google flows → session authorizer and auth handlers | Hashed sessions, user version/disablement and applicable transaction/link records. |
+| AI conversation table | Orchestrator; narrow cancellation writer → orchestrator/history readers | Owned metadata, audit, projections, turn control and summaries; private groups never become public history. |
+| Browser drafts and live stream state | UI → UI | Transient presentation/account-generation state; does not authorize backend records or guarantee durable completion. |
+| Local evaluator artifacts | Deliberately connected operator tooling → local reports/judge | Separate private files and safe evidence projections. Hidden keys/reports are not runtime assets or model investigation inputs. |
+
+</div>
+
+[Data bucket](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/data/data-stack.ts) · [AI storage](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/chat-history.ts) · [auth storage](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/auth-storage.ts) · [identity](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-identity.ts) · [browser state](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/README.md)
+
+The S3 rows above are **prefixes in one environment Data bucket**, not five buckets. UI and deployment assets are separate physical buckets. Resource names, retention and ownership across stacks are covered in [A02](/architecture/stacks/#resource-lifetimes).
+
+## Sessions and optional provider state
+
+The bearer cookie is an opaque random token; the auth table's `SESSION#<sha256-of-token>` key stores its hash, not a reusable copy of the cookie. Session resolution checks the fixed expiry and the current enabled `USER#<subject>` version using consistent reads. User-state records deliberately have no user-state TTL. DynamoDB's asynchronous TTL cleanup is not what makes an expired or revoked session invalid.
+
+Dev's optional Google flow has short-lived `OAUTH#...` login and `OAUTH_LINK#...` linking transactions with browser/session binding and expiry. Linking also uses `LINK_GUARD#<subject>` and `GOOGLE_OWNER#<subject-hash>` records: pending guards expire, while dispatched/completed guards and provider ownership reservations are durable. Do not treat an uncertain provider mutation as an expired transaction that can simply be retried. These records may contain sensitive proof and are not suitable public examples.
+
+[Sessions](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/sessions.ts) · [user state](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/user-state.ts) · [cookies](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/cookies.ts) · [login transactions](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/google/oauth-transactions.ts) · [link state](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/google/link-state.ts)
+
+## Conversation item families
+
+These are structural patterns with placeholders, **not live records or complete schemas**. Items share `PK = CONV#<conversationId>`; ownership is established through validated metadata.
+
+<div className="architecture-table">
+
+| Sort key / index | Purpose | Writer and reader |
+| --- | --- | --- |
+| `META` | Owner, title, ordering/projection markers, latest turn and active lease/fence | Orchestrator writes; all owned access validates relevant metadata. |
+| `EVT#<UTC-created_at>#<10-digit-sequence>#<eventId>` | Audit events, including private complete response groups and tool checkpoints/results | Orchestrator writes/reconstructs in causal sequence; not a browser message feed. |
+| `HIST#<10-digit-sequence>` | Safe user/assistant/outcome projection, with gaps where private/tool audit events have no copy | Transactionally maintained by the writer; messages API validates and projects it. |
+| `TURN#<turnId>` | Original request and current attempt, status, revision, event references and cancellation intent | Orchestrator transitions; history/retry/Stop readers validate; Stop writes narrowly scoped intent. |
+| `SUMMARY#<UTC-created_at>#<10-digit-checkpoint>#<summaryId>` | Eligible completed-history checkpoint and bounded summary | Orchestrator creates; subsequent context reconstruction uses it without deleting audit history. |
+| Sparse `GSI1`: `USER#<owner>` / `CONV#<updated_at>#<conversationId>` | Metadata-only user conversation listing | Only indexed metadata participates; ordinary events do not populate the index. |
+
+</div>
+
+[Store and key writers](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/store.ts) · [HIST/TURN validation](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/history-records.ts)
+
+## Reads, writes and recovery
+
+1. **List owned conversations:** one bounded, eventually consistent GSI page returns validated metadata. The owner-keyed query and cursor are checked against trusted identity; an index key is not independent authorization.
+2. **Read messages:** consistent base-table metadata establishes ownership and the cursor's sequence bound. The reader queries safe HIST items and consistently reads relevant TURN state, validates projections and returns bounded public messages. Pagination is not an unlimited audit scan or a single transaction snapshot of every item.
+3. **Prepare retry or request Stop:** consistent owned reads validate the latest logical turn/attempt. Retry preparation returns eligibility and the original request; it does not execute it. Stop conditionally records attempt-scoped intent. Neither operation invents user messages or rewinds external work.
+4. **Execute an attempt:** lease version/fencing, heartbeat and exact conditional writes prevent stale attempts from taking over newer state. A logical turn can have multiple attempts. Matching completed replay is independently revalidated and read-only; acquiring a new lease retains stricter conversation snapshot conditions.
+
+[Listing](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/conversation-history/index-read.ts) · [messages](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/conversation-history/message-read.ts) · [retry](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/conversation-history/retry-read.ts) · [Stop](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/conversation-history/cancel-write.ts)
+
+A complete model response/preparation group is committed before its tools execute. Applicable audit/HIST/TURN/metadata updates are transactional; **the whole turn, external Athena work and all streamed deltas are not one atomic transaction**. A recorded query submission is a recovery checkpoint, not terminal retrieved evidence. Unknown dispatches cannot be safely called successful or blindly redispatched. See [Model and Tools](/architecture/model-and-tools/).
+
+## Public views, context and lifetimes
+
+Public messages and NDJSON are validated projections. Private native model blocks, signatures and versioned `model_input` encoding stay in controlled audit storage. The encoding preserves accepted finite ECMAScript JSON values through persistence/replay, not arbitrary original numeric precision. Limits include encoded representation/escaping; malformed or unknown formats fail safely. The evaluator independently validates private groups and selects safe evidence for grading; hidden answers remain outside runtime access.
+
+Context selects bounded history and eligible summaries. Compaction is conditional at attempt entry, respects completed-prefix/retry barriers and does not run on every message or erase saved history. Active signed exchanges are not rewritten mid-loop. [Context selection](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/context.ts) · [active context](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/active-context.ts) · [private input encoding](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/model-input.ts) · [evaluator safe projection](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/private_records.py)
+
+The conversation construct currently enables neither TTL nor PITR. Session expiry, lease expiry, cooperative cancellation, seven-day Athena-result expiration and one-week log retention are separate mechanisms, not backup/deletion protection. Logs generally select bounded operational metadata; active parser diagnostics are structural, while the accepted temporary **dev public-answer preview** is a separate synthetic-data privacy exception. Do not describe all logs as universally payload-free. [Diagnostic boundary](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/parser-diagnostics.ts) · [preview exception](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/handler.ts) · [security limits](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Security.md#privacy-recovery-and-verification-limits)
+
+Continue with [admission boundaries](/architecture/request-boundaries/) or [the Data Pipeline](/architecture/data-pipeline/).
