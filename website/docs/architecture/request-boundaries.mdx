@@ -1,0 +1,97 @@
+---
+title: Request Boundaries
+description: Follow static delivery, origin verification, session admission and record ownership through the active Frontend BFF.
+slug: /architecture/request-boundaries/
+sidebar_label: Request Boundaries
+---
+
+A request can come through the expected distribution and still have no authenticated user. An authenticated user can still lack ownership of a conversation. SOC Bot checks those boundaries separately.
+
+<div className="review-note">
+**A04 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-11-28**, revision `aebde9509cc65dacce1dbf486d07347b1ebd4acf`.
+Routes below are source-derived, not a live endpoint inventory or a complete API reference.
+</div>
+
+## Static and API paths
+
+1. **Static delivery:** browser → CloudFront → Origin Access Control → private Frontend UI bucket. The distribution serves the built application and assets; browsers do not receive direct public bucket access.
+2. **Dynamic delivery:** `/api/*` → CloudFront API behavior → HTTPS Regional REST API origin with the environment stage path → authorizer/integration. This behavior disables caching for authenticated content. It is not a static SPA fallback; the hosting source does not add one.
+
+CloudFront injects `X-Soc-Bot-Origin` from the configured Secrets Manager value into API-origin requests. The browser neither holds nor constructs that secret. [Hosting](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-hosting.ts) · [origin access construct](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-origin-access.ts)
+
+## Three independent checks
+
+<div className="architecture-table">
+
+| Check | What establishes it | What it does not establish |
+| --- | --- | --- |
+| Origin proof | Shared REQUEST authorizer validates the injected header against the current secret | A signed-in user, browser consent or ownership. Its short secret-value cache is distinct from the authorizer's zero-result-cache setting. |
+| Session authentication | Opaque cookie resolves to a valid session and current enabled user/version using authoritative auth state | Ownership of arbitrary conversation IDs, or validity of a tool request. Provider tokens are not browser credentials for these APIs. |
+| Record ownership | Trusted subject is checked against backend conversation/turn state | Authority from a client-supplied user ID, conversation body or expected-user hint. |
+
+</div>
+
+The dev viewer IP gate, browser Origin/fetch checks and API throttling add different controls; none substitutes for these checks. The optional `X-Soc-Bot-Expected-User` hint is compared with the independently verified subject to detect account-context changes. It does not select or authenticate that subject.
+
+[Origin/session authorizer](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/origin-authorizer/handler.ts) · [secret verification](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/shared/origin-guard.ts) · [expected-user contract](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/shared/expected-user.ts)
+
+## Route and admission map
+
+All **19 method/path entries** are represented below; the four Google entries exist only when dev Google integration is enabled. “Origin” describes the shared authorizer's responsibility, not the complete authorization of the subsequent operation.
+
+<div className="architecture-table">
+
+| Method and viewer path | Shared authorizer | Responsible integration and further proof |
+| --- | --- | --- |
+| `GET /api/health` | Origin | API Gateway mock integration returns generic health JSON; no health Lambda. |
+| `POST /api/auth/login` | Origin | Auth handler; strict browser/input checks and password proof before issuing a session. |
+| `GET /api/auth/me` | Origin | Auth handler; resolves current application session and public user view. |
+| `POST /api/auth/logout` | Origin | Auth handler; route-specific current-session revocation, browser checks and applicable expected-user consistency. |
+| `POST /api/auth/signup` | Origin | Auth handler; bounded signup input and Cognito account workflow. |
+| `POST /api/auth/confirm-signup` | Origin | Auth handler; confirmation input/code validation. |
+| `POST /api/auth/resend-confirmation` | Origin | Auth handler; bounded resend request and anti-enumeration behavior. |
+| `POST /api/auth/forgot-password` | Origin | Auth handler; bounded recovery request. |
+| `POST /api/auth/reset-password` | Origin | Auth handler; recovery code/new-password proof and session revocation handling. |
+| `POST /api/auth/change-password` | Origin | Auth handler; current session, expected-user consistency and current-password proof. |
+| `GET /api/auth/google/start` — conditional | Origin | Google login start; browser/navigation checks and bound transaction creation. |
+| `GET /api/auth/google/callback` — conditional | Origin | Google login callback; state/cookie binding, PKCE/nonce and signed-token verification. |
+| `POST /api/auth/link/google/start` — conditional | Origin | Google link start; current session, expected-user consistency and fresh password proof. |
+| `GET /api/auth/link/google/callback` — conditional | Origin | Google link callback; bound transaction/session, verified provider identity and collision/ownership checks. |
+| `POST /api/chat` | Origin + session | AI-owned orchestrator; trusted admission context, request and conversation/turn ownership validation. |
+| `GET /api/conversations` | Origin + session | Frontend history handler; owner-scoped listing. |
+| `GET /api/conversations/{conversationId}/messages` | Origin + session | History handler; validated path/cursor and owned public history. |
+| `GET /api/conversations/{conversationId}/turns/{turnId}/retry` | Origin + session | History handler; owned latest-turn retry preparation, without executing it. |
+| `POST /api/conversations/{conversationId}/turns/{turnId}/cancel` | Origin + session | History handler; owned attempt-scoped cooperative cancellation request. |
+
+</div>
+
+Sources: [exact route definitions](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/shared/origin-routes.ts), [API/health integration](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-api.ts), [auth dispatch](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/handler.ts), [chat integration](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-chat.ts), [history integration](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/conversation-history.ts) and [history dispatch](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/conversation-history/handler.ts).
+
+### Browser and session rules vary by route
+
+Ordinary mutations require the configured browser Origin. Ordinary GETs can omit it; a supplied mismatch is rejected. Google navigation/callback routes have separate navigation and origin handling: callbacks may omit Origin and allow only their configured origins when present. Transaction/state, cookie binding and provider verification still apply. Do not turn a general GET rule into a claim that every callback requires a mutation-style Origin header.
+
+Sessions use `__Host-soc_bot_session`: Secure, HttpOnly, SameSite=Lax, Path `/`, no Domain. Only a hash of the opaque token identifies its stored session. Resolution checks expiry, user disablement and session-version agreement; DynamoDB TTL cleanup is not the authorization check. The current fixed application-session lifetime is 12 hours, not a sliding renewal on `/auth/me`.
+
+Browser account generations/shared-cookie detection prevent stale tabs from silently presenting another account's state. Backend authority remains the verified session and ownership check. Compatible clients may omit the optional expected-user hint; this does **not** waive required Origin headers or create another identity source.
+
+[Browser request rules](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/shared/browser-request.ts) · [auth request parsing](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/http.ts) · [sessions](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/sessions.ts) · [cookie contract](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/cookies.ts) · [authentication guide](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Guides/Authentication.md)
+
+## One admitted chat turn
+
+1. **Browser → CloudFront → REST API:** the UI submits its bounded chat request and cookie. CloudFront adds origin proof; API request validation is an early shape check, not durable turn admission.
+2. **Authorizer → AI-owned handler:** exact-method, zero-cache session admission supplies trusted user/API/stage context. Lambda invocation permissions constrain the integration. The handler validates that envelope and expected-user consistency; a fabricated event body does not authenticate a user.
+3. **Handler → DynamoDB:** ownership and conditional turn/lease checks establish durable admission. A valid completed replay can return its saved answer without new model/tool work. This is distinct from API admission and later streamed activity.
+4. **Orchestrator ↔ Bedrock/private tools:** bounded context goes to ConverseStream. Validated model-selected calls invoke private query/RAG Lambdas synchronously. The query Lambda compiles controlled SQL and uses the dedicated Athena workgroup/Lake Formation; RAG returns reviewed sections. These tools have no public HTTP routes. The model has no AWS identity; the orchestrator cannot directly query Athena or read security-log prefixes.
+5. **Owned persistence → public response:** durable events/private replay remain distinct from safe public NDJSON status, text and completion/error events. Response chunks travel back through API Gateway/CloudFront to the client; they are not separate stored chat messages.
+
+Retry-preparation GET only reads eligibility/original request; the client must deliberately submit that request to chat. Stop POST records intent for the matching attempt; acceptance is not instant confirmed cancellation. Logout, session expiry or a disconnected stream do not revoke already-admitted work. See [orchestration lifecycle](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Guides/Orchestration.md) and [history/retry/Stop contracts](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/conversation-history/README.md).
+
+[Trusted owner resolution](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/auth.ts) · [handler lifecycle](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/handler.ts) · [query dispatch](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/tools.ts) · [retrieval dispatch](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/rag-tools.ts)
+
+## Current and historical ingress
+
+The current [AI stack](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/ai-stack.ts) creates no independent chat API, and owner resolution requires the Frontend BFF context. Historical IAM-authenticated AI ingress is not an alternative active route in this source. Old naming helpers, IAM allowances, comments and archived examples do not establish an integration. Source absence also does not prove that an old endpoint has been removed from an AWS account; no live inventory was performed.
+
+Continue with [delivery/browser](/architecture/#delivery-and-browser), [authentication](/architecture/#authentication) or [query/retrieval](/architecture/#query-and-retrieval) in A01. The website's S01 security, C08 contract and API Reference pages remain planned; use the current [Security guide](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Security.md) and source-linked guides meanwhile.

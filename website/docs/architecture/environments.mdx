@@ -1,0 +1,71 @@
+---
+title: Environments
+description: Distinguish local documentation and disconnected UI previews from SOC Bot's AWS dev and demo environments.
+slug: /architecture/environments/
+sidebar_label: Environments
+---
+
+Localhost is a development surface. It is not the AWS `dev` environment, and a rendered screenshot is not evidence that authentication, tools or deployment worked.
+
+<div className="review-note">
+**A03 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-11-28**, revision `aebde9509cc65dacce1dbf486d07347b1ebd4acf`.
+This comparison describes committed configuration and boundaries; it does not audit deployed contents or current workflow enablement.
+</div>
+
+## Four distinct surfaces
+
+<div className="architecture-table">
+
+| Surface | Purpose and runtime | API, identity and state | Availability and limits |
+| --- | --- | --- | --- |
+| Local documentation preview | Static Docusaurus articles, diagram, approved screenshots and local Pagefind index | Independent of application sessions/backend; no investigation execution | Loopback review only. Search requires the production build. Public publication remains gated. |
+| Disconnected Vite application preview | Browser layout and interaction presentation using synthetic content | Inert preview paths, not a mock backend or AWS authentication. No authoritative session/history/evidence state | A sign-in button or fabricated answer does not verify real sign-in or model/tool behavior. Approved screenshots illustrate layout only. |
+| AWS `dev` | Data, AI and Frontend stacks for operator development/validation | Environment-specific evidence, Cognito users, auth/session and conversation state; real admitted requests can invoke paid services | CloudFront-scoped IPv4 `/32` viewer allowlist; IPv6 disabled. Google is optional and dev-only. Designated state is disposable, with specific exceptions. |
+| AWS `demo` | Same stack definitions, configured for a separately reviewed demonstration | Separate configured resources/users/data/session/history; no automatic copying or synchronization with dev | No viewer WAF in current source; origin/BFF admission still applies. Google is not configured. Designated state is retained, not every resource. Absence of the viewer gate is not release readiness. |
+
+</div>
+
+Sources: [website review setup](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/website/README.md), [frontend preview behavior](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/README.md), [CDK composition](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/bin/soc-bot.ts), [viewer WAF](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-waf.ts) and [CloudFront hosting](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-hosting.ts).
+
+## Environment separation
+
+Both AWS environments use the same configured account and Regional resources in **us-east-1**. Environment-qualified names, roles, permission boundaries, workgroups, catalog resources and grants separate their application state and access. They are not different accounts, VPCs or a guarantee of complete administrative isolation. Foundation and account governance remain shared.
+
+In particular, the reviewed CloudFormation execution roles retain account-wide authority for the fixed Lake Formation administration action set, and the trusted deployment path can remove runtime-role boundaries during rollback/deletion. Application CDK and review must preserve environment-qualified resources and principals. Unrelated Lake Formation workloads require revisiting that accepted design. See the [security decisions](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Security.md).
+
+CloudFront is global. The approved Bedrock US inference profile may route to permitted US Regions; a us-east-1 application stack does not imply every model inference executes there. No page here establishes that dev and demo currently have identical resources, datasets, users or live permissions.
+
+The dev viewer gate controls access to the application distribution. It is unrelated to the **fabricated WAF logs** that the investigation tools query. A record in `waf_events` is not a record of the documentation preview or proof about this distribution's gate.
+
+## Configuration inputs
+
+The [entry point](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/bin/soc-bot.ts) instantiates the whole app before selecting stack output. Inputs required by dev therefore still need validation when an operator selects foundation or demo alone.
+
+<div className="architecture-table">
+
+| Input | Current meaning | Important distinction |
+| --- | --- | --- |
+| `devFrontendAllowedClientCidr` | Required single IPv4 `/32` for dev's CloudFront viewer gate | Validated during whole-app instantiation; not a demo gate, browser identity or backend ownership check. |
+| `devGoogleLoginEnabled` | Defaults to `false`; activates dev Google integration only when explicitly enabled | Dev still declares the credential-secret container and Cognito domain while disabled. Provider/client/trigger activation requires reviewed operator setup. No demo Google path is enabled. |
+| `queryMaxTimeSpanDays` | Default 30 days, validated configurable query-window cap | Limits a tool request's time range, not environment selection, session lifetime or data retention. |
+
+</div>
+
+[Google construct](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-google-login.ts) · [query-window contract](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/query-contract.ts) · [setup and activation checkpoints](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Deployment.md)
+
+## Deployment and state lifetimes
+
+The committed workflows select GitHub Environment `dev` on pushes to branch `dev`, and `demo` on pushes to `main`. They assume the corresponding OIDC deployment role, deploy the matching application stacks, and then publish the built UI. They do not deploy foundation, bootstrap the account, supply evidence/corpus contents or run Glue.
+
+There is no documentation-only path exclusion: **an enabled push workflow can deploy after a docs-only push**. An operator's earlier report that workflows were disabled is an observation, not verification of their current settings. This documentation work does not enable, dispatch or amend those workflows.
+
+[Dev workflow](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/.github/workflows/deploy-dev.yml) · [demo workflow](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/.github/workflows/deploy-demo.yml)
+
+Dev generally destroys designated state on teardown; demo retains designated buckets, tables, identity and logs. Other resources, including catalog metadata and Lake Formation registration/grants, have their own deletion behavior. Seven-day Athena-result expiration and one-week log-event retention operate independently of stack removal. Refer to the [resource-specific lifecycle matrix](/architecture/stacks/#resource-lifetimes) rather than assuming that demo is fully retained or backed up.
+
+## Local tools can still be connected
+
+The manual Python clients and evaluator are different from disconnected visual previews. Deliberately configured clients can contact the application; evaluation can read AWS evidence and invoke a paid judge model. Running on localhost does not make those operations offline. Keep private sessions, outputs, answer keys and populated configuration out of website assets and search.
+
+[Client guide](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/scripts/README.md) · [evaluation boundary](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/README.md) · [Request Boundaries](/architecture/request-boundaries/)

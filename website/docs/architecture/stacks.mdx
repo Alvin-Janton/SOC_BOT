@@ -1,0 +1,82 @@
+---
+title: Stacks and Dependencies
+description: Resource ownership, deployment prerequisites and lifecycle boundaries across SOC Bot's seven CDK stacks.
+slug: /architecture/stacks/
+sidebar_label: Stacks and Dependencies
+---
+
+SOC Bot separates shared deployment authority from environment application resources. Stack boundaries describe ownership and deployment order; they are not VPC boundaries or separate AWS accounts.
+
+<div className="review-note">
+**A02 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-11-28**, revision `aebde9509cc65dacce1dbf486d07347b1ebd4acf`.
+Declared resources and removal policies describe source intent, not verified live state or a successful teardown.
+</div>
+
+## Seven project stacks
+
+The [CDK entry point](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/bin/soc-bot.ts) instantiates one shared foundation and three stacks for each environment. A CDK ID selects a stack in the app; its CloudFormation name identifies the deployed stack.
+
+<div className="architecture-table">
+
+| CDK ID | CloudFormation stack name |
+| --- | --- |
+| `CicdFoundationStack` | `SOC-BOT-CICD-FOUNDATION` |
+| `devDataStack` / `demoDataStack` | `SOC-BOT-DEV-DATA` / `SOC-BOT-DEMO-DATA` |
+| `devAiStack` / `demoAiStack` | `SOC-BOT-DEV-AI` / `SOC-BOT-DEMO-AI` |
+| `devFrontendStack` / `demoFrontendStack` | `SOC-BOT-DEV-FRONTEND` / `SOC-BOT-DEMO-FRONTEND` |
+
+</div>
+
+The account's standard CDK bootstrap stack is separate from these seven. Application workflows neither bootstrap the account nor deploy the administrator-managed foundation.
+
+## Ownership and consumers
+
+<div className="architecture-table">
+
+| Owner and principal constructs | Owned resources | Consumers and boundaries |
+| --- | --- | --- |
+| [Foundation](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/cicd-foundation/cicd-foundation-stack.ts) | Shared GitHub OIDC provider; dev/demo deployment and CloudFormation execution roles; five execution policies and three runtime-class boundaries per environment; environment Glue asset buckets; shared API Gateway logging role and Regional Account setting | GitHub assumes the matching environment deployment role. CloudFormation uses its execution role. Application stacks use the logging setting and class boundaries but cannot administer the foundation. |
+| [DataStack](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/data/data-stack.ts): ApplicationGlue, ApplicationAthena, LakeFormationLocation | Evidence bucket; shared on-demand Glue job, role and catalog database/four tables; Athena workgroup/results configuration; exact `normalized/` Lake Formation registration | ETL prepares evidence. AI receives bucket/catalog/workgroup references. Raw, normalized, quarantine, results and playbooks are logical prefixes in this bucket. |
+| [AiStack](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/ai-stack.ts): ChatHistory, ChatOrchestrator, AthenaQueryTool, RagTool, LakeFormationGrants | Conversation table; orchestrator and private tool functions/roles/logs; query-role database/table grants | Frontend invokes the AI-owned orchestrator and reads owned conversation history. The query tool uses Athena/Lake Formation; retrieval reads the approved playbook objects. The model has no AWS identity. |
+| [FrontendStack](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-stack.ts): hosting, identity, auth storage, origin access, API, chat/history integration, dev WAF/Google | Private UI bucket/OAC/CloudFront; Cognito; separate auth/session table; origin secret and authorizer; auth/history handlers; REST API methods; dev viewer gate and optional Google integration | Browser delivery and authenticated API admission. Chat's method/invocation permission belongs here, while its target function belongs to AI. The history handler accesses AI-owned conversation storage. |
+
+</div>
+
+Three S3 purposes remain distinct: **Data evidence**, **Frontend UI files**, and **foundation-owned Glue deployment assets**. Likewise, the Frontend auth/session table is not the AI conversation table. See the [Architecture Overview](/architecture/#trust-and-data-boundaries) for runtime access boundaries.
+
+## Dependencies and readiness
+
+1. **Administrator prerequisites:** establish the reviewed account/bootstrap configuration, model access and Lake Formation service-linked role/grant authority. IAM permission to call Lake Formation is not itself Lake Formation grant authority. Review overlapping registrations and project grants before deployment.
+2. **Foundation first:** create environment deployment identities, boundaries, shared logging configuration and Glue asset buckets. The entry point explicitly adds foundation dependencies to AI and Frontend. Data's asset-bucket name is configured as a string, so its required pre-existing asset bucket is an **operational prerequisite**, not a declared Data-to-foundation CloudFormation reference.
+3. **Data → AI:** Data exports resources consumed by AI, establishing cross-stack dependencies. Within Data, the database and all four tables precede registration of `normalized/`. AI owns the query principal's database `DESCRIBE` and four table `SELECT`/`DESCRIBE` grants. Scoped `IAMAllowedPrincipals` cleanup remains an operator checkpoint after explicit grants exist.
+4. **AI → Frontend:** references to the orchestrator and conversation table establish the next dependency. Frontend owns their browser-facing integration, not another orchestrator or another copy of the table.
+5. **Content and validation are separate:** CDK publishes necessary code assets during deployment. A CDK deployment alone does not publish the built browser UI, populate evidence, run Glue, upload the indexed corpus or create confirmed users. The committed application workflows explicitly run the frontend publisher **after** their CDK deployment; other preparation remains deliberate operator work.
+
+[Composition](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/bin/soc-bot.ts) · [Location ordering](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/data/lake-formation-location.ts) · [Grant ownership](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/lake-formation-grants.ts) · [Deployment checkpoints](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Deployment.md)
+
+## Resource lifetimes
+
+Removal policy applies when CloudFormation removes a resource; retention of one resource does not retain its whole stack. This matrix summarizes explicit policies and important default deletions in the constructs linked above.
+
+<div className="architecture-table">
+
+| Resource | Dev stack removal | Demo stack removal | Independent lifetime or caveat |
+| --- | --- | --- | --- |
+| Data and Frontend UI buckets | Destroy | Retain | No automatic object emptying. A populated bucket can block deletion. Only Data's `athena-results/` objects expire after seven days; no storage-class transition. |
+| AI chat-history table | Destroy | Retain | No TTL or PITR in this construct. Retention is not a backup or deletion protection. |
+| Frontend auth/session table | Destroy | Retain | TTL applies to expiring records, not every user-state item. Application expiry checks do not wait for TTL cleanup. |
+| Cognito pool/password client; origin secret | Destroy | Retain | Retaining identity or a secret does not preserve its surrounding API/distribution. |
+| Managed Lambda, Glue and API log groups | Destroy | Retain | Log-event retention is one week, even when the group survives stack removal. |
+| Athena workgroup | Destroy; recursive deletion enabled | Retain | Result objects have their separate S3 lifecycle. |
+| Glue job/database/tables; Lake Formation registration/grants | Default deletion | Default deletion | Demo's retained evidence bucket does not retain catalog metadata or governance resources. Grant deletion revokes permissions on its principal/resource pair. |
+| API, distribution/OAC, functions and runtime roles | Generally default deletion | Generally default deletion | Do not infer retention from the environment name. Optional dev Google resources have their own declarations. |
+| Foundation Glue asset buckets; shared API logging role/Account setting | Retain | Retain | Shared foundation lifetime. This is not blanket retention for its OIDC provider, IAM policies, boundaries or deployment identities. |
+
+</div>
+
+Sources: [Data/Glue](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/data/application-glue.ts), [Athena](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/data/application-athena.ts), [chat storage](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/chat-history.ts), [auth storage](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/auth-storage.ts), [identity](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-identity.ts), [hosting](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-hosting.ts) and [origin access](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-origin-access.ts).
+
+Remove consuming stacks before their dependencies: AI-only teardown revokes its grants but leaves Data's location registered; remove Frontend's references before AI, and AI before Data. Use the reviewed [Operations guide](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Operations.md), not this ownership overview, for teardown procedures.
+
+Continue with [Environments](/architecture/environments/) or [Request Boundaries](/architecture/request-boundaries/).

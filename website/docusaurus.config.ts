@@ -17,6 +17,7 @@ const config: Config = {
     theme: {customCss: './src/css/custom.css'},
   } satisfies Options]],
   themeConfig: {
+    docs: {sidebar: {hideable: true}},
     colorMode: {defaultMode: 'light', respectPrefersColorScheme: true},
     navbar: {title: 'SOC Bot', items: [
       {to: '/architecture/', label: 'Architecture', position: 'left'},

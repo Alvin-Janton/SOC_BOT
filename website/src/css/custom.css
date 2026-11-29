@@ -56,6 +56,10 @@
 .theme-doc-markdown h3 {font-size: 1.15rem;}
 .theme-doc-markdown > p, .theme-doc-markdown > ul, .theme-doc-markdown > ol {max-width: 76ch;}
 .theme-doc-markdown table {display: block; max-width: 100%; overflow-x: auto; font-size: .9rem;}
+.architecture-table {max-width: 100%; overflow-x: auto;}
+.architecture-table table {display: table; min-width: 42rem; margin-bottom: 0;}
+.architecture-table th, .architecture-table td {min-width: 10rem;}
+.architecture-table th:first-child, .architecture-table td:first-child {min-width: 12rem;}
 .theme-doc-markdown code {overflow-wrap: anywhere;}
 .table-of-contents {font-size: .8rem; border-color: var(--docs-line);}
 .footer {border-top: 1px solid var(--docs-line); background: var(--ifm-background-color); color: var(--docs-muted); font-size: .8rem;}
