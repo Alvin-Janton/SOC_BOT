@@ -1,0 +1,110 @@
+---
+title: Google Linking
+description: Trace explicit two-proof linking, original-session binding, durable association fences and confirmed versus unknown outcomes.
+slug: /guides/authentication/google-linking/
+sidebar_label: Google Linking
+---
+
+Explicit linking adds one Google identity to an eligible native password account. It preserves the native Cognito subject, application identity and conversation ownership. It requires both a fresh application-password proof and independent Google proof; matching verified email is an additional restriction, never the authorization by itself.
+
+<div className="review-note">
+**G04 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-11-29**, checkout `b9153512578b314783b3dba9da2c6a8790f1cc8a`.
+Pinned sources use accessible `aebde9509cc65dacce1dbf486d07347b1ebd4acf`, verified identical for relevant implementation; the checkout revision was unavailable remotely. Phase/outcome descriptions are source-derived, not new live race, cancellation or recovery validation.
+</div>
+
+## Eligibility and the two proofs
+
+The destination must be an enabled native `CONFIRMED` account with verified email and no unsupported MFA state, selected by the **original valid application session**. The browser supplies its current application password, not Google's password. Then it authorizes the matching Google identity in a new browser-bound flow.
+
+This is dev-only and depends on the [existing activation/setup][setup]. It is not account merging, Google-first password enrollment, unlinking, replacing a provider or changing conversation ownership. There were no pre-existing/manual Google-to-local links under the recorded prerequisite; future out-of-band changes require reconciliation. `AdminGetUser(Google_<sub>)` detects a standalone profile, not a documented reverse lookup for every historical linked native profile. Durable ownership records cover application-created links; do not claim otherwise.
+
+For shared sessions/admission, read [Authentication](/guides/authentication/). For the Cognito-mediated signed-out flow and URI roles, read [Google Login](/guides/authentication/google-login/#four-destinations-with-different-jobs). Linking returns **directly from Google** to `/api/auth/link/google/callback` and creates no intermediate Cognito provider profile.
+
+## Start with the original session and password
+
+[Account settings][account-ui] invokes [the scoped client][client] only after explicit submission. Its password and returned authorization URL are transient, not persisted navigation state. The server's [linking coordinator][linking] executes:
+
+1. Parse the bounded JSON `currentPassword`, validate browser Origin and resolve a strict original session proof. Compare the optional expected-user header with that independent identity.
+2. Read the canonical native profile, start the proof clock, and authenticate the supplied application password. Require token subject agreement with the original session.
+3. Reread the original session and profile. Session key, subject, version, creation/expiry and canonical username/email must agree; proof expiry must still permit progress.
+4. Read **AWSCURRENT of the exact configured Google credential secret**, then atomically create the short-lived transaction and destination `PENDING` guard with session/USER conditions.
+5. Return **200 JSON** containing `authorizationUrl` and `expiresAt`, plus an independent linking binding cookie. This is not login start's GET/302 redirect. The frontend validates the bounded URL/expiry and immediately navigates to the allowlisted Google authorization endpoint.
+
+The [auth construct][auth-construct] grants exact-pool association and exact-secret AWSCURRENT reads only for enabled dev linking, within the runtime boundary. Origin verification's secret read belongs to the separate authorizer. Thus the older blanket claim that the auth Lambda never reads secrets does not describe enabled linking.
+
+The proof expires no later than **five minutes from password-proof start or the original session's expiry**, whichever comes first. The callback must still resolve that session's exact key/version/creation/expiry; a newer cookie for the same subject cannot substitute. Nothing renews either deadline. [State conditions][state] enforce these bindings; they do not make external provider work atomic with account changes.
+
+## Verify direct Google proof before association
+
+After [HTTP callback checks][http], consume the exact owned linking transaction before code redemption, then validate the original session. Only then can an owned provider `access_denied` count as cancellation. Login's OAuth cookie/transaction and linking's cookie/transaction are distinct purposes and namespaces; neither replaces the application session.
+
+The direct callback optionally accepts `iss` only as exactly `https://accounts.google.com`; absent remains compatible. Empty, unexpected, repeated multi-values or conflicting map values are rejected. The normal Cognito callback does not gain this allowlist. This query parameter is not a substitute for signed-token issuer verification.
+
+[The provider adapter][provider] reads the same exact credential again and requires the transaction's client ID to agree. It redeems one code at the fixed Google token endpoint with PKCE, without redirects or automatic mutation/exchange retries. Response and token bytes, key retrieval and all work are bounded by the request budget. Changing credentials/configuration can invalidate an in-flight attempt.
+
+The direct Google verifier checks RS256 signature using Google's fixed JWKS endpoint, supported Google issuer, exact audience and any authorized-party claim, expiry/issued-at window, nonce, transaction expiry, subject and verified email. It accepts the supported verified-email representations, then normalizes email. The Google email must hash-match the recorded original email and equal the freshly read canonical native profile's verified email. Provider claims, codes, secrets, nonce/verifier values and tokens never become browser persistence or public examples.
+
+Canonical Cognito `identities[].primary` accepts booleans or **only** the exact strings `"true"`/`"false"`, normalized before checks. Primary identities (`true`/`"true"`), malformed values, duplicate/ambiguous providers and conflicting identity entries remain rejected; absent `primary` retains existing behavior. This parser is specific to linking, not a generic coercion rule for login.
+
+## Durable phases and their effects
+
+The following keys are structural placeholders, not complete stored records. [The state module][state] owns their strict schemas and conditional transactions. An attempt ID and destination/provider ownership bind transitions; a matching email or increasing user version cannot replace those conditions.
+
+<div className="architecture-table">
+
+| Phase / structural key | Durable effect | Expiry and recovery boundary |
+| --- | --- | --- |
+| `OAUTH_LINK#<state-hash>` and `LINK_GUARD#<destination>` / `PENDING` | Store browser/proof/session bindings and reserve the destination before navigation | Short-lived `expires_at`; an expired validated PENDING guard can be conditionally replaced. Transaction consumption must be confirmed before exchange. |
+| `DISPATCHED` guard plus `GOOGLE_OWNER#<provider-hash>` / `DISPATCHED` | Atomically replace PENDING with a dispatch fence and reserve the Google subject, checking the original session/USER again | **No TTL** on fence/reservation. Unknown prepare may have committed; uncertainty must stay fenced. |
+| One association dispatch, then canonical verification | `AdminLinkProviderForUser` targets the canonical native username and exact Google subject; read back that destination association | One non-retried dispatch is not an exactly-once cross-service guarantee. Empty/unavailable post-dispatch reads do not prove absence. |
+| Guard `COMPLETED` plus owner `LINKED` | One conditional USER-version increment and both bookkeeping transitions in a DynamoDB transaction | Preserve disablement. Fresh owner/attempt/phase/user conditions prevent adopting unrelated progress. |
+| Owner-matched guard cleanup | Best-effort removal of the matching completed guard | Confirmed link/revocation remains success even if cleanup is pending. The LINKED owner remains durable. |
+
+</div>
+
+Before dispatch, the coordinator rereads the profile, standalone Google-profile absence, owner and original session. A matching existing canonical link to the same account takes the **already-linked no-op** path: no association call or version increment; release only its matching PENDING guard. A different provider link/owner, unresolved reservation or standalone Google profile is a conflict, not permission to replace it.
+
+The durable fence is installed before external association. A confirmed conditional prepare conflict does not dispatch; an unknown prepare may already have reserved ownership and is reported conservatively. After the fence, a deadline failure or uncertain association is not rolled back by freeing state. Cognito and DynamoDB cannot transact together, and logout/reset/disablement may race with the external API. No cross-service rollback or exactly-once claim follows from the transaction design.
+
+## Outcomes, cookies and uncertainty
+
+The [handler][handler] maps browser GET outcomes to fixed **303** hints using [the result mapper][results], with no-store/no-referrer, empty bodies and independent cookies. POST start keeps its JSON success/error contract. A gateway denial before the handler may never reach this mapping.
+
+<div className="architecture-table">
+
+| Backend-observed outcome | Cookie effect when owned | Browser hint / interpretation |
+| --- | --- | --- |
+| Same-account already linked | Clear linking binding only; retain application session | `link_already_linked`: no new association/revocation, even if PENDING cleanup remains |
+| Pre-dispatch failure / conflict | Clear owned linking binding as applicable; preserve usable application cookie | `link_failed`, `link_conflict` or `unavailable`; not proof of mutation |
+| Owned cancellation, original session/binding verified | Clear owned linking binding; retain application session | `link_cancelled`; invalid/unowned callbacks cannot earn this classification |
+| Prepare/association outcome unknown | Clear owned linking binding; retain application cookie and any committed fence/reservation | `link_unconfirmed`; administrator review before another link attempt |
+| Association confirmed, revocation unconfirmed | Clear application and linking cookies; retain reconciliation state | `link_revocation_unconfirmed`; other application sessions may remain usable |
+| Association and revocation confirmed | Clear application and linking cookies; require new login | `link_complete`; completed guard cleanup can still be pending |
+
+</div>
+
+An invalid/unowned callback cannot clear another valid application session. Owned failure cleanup must match this attempt and remain PENDING; it cannot erase a DISPATCHED/COMPLETED fence. Confirmed revocation affects later session admission, not already-authorized investigations.
+
+For browser behavior, reuse [G03's return reconciliation](/guides/authentication/google-login/#return-hints-and-discovery-establish-different-facts). `/me` proves a current session only; it does not independently establish the provider association or this operation's revocation. Callback-reported completion, backend-confirmed effects and frontend discovery are different evidence. The result page neither verifies a linked badge nor retries/repairs bookkeeping; contradiction and partial/unknown warnings stay visible.
+
+## Administrator reconciliation stays outside the browser
+
+Use [current linking guidance][setup], its [retained exact reconciliation contract][reconciliation] and [auth recovery guidance][recovery] before separately authorized work. An administrator must independently identify the destination and canonical association and inspect strict owner/attempt records. There is no automatic recovery worker or public repair endpoint.
+
+**COMPLETED + LINKED means cleanup may remain**, not permission to increment again. A higher USER version from another actor does not prove this attempt finished. Unknown association/prepare/revocation stays fenced; do not free ownership, unlink/delete users, rerun an unresolved link or recreate missing USER state at version one. Any approved completion must preserve disablement and exact owner/attempt/phase conditions. This page gives no executable repair recipe.
+
+The coordinator logs safe request IDs and fixed phase/outcome values, excluding account/provider IDs, hashes, proof, secrets and provider responses. Existing historical/manual-link prerequisites, out-of-band synchronization, stopped QA and public-demo hardening remain unchanged. Source inspection/local website checks do not prove race/cancellation or partial-failure correctness in AWS.
+
+[setup]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Guides/Google-Linking.md
+[linking]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/google/linking.ts
+[state]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/google/link-state.ts
+[provider]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/google/link-provider.ts
+[http]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/http.ts
+[handler]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/handler.ts
+[results]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/google/browser-result.ts
+[auth-construct]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-auth.ts
+[account-ui]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/pages/AccountPage.tsx
+[client]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/api/google.ts
+[reconciliation]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/documentation-archive/2026-11-25/Docs/FrontendStack/Google-Linking.md#failure-outcomes-and-administrator-reconciliation
+[recovery]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/README.md#administrator-recovery-runbook

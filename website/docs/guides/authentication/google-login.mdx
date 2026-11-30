@@ -1,0 +1,117 @@
+---
+title: Google Login
+description: Trace optional dev Google login through Cognito, browser-bound proof, collision checks and fresh application-session discovery.
+slug: /guides/authentication/google-login/
+sidebar_label: Google Login
+---
+
+Google login proves a Google identity through Cognito and then creates SOC Bot's ordinary application session. It is a signed-out flow. An existing password account uses [explicit linking](/guides/authentication/google-linking/); matching email does not silently merge accounts.
+
+<div className="review-note">
+**G03 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-11-29**, checkout `b9153512578b314783b3dba9da2c6a8790f1cc8a`.
+Citations use accessible `aebde9509cc65dacce1dbf486d07347b1ebd4acf` after verifying identical relevant implementation. The checkout revision was unavailable remotely. No provider login, cancellation or live configuration was checked during this documentation work.
+</div>
+
+## Optional activation and separate clients
+
+[Frontend composition][stack] creates the Google construct only for dev. While disabled, it stages an empty credential-secret container and owned Cognito domain. Activation adds the Google identity provider, dedicated authorization-code client, pre-signup collision guard and four Google login/link routes. The native password client remains separate with OAuth disabled; demo has no Google integration.
+
+[The Google construct][construct] configures the dedicated client for Google, code grant, PKCE-compatible public-client use and the exact callback, without enabling native password auth on that client. [Runtime configuration][config] validates the dev stage and configured Cognito domain/client/callback/secret references. Source declarations are not evidence of live enablement.
+
+Operator-owned credentials, exact redirect registration, coordinated provider refresh/rotation and reviewed activation belong in [the existing setup guide][setup]. A secret update alone does not guarantee a Cognito dynamic-reference refresh. Dev's CloudFront IPv4 viewer gate and origin verification still apply. Local Vite refuses application requests and provider departure; it is not AWS dev. See [Environments](/architecture/environments/).
+
+## Four destinations with different jobs
+
+Only symbolic hostnames are shown; these are roles, not runnable deployment URLs.
+
+<div className="architecture-table">
+
+| Destination | Who returns here | What it does |
+| --- | --- | --- |
+| `https://<cognito-domain>/oauth2/idpresponse` | Google → Cognito | Cognito completes federation with Google's OAuth client; this is Google's normal-login redirect registration |
+| `https://<frontend-host>/api/auth/google/callback` | Cognito → auth Lambda | Application consumes its browser-owned transaction and verifies a dedicated-client **Cognito** ID token |
+| `https://<frontend-host>/api/auth/link/google/callback` | Google → auth Lambda | Separate **direct Google** proof for explicit linking, not this login token path |
+| `/auth/result` | Auth handler → static React page | Fixed navigation hint followed by fresh session discovery; not a provider callback or identity proof |
+
+</div>
+
+The Google provider subject identifies Google's account. The Cognito destination `sub` identifies the profile in the configured user pool, including an explicitly linked native destination. Public `userId` is that verified Cognito/application subject. Their roles are not interchangeable, and email equality alone grants no association.
+
+## Persist proof before provider departure
+
+The [login page][login-ui] explicitly starts navigation to `/api/auth/google/start`; the server's [login coordinator][login] then:
+
+1. Requires signed-out state using the ordinary BFF resolver. A valid current session yields sign-out-first guidance. Malformed cookies/backend errors fail closed; they never permit account replacement.
+2. Persists a [ten-minute OAuth transaction][transactions] before returning a redirect. It binds purpose/provider, hashed state key, independent browser-binding hash, nonce hash, PKCE verifier, dedicated client and exact redirect URI. Logical expiry applies regardless of TTL deletion.
+3. Issues a separate Secure/HttpOnly/host-only/Lax OAuth binding cookie. This cookie proves ownership of the attempt, not an application session. State, nonce and binding are independent random values.
+4. Returns **302** to the fixed Cognito authorization endpoint with Google selected, `openid email profile`, state/nonce and S256 PKCE challenge. The caller chooses no arbitrary return URL.
+
+State locates the transaction; the independent cookie binds the browser. Nonce binds the ID token; the verifier/challenge binds code redemption. Exact client/redirect binding prevents adopting an attempt made for another configuration.
+
+## Bound callback and provider proof
+
+[HTTP validation][http] permits only bounded, unambiguous OAuth query input, one state and exactly one code/error. Single/multivalue maps must agree. Top-level navigation metadata is checked; the callback may be cross-site, with a supplied Origin restricted to the configured frontend or Cognito domain. This exception does not weaken ordinary mutation rules in [Authentication](/guides/authentication/#browser-context-and-safe-failures).
+
+`callback()` strongly reads and validates the transaction/binding/configuration/expiry, then conditionally deletes and verifies the returned exact old record **before exchange**. Unknown consumption does not permit code reuse or exchange. It rechecks signed-out state, so a valid application session that appeared during departure cannot be silently replaced. Provider `access_denied` becomes cancellation only after owned-flow validation.
+
+[Provider verification][provider] exchanges the code once at the configured Cognito token endpoint, with the stored PKCE verifier and exact client/redirect. Redirect following and blind exchange retries are disabled. The response is bounded to 64 KiB under the callback deadline; ID-token length is separately bounded. It then verifies:
+
+- Cognito signature, issuer/pool, dedicated client, ID-token use, expiry and nonce agreement.
+- Mapped verified email and exactly one matching Google provider identity in the token.
+- Canonical enabled profile, expected username/subject, supported status, no configured unsupported MFA, matching verified email and the same Google identity from an exact-pool profile read.
+
+These are **Cognito ID tokens**, unlike linking's direct Google verifier. Tokens stay request-local; neither browser session storage nor DynamoDB application sessions receive provider bearer tokens.
+
+## The pre-creation collision boundary
+
+The [pre-signup trigger][pre-signup] is invoked with exact-pool permission and has exact-pool `AdminGetUser`, not `ListUsers`. Native signup remains Cognito-controlled. For external Google creation it uses the mapped verified email to look up an existing destination:
+
+<div className="architecture-table">
+
+| Lookup result | Decision |
+| --- | --- |
+| Definitive `UserNotFoundException` | Permit Cognito to create the provider profile |
+| Existing unlinked native account, including unconfirmed/ineligible states | Deny creation; ordinary Google login must not replace it |
+| Existing enabled eligible destination with matching verified email and canonical Google identity | Permit the already-associated identity; email alone is insufficient |
+| Lookup failure, malformed result or conflicting identity | Deny; uncertainty is not absence |
+
+</div>
+
+The exact-email lookup relies on this pool's email-as-username, case-insensitive configuration. The recorded justification and unexercised unconfirmed-user lookup are in the [retained source review][collision-review]. This guide does not claim that edge case was live-tested. The trigger initializes no application USER/session state, transfers no alias, and performs no automatic email merge/provider replacement.
+
+After verified provider identity, `readForProvisioning()` may initialize genuinely absent USER state. A create-only conflict allows a strong reread, never a reset. **This login's enabled/version snapshot follows provider verification**, unlike password login's pre-password snapshot. The ordinary session transaction then condition-checks that snapshot and inserts the fixed twelve-hour session. [Session mechanics](/guides/authentication/#what-the-cookie-and-readers-mean) are shared, not reimplemented by Google.
+
+## Return hints and discovery establish different facts
+
+[The auth handler][handler] owns normal Google browser GET success/failure **303** redirects through [fixed result mapping][browser-result]. It uses empty bodies, no-store/no-referrer/nosniff and separate `Set-Cookie` values. Success returns `login_complete`, the new application cookie and cleared OAuth binding. Owned failures can clear their OAuth cookie; unowned/invalid input cannot clear another valid application session. Gateway denials before the handler remain gateway responses, not guaranteed redirects.
+
+[Explicit browser departure][departure] locks one full-page navigation, keeps provider URLs out of React/persistent state, refuses development navigation and releases its departure lock on bfcache return. A full-page departure loses memory-only drafts, not saved history. The existing Google session may authorize without a consent screen; that does not exercise cancellation.
+
+[The static result page][result-ui] snapshots only an exact bounded allowlisted outcome hint, immediately removes the query, and starts fresh `/me` discovery. Only **`login_complete` plus verified signed-in discovery** opens the workspace automatically. A forged success hint cannot establish identity; unknown/duplicate/encoded/extra/fragment-bearing hints stay neutral. Signed-out discovery after a success-looking hint reports no confirmed login. Service unavailability remains unknown. Contradictory linking completion and a still-active session gets explicit caution.
+
+The page never replays an exchange, logs in automatically, repairs association state or infers revocation from `/me`. It offers deliberate navigation based on the verified current session. [Shared session reconciliation][session-ui] broadcasts only after fresh identity/signed-out discovery, never because an outcome string looked successful. See [Google Linking's outcome distinctions](/guides/authentication/google-linking/#outcomes-cookies-and-uncertainty) before interpreting link hints.
+
+## Limits and reading path
+
+Start with `google/login.ts` for sequence, `oauth-transactions.ts` for consume conditions, `provider.ts` for Cognito proof and `pre-signup.ts` for collision decisions. UI departure and result handling live in separate modules; a URL hint is not backend evidence.
+
+[Dated operator observations][observations] report successful Google return on 2026-11-24, while cancellation remained **not exercised**. Automatic sign-in and Browser Back do not substitute for an owned cancellation callback. Expiry, configuration/race and partial-outcome behavior remain source-derived where not independently observed. No sign-ins, diagnostics, credential reads or earlier QA campaign were run for this guide. Later public-demo activation, abuse controls and out-of-band synchronization remain separate work.
+
+[stack]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-stack.ts
+[construct]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-google-login.ts
+[config]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/google/config.ts
+[setup]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Guides/Google-Login.md
+[login]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/google/login.ts
+[transactions]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/google/oauth-transactions.ts
+[http]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/http.ts
+[provider]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/google/provider.ts
+[pre-signup]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/google/pre-signup.ts
+[collision-review]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/documentation-archive/2026-11-25/Docs/FrontendStack/Google-Login.md#pre-creation-collision-check-and-its-justification
+[handler]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/handler.ts
+[browser-result]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/google/browser-result.ts
+[login-ui]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/pages/LoginPage.tsx
+[departure]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/auth/useGoogleDeparture.ts
+[result-ui]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/pages/AuthResultPage.tsx
+[session-ui]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/auth/useSession.ts
+[observations]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/README.temp#focused-operator-validation-2026-11-24

@@ -1,0 +1,126 @@
+---
+title: Authentication
+description: Follow password proof, durable BFF sessions, browser admission and account ownership through the current implementation.
+slug: /guides/authentication/
+sidebar_label: Authentication
+---
+
+SOC Bot's browser credential is an opaque application cookie. Cognito proves the account's credentials; DynamoDB records whether the application session is usable.
+
+<div className="review-note">
+**G02 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-11-29**, checkout `b9153512578b314783b3dba9da2c6a8790f1cc8a`.
+Citations use accessible GitHub revision `aebde9509cc65dacce1dbf486d07347b1ebd4acf`, with identical relevant implementation verified locally; the checkout revision was unavailable remotely. This is a source explanation, not new live authentication or security validation.
+</div>
+
+## Separate the trust decisions
+
+The [infrastructure guide](/guides/infrastructure/) explains how these resources are connected. [Request Boundaries](/architecture/request-boundaries/) owns the route inventory. Here, follow what each component actually proves:
+
+<div className="architecture-table">
+
+| Decision | Producer / reader | Meaning and limit |
+| --- | --- | --- |
+| Expected distribution | CloudFront adds the secret-backed header; [origin guard][guard] checks it | Distribution-to-API proof, not a user identity or browser Origin check. The secret-value cache lasts five minutes; authorizer results are not cached. |
+| Acceptable browser request | [Shared browser checks][browser] and [auth HTTP parser][http] | Validate the configured browser Origin and applicable Fetch Metadata, independently of passwords/cookies. |
+| Credential identity | [Cognito adapter][cognito] | Enabled, eligible canonical account and verified token subject; no client-selected user ID. |
+| Current application session | [Session store][sessions] plus [USER state][users] | Fixed expiry, current version and non-disabled account. A Cognito token alone is not a BFF cookie. |
+| Protected invocation | [REQUEST authorizer][authorizer] supplies trusted BFF context | Chat/history routes require a current session before integration. Handlers still validate their invocation and owned records. |
+| Conversation authority | Backend conversation/turn ownership | A well-formed conversation ID or expected-user hint does not authorize access. |
+
+</div>
+
+The authorizer's **auth-route branch is origin-only**, including `/me`, logout, change-password and enabled Google routes. Their handlers independently decide whether a session or other proof is required. Its **protected-route branch** additionally resolves the session for chat/history/retry/Stop. This avoids assuming every route has the same admission policy. No separately constructed AI chat API exists in current composition; the active ingress is Frontend's integration.
+
+## Password login: establish a durable session
+
+The entry is [auth `handler()`][handler] → `parseAuthHttpRequest()` → `loginWithEmail()`. [The login coordinator][login] then performs these ordered steps:
+
+1. **Normalize the identifier.** Strict credential parsing trims/lowercases email; it never transforms password text. An exact-pool `AdminGetUser` lookup resolves canonical username and subject.
+2. **Check provider eligibility.** The account must be enabled and native `CONFIRMED`. Unconfirmed accounts receive the authored confirmation-required error. Forced password change, reset-required and configured MFA/challenge states do not continue as ordinary login; provider-returned challenges are also rejected. Unsupported states do not trigger a fallback provider.
+3. **Initialize only genuine absence.** `readForProvisioning()` distinguishes a missing USER record from malformed existing metadata. A create-only conditional write may initialize first-use state. If another initializer wins, the code rereads; it never resets an existing version or disablement.
+4. **Capture trusted state before password proof.** `readForAuthentication()` returns a process-local, server-created enabled/version snapshot. HTTP JSON cannot supply this capability. This ordering prevents credential verification from silently adopting a newer revocation version afterward.
+5. **Verify Cognito proof.** `authenticate()` performs the password exchange and verifies the ID token's signature, issuer/pool, client, token use and expiry. `sessions.create()` requires its subject to equal the original snapshot subject.
+6. **Persist before issuing the cookie.** One DynamoDB transaction condition-checks the exact enabled USER version and inserts a new SESSION record. Conditional races reject the login; uncertain persistence never authorizes a cookie or a second newly minted session. Only confirmed persistence returns public session data and `Set-Cookie`.
+
+Metadata initialization is not password authentication. A failed password can leave valid first-use USER metadata without a session. Native password login has no Google-style signed-out-only precondition; do not transfer that rule between flows. See [Google Login](/guides/authentication/google-login/) for its differently timed snapshot.
+
+## What the cookie and readers mean
+
+[Session creation][sessions] generates 32 random bytes, encoded as a 43-character base64url bearer token. The browser receives `__Host-soc_bot_session`; DynamoDB uses `SESSION#sha256(token)`, never the bearer itself. [Cookie serialization][cookies] sets `Secure`, `HttpOnly`, host-only scope, `Path=/` and `SameSite=Lax`. The absolute application lifetime is **43,200 seconds (12 hours)**, independent of the request-local provider token's expiry.
+
+`resolveProof()` consistently reads SESSION and USER records, strictly validates their shapes and identity/version agreement, and checks creation/expiry and disablement. These are separate strong reads, not an atomic reservation against every subsequent account change. Resolution never initializes USER state or calls Cognito. DynamoDB TTL is asynchronous cleanup; logical expiry/version checks reject unusable sessions before physical deletion.
+
+`GET /api/auth/me` returns only `userId` and ISO `expiresAt`. It performs no Cognito refresh and **does not renew** the application session. A malformed/invalid supplied cookie can be cleared on this route's authenticated-required outcome. Table/item families and retention belong in [Storage and Access Patterns](/architecture/storage/), not a public dump of auth records.
+
+## Account lifecycle and proof boundaries
+
+The [contracts][contracts] intentionally distinguish existing-password input (1–256 characters, unchanged) from new signup/reset/change passwords (15–256 characters without whitespace). Codes remain supplied strings, including leading zeroes; malformed/unknown fields fail validation.
+
+<div className="architecture-table">
+
+| Action | Proof / relevant state | State change and outcome |
+| --- | --- | --- |
+| Signup | Explicit email/new password | [Registration][registration] asks Cognito to create an unconfirmed native account. Generic 202 acceptance includes duplicate signup; it proves neither creation nor delivery. No USER/session/cookie is created here. |
+| Confirm / resend | Email/code, or email for resend | Confirmation disallows alias migration and requires separate login. Resend may return generic acceptance for ineligible/absent accounts; delivery is not established. |
+| Password login / `/me` | Password proof, or current opaque cookie | Login creates a session after persistence; `/me` only discovers one. Neither is a session-renewal operation. |
+| Forgot / reset password | Email; then eligible canonical native account and reset code | Recovery initiation changes no application state. Confirmed reset precedes application version revocation; missing metadata is initialized only through the controlled genuine-absence path. |
+| Change password | Current session and fresh application-password/access-token proof | Revalidate the original session after proof, perform provider mutation, then revoke application sessions by version. New login is required after confirmed success. |
+| Logout | Current cookie; optional expected-user comparison | Delete only that SESSION key before returning empty 204 and clearing its cookie. Malformed/unusable cookie input can be cleared without inventing authenticated identity. No all-device logout or admitted-work cancellation. |
+
+</div>
+
+The implementation deliberately discloses limited unconfirmed/challenge guidance. Generic registration/recovery messages are not a claim of complete enumeration resistance. There is no MFA UI, automatic provider fallback, global Cognito sign-out, renewal or public account-disable API in this slice.
+
+### Password mutation and revocation are two outcomes
+
+[The password service][passwords] disables automatic retries for password mutations, reserves time for revocation, and distinguishes definite rejection from an unknown remote result. Change-password verifies fresh access-token scope/subject and rereads the supplied session; reset uses canonical recovery eligibility and code proof. [Revocation][users] then conditionally increments a fresh USER version, preserving its disabled flag. An SDK retry reuses the same revocation transaction/token; a later higher version does not prove this operation completed.
+
+<div className="architecture-table">
+
+| Observed outcome | What is established | What must not be inferred |
+| --- | --- | --- |
+| Provider mutation rejected | Authored rejection; no confirmed update | Do not describe it as successful password change/revocation |
+| `PASSWORD_UPDATE_UNCONFIRMED` | Dispatch outcome unknown | Do not blindly repeat the mutation or claim nothing changed |
+| `PASSWORD_CHANGED_SESSION_REVOCATION_UNCONFIRMED` | Provider update confirmed; application revocation not confirmed | Handler clears this browser cookie, but other sessions may remain usable |
+| Update and revocation confirmed | Later session reads reject old versions; sign in again | Work already admitted is not cancelled, and Cognito/DynamoDB did not form one transaction |
+
+</div>
+
+Missing/malformed revocation state needs authorized review, not version-one recreation. Use the [current recovery guidance][recovery] for administrative boundaries; this guide adds no repair endpoint or mutation recipe. Cookie clearing alone proves no all-session revocation.
+
+## Browser context and safe failures
+
+Ordinary mutations require the exact configured browser `Origin`; ordinary GETs may omit it but reject a mismatching supplied value. Accepted optional `Sec-Fetch-Site` values are `same-origin`, `same-site` or `none`. Critical single/multivalue headers must agree and cannot contain ambiguous repeats. OAuth top-level callbacks have [separate rules](/guides/authentication/google-login/#bound-callback-and-provider-proof), not a general cross-site exception.
+
+The auth parser validates the API/account/stage/authorizer context and exact method/resource, rejects unexpected URL parameters, limits decoded bodies to **8 KiB**, validates UTF-8/base64, and requires supported JSON media type for POST. Request work is deadline-bounded. [Auth responses][http] are no-store; [error mapping][errors] emits authored uppercase codes and safe request IDs. Gateway/WAF/origin denial before the handler need not have the handler's envelope or Google redirect.
+
+`X-Soc-Bot-Expected-User` is optional backend comparison metadata. [Its validator][expected] never supplies identity. Auth applies it to logout (when a valid session resolves), change-password and link-start. Chat/history handlers separately compare it with their independently authenticated subject. Headerless clients preserve their existing contract. A mismatch cannot authorize another account.
+
+[Browser session state][session-ui] distinguishes checking, signed-in, signed-out and unavailable. Ordinary same-account verification gates a retained workspace; identity changes invalidate private state. Cross-tab messages are identity-free invalidation hints, with focus/visibility/bfcache discovery and stale-result fencing as separate safeguards. No hint proves which cookie/account is current. Public credential/code actions, session restoration and account-scoped actions remain different flows; signup does not sign in.
+
+[Frontend error handling][frontend-http] treats `/me` 401 `AUTHENTICATION_REQUIRED` as signed-out, while login 401 `AUTHENTICATION_FAILED` remains invalid credentials. Protected-route authored/gateway authentication handling is distinct. Generic 403, outages and malformed responses do not become proof of expiry. Already-dispatched cookie changes cannot be undone by stale React guards; fresh discovery gates the newer view. Full browser-generation internals remain future guide work.
+
+Auth handler logs contain request ID, validated route/outcome and duration; linking adds fixed phase/outcome logs. They exclude auth bodies, identities, headers, cookies and provider diagnostics. This is scoped to these handlers, not a payload-free guarantee for all project logging. [Security decisions][security], out-of-band Cognito synchronization and comprehensive public-demo abuse/QA work remain deferred as documented.
+
+Continue with [Google Login](/guides/authentication/google-login/) or [Google Linking](/guides/authentication/google-linking/). These guides explain the current code; exhaustive API/symbol reference remains planned.
+
+[handler]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/handler.ts
+[http]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/http.ts
+[guard]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/shared/origin-guard.ts
+[browser]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/shared/browser-request.ts
+[authorizer]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/origin-authorizer/handler.ts
+[cognito]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/cognito.ts
+[login]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/login.ts
+[sessions]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/sessions.ts
+[users]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/user-state.ts
+[cookies]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/cookies.ts
+[contracts]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/contracts.ts
+[registration]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/registration.ts
+[passwords]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/passwords.ts
+[errors]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/errors.ts
+[expected]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/shared/expected-user.ts
+[session-ui]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/auth/useSession.ts
+[frontend-http]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/api/http.ts
+[recovery]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/auth/README.md#administrator-recovery-runbook
+[security]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Security.md

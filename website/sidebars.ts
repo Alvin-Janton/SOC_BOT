@@ -12,6 +12,11 @@ const sidebars: SidebarsConfig = {documentation: [
     'architecture/index', 'architecture/stacks', 'architecture/environments', 'architecture/request-boundaries',
     'architecture/storage', 'architecture/data-pipeline', 'architecture/model-and-tools',
   ]},
-  {type: 'category', label: sectionMap[2], collapsed: false, items: ['guides/infrastructure']},
+  {type: 'category', label: sectionMap[2], collapsed: false, items: [
+    'guides/infrastructure',
+    {type: 'category', label: 'Authentication', collapsed: false,
+      link: {type: 'doc', id: 'guides/authentication'},
+      items: ['guides/authentication/google-login', 'guides/authentication/google-linking']},
+  ]},
 ]};
 export default sidebars;
