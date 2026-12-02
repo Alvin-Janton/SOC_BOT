@@ -1,0 +1,135 @@
+---
+title: Chat and History
+description: Connect conversation selection, saved-message verification, streaming, exact retries and attempt-scoped Stop without conflating their outcomes.
+slug: /guides/frontend/chat-history/
+sidebar_label: Chat and History
+---
+
+Chat combines three representations: an actual local request, a validated live stream and separately loaded durable messages/statuses. [ChatPage][page] coordinates them; no single successful fetch or visible answer fragment proves all three agree.
+
+<div className="review-note">
+**G07 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-11-30**, checkout `b795d625d8342e8be68356f011ebb1d2e28a0291`.
+Pinned citations use reachable `aebde9509cc65dacce1dbf486d07347b1ebd4acf`, identical for relevant source; the checkout revision was unavailable remotely. No streams, retries, Stop requests or live accounts were exercised for this guide.
+</div>
+
+## Connected flow, with a separate Stop lane
+
+<figure>
+<figcaption><strong>Readiness → request → projection → reconciliation</strong> — static reading order, not a server state machine.</figcaption>
+
+1. **Select:** [routing][routing] chooses a blank or saved workspace. [useMessages][messages] verifies the selected conversation's newest page for this visit.
+2. **Explicit send/retry:** [useChat][chat] captures the exact logical request and holds one local work/navigation lock. Saved retry first performs a separate read-only eligibility check.
+3. **Stream:** [streamChat][stream] validates NDJSON lines and emits bounded browser events. `useChat` updates only the captured workspace/turn.
+4. **Project:** [Transcript][transcript] combines individual saved roles with actual local requests; [Answer][answer] renders assistant text. Partial/local text remains labeled.
+5. **Reconcile:** completion refreshes metadata; after the stream lock releases, completion or an explicit recheck triggers a newest-message read. Saved message identity and status determine durable confirmation.
+6. **Separate Stop lane:** an acquired attempt or validated history control → explicit [cancelTurn][cancel] POST → receipt/terminal observation → reconcile. It does not abort the stream, replace the turn or silently target another attempt.
+
+</figure>
+
+The numbered sequence is the figure's text equivalent. Account/scope gates from [G06](/guides/frontend/account-isolation/) apply throughout. Local locks are not backend leases or mutation admission; local stream state is not the saved completion record. [Storage](/architecture/storage/) and the [backend history reference][backend] cover the durable boundary until later API/orchestrator guides exist.
+
+## Workspace and drafting lifetimes
+
+`useChat` retains one blank workspace and a map of per-conversation workspaces in memory. A workspace owns draft, title, local turns, input errors and Stop/retry feedback. `conversationTitle` makes a short [initial title][title] from the first question; loaded metadata supplies the saved title when available. Suggestions only fill the draft and focus the composer. New chat selects a fresh context; it never deletes server history. Returning from another idle conversation can retain a blank draft, while New chat from the blank view resets it deliberately.
+
+Send requires a verified account, usable current selection/history and no active send/preparation or unresolved control/outcome. It snapshots a frozen `ChatRequest` with a new turn UUID, the **unchanged** draft and the current conversation ID if one exists. Whitespace-only input is rejected rather than trimmed into a different request. The request is retained in a local `Turn`; the draft clears only after validation. One local send/retry-preparation lock blocks send, conversation/page navigation and sign-out, while the textarea remains editable for another draft. Tab closure/full-page departure is not prevented by a local lock.
+
+Reload restores saved pages after session verification, not unsent drafts, old streams or invented retry requests. Selecting a conversation starts reads, never an investigation. Failed reads do not silently create a replacement conversation.
+
+## Metadata pagination and message pagination differ
+
+<div className="architecture-table">
+
+| Reader | Page reconciliation | What the result means |
+| --- | --- | --- |
+| [useConversations][list] + [list client][list-api] | Up to 20 metadata records; deduplicate by ID, choose the newest observed `updatedAt`, order by descending timestamp/ID. Refresh starts a new cursor chain and retains newer observations only for returned IDs. Repeated cursors are rejected. | A changing observed list, not an atomic snapshot or selection authorization. A selected ID absent from loaded pages remains selected. |
+| `useMessages` + [messages client][messages-api] | Up to 20 ascending messages and matching turn statuses; fixed `snapshotSequence` within an older-page chain. Validate exact shapes, UTC instants, IDs, sequence order, status/retry/cancel coherence and cursor progress. | Public display history plus revisioned observations, not private audit/tool/model records or a reconnected stream. |
+
+</div>
+
+Older-message pages must precede the loaded boundary and preserve the snapshot. Overlapping identical message IDs may appear once; changed immutable fields or reused sequences are rejected. A newest refresh starts a new chain and can discard older loaded pages, while checking immutable identities against the current cache. An empty page **with continuation** does not establish empty history; load older pages to reach a usable view.
+
+Every visible selection/reentry needs newest-message verification for that visit before send/retry. Stale caches and list membership are insufficient. Accepted statuses use greater revision precedence; legitimate equal-revision observations use the later accepted read, with request/visit/chain fences preventing older requests from winning. These observations are not an atomic multi-item database snapshot.
+
+### Reads, refreshes and errors
+
+Selection changes, hidden views, superseded reads and unmounts invalidate request generations and abort obsolete reads. Starting a stream suspends message reads, cancels pending work and clears selected send readiness. Completion or a deliberate retry/control recheck schedules one newest read after settlement. Ordinary uncertain stream failure can instead leave readiness waiting for explicit Refresh messages. Deferred reads wait for account verification; there is no polling loop.
+
+Initial/refresh failure retains drafts/local requests and any previous message view, but the newest state is not verified for send. Older-page failure retains the usable loaded transcript and offers explicit page retry or a new refresh. A validated `404 CONVERSATION_UNAVAILABLE` clears that conversation's saved rows/statuses/confirmations and marks it unavailable; it does not clear every workspace or fabricate another conversation. [ChatPage][page] hides its transcript while unavailable and tells the user to choose another or start New chat.
+
+Scroll handling captures a visible message anchor before a real read, restores it when possible, and offers Jump to latest. Older pagination does not automatically enable bottom-following. Newest refresh may place the reader at the bottom when the prior anchor is outside the fresh page set.
+
+## Saved roles and local overlays
+
+`Transcript.projection` starts from individual saved `HistoryMessage` records, then adds only missing roles from actual retained local requests. It does not manufacture user/assistant pairs from turn statuses. A running local assistant may overlay the saved role; settled successful saved text and confirmation take precedence according to the projection rules.
+
+`useMessages` retains role confirmation IDs and successful completion observations separately from discarded message bodies. If a later newest refresh drops an older page, a previously confirmed nonrunning role is not recreated as unsaved local text. This avoids presenting a discarded saved answer as newly unconfirmed content.
+
+Visible labels distinguish saved message, saved replay, investigating, complete awaiting saved message, truncated and local outcome unconfirmed. Complete/truncated status without a loaded assistant answer says the saved answer is outside the view and calls for refresh; it does not synthesize that answer. Running history says the previous stream is disconnected; incomplete means unknown, not a proven timeout. Cancelled partial text is not a saved assistant answer and gets no retry. Coarse public progress and tool-issue notices do not expose provider reasoning, raw traces or durable tool records. [G08](/guides/frontend/rendering/) owns the rendering details.
+
+## Streaming boundaries and actual limits
+
+[The client][stream] accepts HTTP 200 only with `application/x-ndjson` and a body. A fatal UTF-8 decoder joins fetch chunks, splits complete newline records and retains unfinished text for the next chunk. **A fetch chunk is not an event.** Each event must have a bounded scalar-valued object shape and consistent request/turn/conversation identifiers; attempt IDs cannot contradict an earlier acquired conversation event.
+
+<div className="architecture-table">
+
+| Boundary | Current source value | Interpretation |
+| --- | --- | --- |
+| Composer message | 8,192 JavaScript string code units; nonblank required | UI says characters, but `.length` is not a Unicode code-point/grapheme count. Draft text is not silently shortened. |
+| Serialized chat request | 32,768 UTF-8 bytes | Includes JSON escaping and identifiers; send/prepared retry validate before POST. |
+| NDJSON line / unfinished buffer | 256 KiB | Framing bound, not an unlimited streamed answer allowance. |
+| Cumulative answer text | 32,768 UTF-8 bytes | Applied to deltas; `Answer` itself is not the byte-limit enforcer. |
+| Stream idle / overall | 60 seconds / 960 seconds | Idle timer surrounds each read; overall signal also binds the response body. Neither timeout confirms backend cancellation. |
+| Message page / preparation / Stop response | 256 KiB / 40 KiB / 8 KiB | Distinct bounded JSON readers, with 75-second / 75-second / 15-second client signals. |
+
+</div>
+
+Validated `conversation`, `text_delta`, `activity`, `heartbeat`, `complete` and `error` wire events become browser `ChatEvent` variants or authored errors. `complete` requires conversation/turn agreement and explicit replayed/truncated booleans. A valid terminal `error` ends the local stream as an error; `TURN_CANCELLED` must be nonretryable. Unknown informational events cannot finish a turn. EOF, abort, timeout or HTTP success alone is never completion. Readers are cancelled/released on exit without treating that transport cleanup as cooperative Stop.
+
+## Retry keeps the logical request intact
+
+**Retained exact retry:** the last eligible local `Turn` keeps its original message, turn ID and conversation context, including original omission of `conversationId`. Retry reuses that snapshot, not the current draft. A saved successful assistant/status can resolve it; retryable error metadata alone cannot bypass current history/control gates.
+
+**Durable saved-turn retry:** one explicit click holds the same lock across [GET preparation][retry] and the existing `POST /api/chat`. The returned `RetryPreparation` must match target IDs, allowed status/reason, positive revision and exact bounded request; revision cannot regress. Before any local turn or POST, `retrySaved` revalidates account scope, dispatch readiness, URL selection, request generation and exact current observation. The server rechecks eligibility at POST admission: advisory availability and preparation are not reservations or dispatch authority.
+
+No original text is reconstructed from displayed messages. The frontend does not alter a logical turn, silently trim oversized text, continue a truncated saved answer, automatically retry uncertain work or bypass a conflict with a new turn ID. A retained local request uses its own retry path rather than swapping in a prepared request.
+
+If session verification pauses dispatch while a still-current preparation completes, that preparation submits **no POST**, creates no local running turn, releases its lock and schedules newest-message rechecking. Only after session/messages are verified can another deliberate click prepare again. The no-submission notice refers to that preparation; an earlier/different POST in a preserved network log does not contradict it. The retained force-retry helper stays disconnected; no target ID or activation belongs here.
+
+## Stop is not transport abort
+
+Stop captures one exact `turnId`/`attemptId`, from the acquired live attempt or a validated history cancellation control. [cancelTurn][cancel] sends one explicit POST. HTTP 202 with `stopping` is acceptance, not terminal cancellation; HTTP 200 with `cancelled`, or a validated matching terminal history observation, confirms the outcome. Pending Stop suppresses further displayed deltas but keeps the transport open.
+
+Unknown receipt requires refresh or deliberate same-attempt retry, never automatic mutation retry or retargeting. A later receipt cannot regress a locally terminal result or a newer/terminal saved observation. Revision and attempt comparisons matter even when receipts arrive out of order. Stop conflicts refresh/recheck instead of pretending a different attempt was stopped. Account invalidation, logout, tab closure, connection loss and stream-reader cancellation do not prove backend cancellation.
+
+<div className="architecture-table">
+
+| Action | Readiness | Outcome to retain |
+| --- | --- | --- |
+| Send | Verified scope + newest selected state + no local/control/unknown blocker | Exact local request, then explicit stream terminal outcome; saved confirmation is separate. |
+| Load older / refresh | Current visible view and usable chain, no suspended stream read | Validate before replacing/merging; failures never become empty success. |
+| Exact local Retry | Actual retained last request, retryable failure and current gates | Same request; no draft substitution or automatic resend. |
+| Saved Retry | Current advisory observation, explicit GET and post-read checks | Eligible canonical request → existing POST; otherwise no submission. |
+| Stop | Exact trusted attempt and verified account | Stopping acceptance, confirmed cancellation or honest unknown receipt. |
+
+</div>
+
+## Type handoffs to read in source
+
+`ChatRequest` → `streamChat` → `ChatEvent` → local `Turn` lives in [chat API][stream] / [useChat][chat]. `MessagePage` carries `HistoryMessage` and `TurnStatus` through [messages API][messages-api] to `useMessages` / `Transcript`. `RetryPreparation` carries the canonical retry request only when eligible; `CancelReceipt` binds control evidence to a specific attempt. These are separate representations, not an exhaustive wire schema. [G05](/guides/frontend/) maps their composition; [G06](/guides/frontend/account-isolation/) owns account fencing; [Model and Tools](/architecture/model-and-tools/) explains downstream authority.
+
+[page]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/pages/ChatPage.tsx
+[routing]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/routing.ts
+[messages]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/conversations/useMessages.ts
+[chat]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/chat/useChat.ts
+[stream]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/api/chat.ts
+[transcript]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/components/Transcript.tsx
+[answer]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/components/Answer.tsx
+[cancel]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/api/cancel.ts
+[backend]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/conversation-history/README.md
+[title]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/chat/title.ts
+[list]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/conversations/useConversations.ts
+[list-api]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/api/conversations.ts
+[messages-api]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/api/messages.ts
+[retry]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/api/retry.ts

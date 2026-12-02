@@ -1,0 +1,129 @@
+---
+title: Frontend Implementation
+description: Follow browser composition, route gates and state ownership from React entry to bounded clients and presentation.
+slug: /guides/frontend/
+sidebar_label: Frontend Implementation
+---
+
+The frontend connects explicit user actions to same-origin APIs and keeps local drafts, live turns and saved messages distinct. Start here for composition; follow [Account Isolation](/guides/frontend/account-isolation/), [Chat and History](/guides/frontend/chat-history/) and [Rendering and Accessibility](/guides/frontend/rendering/) for their owning flows.
+
+<div className="review-note">
+**G05 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-11-30**, checkout `b795d625d8342e8be68356f011ebb1d2e28a0291`.
+Citations use reachable revision `aebde9509cc65dacce1dbf486d07347b1ebd4acf`; relevant implementation is identical locally. The checkout revision was unavailable through GitHub. This documents source, not a new deployed browser test.
+</div>
+
+## From root to a gated workspace
+
+<figure>
+<figcaption><strong>Composition reading order</strong> — static source-linked flow, not executable application UI.</figcaption>
+
+1. [main.tsx][main] finds the root and renders `StrictMode` → `App`.
+2. [App][app] calls `useRoute` and `useSession`. Exact route selection and session state decide the visible branch.
+3. A verified private session reveals the retained `ChatPage`, or `AccountPage` beside the hidden chat. Checking/unavailable states gate private presentation; confirmed boundaries discard the old private lifetime.
+4. [ChatPage][chat-page] connects `useConversations` + `useMessages` + `useChat` to sidebar, transcript and composer. Public forms and Google-return presentation have separate state.
+5. Hooks call [bounded same-origin clients][http]; backend handlers authenticate and authorize independently. Returned data passes client validation and account/view fencing before presentation.
+
+</figure>
+
+The ordered path above is also the text alternative to the figure. These are browser composition relationships, not a claim that rendering dispatches every API. The [Architecture map](/architecture/) covers AWS integrations; [Authentication](/guides/authentication/) owns credential proof and session establishment.
+
+## Routes are selections, not authority
+
+[routing.ts][routing] implements a small History-based router, without an installed React router. `PAGE_PATHS` accepts the exact paths below; unknown paths show Page not found rather than a wildcard route.
+
+<div className="architecture-table">
+
+| Browser route | Visible responsibility | Important gate |
+| --- | --- | --- |
+| `/` | Chat workspace, optionally `?conversationId=example-conversation` | Protected; a selected conversation needs its own newest-message verification before sending. |
+| `/login` | Email/password login and explicit Google departure | A verified signed-in state redirects to `/`; login failure is not automatically session expiry. |
+| `/signup`, `/confirm-signup` | Public registration, code confirmation and explicit resend | Visiting a page sends no registration/code request. |
+| `/forgot-password`, `/reset-password` | Explicit recovery and password reset | Outcomes may be rejected, confirmed, partial or unknown. |
+| `/account` | Protected settings, password change, optional Google linking and sign-out | Chat stays mounted while this page is selected; mutation/departure locks apply. |
+| `/auth/result` | Google-return hint plus fresh session discovery | Drops the old chat view; a hint is not proof of identity or linking. |
+
+</div>
+
+Root selection permits one `conversationId`, 1–128 ASCII letters, digits, underscores or hyphens. Duplicate/invalid IDs and unknown root query keys produce a selection error; local development additionally permits `preview`. An ID's valid shape, URL presence or metadata-list membership proves neither ownership nor existence. History APIs make those decisions.
+
+`useRoute` remembers root search while navigating to account pages. Deliberate page/selection changes use `pushState` or `replaceState`; `popstate` captures browser navigation. While chat or auth holds its generation-aware navigation lock, browser back/forward is countered by restoring the current location. This is local navigation control, not a server lease or a guarantee against tab closure.
+
+Only a validated stream may assign the current workspace's conversation ID while the chat lock remains held. `assignConversation` reconciles the expected/current selection and replaces the URL, avoiding a new navigation entry for that assignment. Confirmed account boundaries clear remembered selection and locks. [G07](/guides/frontend/chat-history/) explains why selection itself never sends or resumes work.
+
+## Who owns which state?
+
+<div className="architecture-table">
+
+| Owner | State and lifetime | What it does not establish |
+| --- | --- | --- |
+| `App` / `useRoute` | Current path, remembered root selection, transient email/notice handoff, chat/auth navigation locks | A route is not authentication or ownership. Passwords/codes are not handed between routes. |
+| `useSession` / [accountScope][scope] | Session status, retained public session and scope; generation, abort signal and verified dispatch gate | Public `userId`/expiry is not a browser-readable credential. |
+| Mounted `ChatPage` | Scroll anchors/following, logout feedback and hook coordination | Visible progress is not a durable terminal outcome. |
+| [useChat][chat] | Blank and per-conversation workspaces: draft, local title, exact requests, partial answers and Stop feedback | Memory is not durable history; reload loses unsent drafts and old transports. |
+| [useConversations][list] / [useMessages][messages] | Metadata page chain and separate per-conversation message/status caches | Metadata is not transcript content; cached messages are not always current enough for send/retry. |
+| Individual [public forms][public] / [settings][account] | Email, transient proof, validation, busy/unknown outcomes and per-form errors | A successful generic response does not prove delivery or start a session. |
+
+</div>
+
+Ordinary same-account verification hides/gates the retained private tree without remounting it. Once verified again, drafts, caches and an existing same-account stream remain associated with that lifetime. Confirmed invalidation clears it; the private React key combines generation and user ID, so a later login receives a fresh tree even for the same user. Account navigation retains chat, but the account form itself mounts only on `/account`. Full-page Google departure, `/auth/result` and document reload have different lifetimes and cannot preserve this in-memory workspace as a resumed stream. See [G06](/guides/frontend/account-isolation/) for the precise pause/invalidation rules.
+
+## Actions cross explicit boundaries
+
+<div className="architecture-table">
+
+| UI action | Hook / client | Backend responsibility |
+| --- | --- | --- |
+| Sign in, register, confirm or recover | [useAuthAction][action] → [auth client][auth-api] | Credential/code validation and authored outcomes; only login issues the application session. |
+| Google departure / return | [useGoogleDeparture][departure], [Google client][google-api], [AuthResultPage][result] | Separate login/link proof; fresh `/me` determines current access. See [G03](/guides/authentication/google-login/) and [G04](/guides/authentication/google-linking/). |
+| Select / refresh / paginate | History hooks → [list][list-api] / [messages client][messages-api] | Owner-scoped public records, cursor/snapshot validation and bounded pages. |
+| Send / retry | `useChat` → [streamChat][stream] / [prepareRetry][retry] | Admission, exact logical request, saved replay or new attempt; preparation is read-only. |
+| Stop | `useChat.stop` → [cancelTurn][cancel] | Exact-attempt cancellation intent and later confirmed outcome, not browser transport abortion. |
+
+</div>
+
+The common client restricts routes, uses browser-managed same-origin cookies, `cache: no-store` and `redirect: error`, and rejects dispatch in Vite development. Scoped operations include `X-Soc-Bot-Expected-User` and combine abort signals. That header compares against an independently authenticated server identity; it grants no identity or per-user IAM authority. Cookies are HttpOnly and not read as frontend identity tokens.
+
+Failures retain context: `/auth/me` with recognized `401 AUTHENTICATION_REQUIRED` opens login; login `401 AUTHENTICATION_FAILED` reports invalid credentials. Protected-chat recognized authentication failures keep their own handling. Generic `403`, WAF/origin denials, service failures and malformed bodies do not prove session expiry. Bounded parsing and authored messages avoid displaying raw provider bodies. A transport failure can leave the backend outcome unknown; no layer promises an automatic resend.
+
+## Three different local and deployment surfaces
+
+[Vite configuration][vite] binds loopback and contains no API proxy. `import.meta.env.DEV` allows inert chat/account layout previews and blocks application requests and Google navigation. [PreviewTranscript][preview] is presentation content without an identity, real investigation or simulated backend. It is not AWS `dev`, and this Docusaurus documentation site is a fourth, independent surface.
+
+Deployed `dev`/`demo` use CloudFront and relative APIs. The [static publisher][publisher] validates built output and publishes explicit HTML route entries, including nested `auth/result`; it supplies no catch-all SPA fallback. It retains old hashed assets, publishes entry HTML last and requests invalidation without polling completion. Publication is not transactional across all entries. This guide does not run the publisher. Use [repository frontend guidance][frontend-readme] and [deployment procedures][deployment] for setup/operations, rather than treating a local production build as authenticated hosting.
+
+## Change-impact reading path
+
+1. Start with `main` → `App` → `routing` when changing composition or page selection.
+2. Read `useSession` → `accountScope` → `api/http` before touching lifetime, verification or error handling.
+3. Follow `ChatPage` → history hooks / `useChat` → their clients for selection, stream, retry or Stop behavior.
+4. Follow `Transcript` → `Answer` / `ProgressStatus`, plus `Composer` / `ConversationSidebar` and CSS for presentation.
+
+These are focused guides, not complete symbol/API reference coverage. The retained frontend README's opening statement that Stop is deferred is stale; current code implements Stop. Historical source and the [approved synthetic screenshots](/#the-application) remain useful context, with their dates and limits preserved. No current guide asserts that source design, a disconnected capture and deployed behavior are interchangeable evidence.
+
+[main]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/main.tsx
+[app]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/App.tsx
+[routing]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/routing.ts
+[scope]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/auth/accountScope.ts
+[chat-page]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/pages/ChatPage.tsx
+[chat]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/chat/useChat.ts
+[list]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/conversations/useConversations.ts
+[messages]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/conversations/useMessages.ts
+[public]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/pages/PublicAccountPage.tsx
+[account]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/pages/AccountPage.tsx
+[http]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/api/http.ts
+[action]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/auth/useAuthAction.ts
+[auth-api]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/api/auth.ts
+[departure]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/auth/useGoogleDeparture.ts
+[google-api]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/api/google.ts
+[result]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/pages/AuthResultPage.tsx
+[list-api]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/api/conversations.ts
+[messages-api]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/api/messages.ts
+[stream]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/api/chat.ts
+[retry]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/api/retry.ts
+[cancel]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/api/cancel.ts
+[vite]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/vite.config.ts
+[preview]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/pages/PreviewTranscript.tsx
+[publisher]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/scripts/publish.mjs
+[frontend-readme]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/README.md
+[deployment]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Operations.md#application-stack-deployment-and-teardown

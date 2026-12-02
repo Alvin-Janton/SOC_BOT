@@ -1,0 +1,120 @@
+---
+title: Account Isolation
+description: Separate session discovery, retained account lifetimes, cross-tab hints and stale-result fences in the browser.
+slug: /guides/frontend/account-isolation/
+sidebar_label: Account Isolation
+---
+
+Tabs in one browser profile share cookies. SOC Bot therefore treats a browser account as a verified, replaceable lifetime rather than attaching identity permanently to a mounted page. [G05](/guides/frontend/) introduces the composition; [Authentication](/guides/authentication/) explains the server's independent session proof.
+
+<div className="review-note">
+**G06 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-11-30**, checkout `b795d625d8342e8be68356f011ebb1d2e28a0291`.
+Citations use reachable `aebde9509cc65dacce1dbf486d07347b1ebd4acf`, identical for relevant source. The checkout revision was unavailable remotely. Source guarantees and dated observations below are not a new concurrency/security test campaign.
+</div>
+
+## Two lanes, not one signed-in flag
+
+<div className="architecture-table">
+
+| Lane | Values / owner | Effect |
+| --- | --- | --- |
+| Session discovery | [useSession][session]: `checking`, `signedIn`, `signedOut`, `unavailable` | Chooses the visible gate and whether the latest `/me` result confirms access. |
+| Account lifetime | [accountScope][scope]: user ID, generation, abort signal and separate verified flag | Determines which previously dispatched work is still current and whether new protected dispatch may begin. |
+
+</div>
+
+`currentScope(scope)` means the exact active scope object still exists and its signal is not aborted. `canDispatch(scope)` additionally requires verification. `assertScope(scope, true)` gates dispatch; `assertScope(scope)` fences already-running results. An ordinary check calls `pauseAccount`: it closes the dispatch gate without aborting the scope. A current same-account stream can continue while its private tree is hidden.
+
+`invalidateAccount` is different: synchronously remove the active scope, increment generation, abort its signal, and notify subscribers. This happens before React commits the privacy reset, so stale closures cannot begin work in the gap. [App][app] clears account handoffs/selection and drops the old private session. A later confirmed account creates a new lifetime; its generation/user key remounts private components. Invalidation can be necessary even if discovery later returns the same user.
+
+<figure>
+<figcaption><strong>Verification versus boundary flow</strong> — read each lane from top to bottom.</figcaption>
+
+1. **Ordinary check:** retained scope → dispatch paused + private content gated → `/me` → same user confirmed → same scope, drafts and caches revealed again.
+2. **Confirmed boundary or peer hint:** old scope invalidated immediately → signal aborted + private state cleared → fresh discovery → new scope only if a current session is verified.
+3. **Unavailable check:** retained scope stays gated → explicit recheck/future discovery → no claim of sign-out, no mutation retry.
+
+</figure>
+
+## When discovery runs
+
+Initial restoration, window focus while visible, visible `visibilitychange` and persisted `pageshow` request fresh `/api/auth/me`. Concurrent triggers share one in-flight promise. If an account boundary arrives during that read, its obsolete result is suppressed and reconciliation schedules a fresh check. A 30-second combined deadline bounds discovery. `/auth/result` uses its own explicit fresh-discovery path; [Google Login](/guides/authentication/google-login/) explains return hints.
+
+This is event-driven verification, not interval polling, a document reload, cookie renewal or an unconditional history refresh on every focus. Successful same-user checks keep the private lifetime. Ready notifications resume only explicitly deferred initial/required reads; a cached transcript does not refresh merely because every session check completed. [useConversations][list] and [useMessages][messages] own their read scheduling.
+
+<div className="architecture-table">
+
+| Trigger / evidence | State effect | Limit |
+| --- | --- | --- |
+| Current `/me` returns the same user | Reopen dispatch; reveal retained private tree | Does not confirm a Google link or refresh all saved views. |
+| Current `/me` confirms a different user | Invalidate old scope; establish a fresh generation/user tree | New identity comes from validated session JSON, not URL/channel content. |
+| Current recognized unauthorized session response | Clear retained private state and show sign-in | Login invalid credentials are a separate failure; arbitrary errors cannot expire a newer scope. |
+| Generic `403`, service failure or malformed `/me` body | `unavailable`; private state remains inaccessible behind verification | No proof that the cookie is absent or revoked; do not turn outage into global logout. |
+| Confirmed login/logout or validated cookie-clearing password outcome | Publish an identity-free peer hint; local handlers apply their own confirmed transition | Partial password success does not prove every other session was revoked. Unknown outcomes retain their distinct guidance. |
+| Valid peer invalidation notification | Conservatively invalidate and discover again | The hint does not prove sign-out; even a later same-user result follows a cleared lifetime. |
+
+</div>
+
+## Cross-tab notifications carry no identity
+
+`listenForAccountChanges` opens `soc-bot-account-context-v1` outside local preview when `BroadcastChannel` is available. The entire conceptual envelope is:
+
+```text
+version: 1
+type: invalidate
+sender: a fresh UUID identifying this sender
+event: a fresh UUID identifying this notification
+```
+
+These descriptions are synthetic documentation values, not literal valid UUID inputs. Runtime requires exactly four keys and valid UUID strings. It ignores malformed, own-sender and duplicate events, retains at most 128 seen event IDs, and does not rebroadcast a received hint. No user/session IDs, credentials, drafts or conversation data travel in it.
+
+Confirmed auth-cookie transitions notify peers; Google return waits for fresh session discovery before notification. Failed proof and unknown mutation outcomes do not become confirmed transitions merely because an error occurred. The [auth client][auth-api] and [session hook][session] separate those decisions.
+
+Unsupported, failed or missed channel delivery relies on later focus/pageshow discovery and server comparison. There is no `localStorage`/storage-event fallback, interval polling or promise of immediate global logout. A malicious same-origin script is outside the guarantees of an identity-free notification channel.
+
+## Fence data and errors at several layers
+
+[api/http.ts][http] captures a scope at dispatch, inserts the expected-user header and combines its abort signal with operation/view deadlines. `scoped` checks again after success-body parsing and in its error path. Thus an obsolete successful response cannot populate a new account, and an obsolete `401` cannot sign that newer account out.
+
+A strictly verified `409 ACCOUNT_CONTEXT_CHANGED` has a specific authored envelope/message and identifier. It invalidates only the still-current captured scope; an arbitrary `409` or malformed lookalike is not sufficient. `ACCOUNT_SCOPE_INVALIDATED` suppresses obsolete form callbacks rather than presenting a stale operation as a new account's failure. [useAuthAction][action] also checks mount/generation before callbacks and navigation unlocks.
+
+History/chat hooks add narrower fences: request generations, captured account, actual URL selection, visible visit, cursor chain, snapshot and exact turn/attempt observations. Superseded-view reads increment their token before aborting. This **view abort** discards an obsolete read without invalidating an otherwise current account. Account invalidation instead aborts the whole scope. See [Chat and History](/guides/frontend/chat-history/) for selection and retry/Stop specifics.
+
+### The header compares; it does not authenticate
+
+Scoped chat, list/messages, retry preparation, Stop, logout, password change and linking-start requests send `X-Soc-Bot-Expected-User`. The server's [shared comparison][expected] receives a principal independently established by authentication, then compares the hint. [Chat admission][chat-auth] and [history admission][history-handler] reject a valid mismatch before business data/effects. Relevant auth mutations perform their corresponding comparison; [G02](/guides/authentication/) owns those details.
+
+Malformed/repeated/conflicting hints fail validation. Headerless legacy requests retain their contracts; the browser's extra comparison is not automatically applied to every old client. This is neither a caller-chosen owner nor per-user IAM. It also does not create an atomic transaction spanning browser cookies, server authentication and later mutation admission.
+
+## Two fictional tabs, one shared cookie jar
+
+<figure>
+<figcaption><strong>Conceptual Account A → Account B transition</strong> — fictional labels, not captured account data.</figcaption>
+
+1. Tab One has a verified Account A scope, selected conversation and unsent draft.
+2. Tab Two completes an auth transition affecting the shared cookie and publishes an invalidate hint.
+3. If Tab One receives the valid hint, it synchronously invalidates A, aborts A-scoped consumers, clears private selection/state and gates the view.
+4. Tab One discovers `/me`. A verified B result creates a new scope; unauthorized shows sign-in; unavailable remains gated. If the hint was missed, a later visible focus/pageshow can initiate discovery instead.
+5. A delayed A read/error cannot update B. A newly dispatched scoped request must carry the independently confirmed B comparison context.
+
+</figure>
+
+**Cookie and server-work limits remain visible:** dropping a stale JavaScript result cannot undo `Set-Cookie` already processed by the browser. Delayed login/logout/password responses can therefore require notification and fresh discovery, rather than a claim that generation checks prevent every cookie race. Work admitted on the server before invalidation, logout or connection loss is not retroactively cancelled. Stop is a separate explicit attempt-scoped operation.
+
+## Observations are narrower than the design
+
+The retained [November 24 operator record][observations] reports same-account draft/selection/message retention and clearing after cross-tab sign-out or different-account sign-in. It did not separately establish active-stream retention, missed/unsupported channels, every delayed response race or which notification/fallback delivered the account change. Saved-retry/session-check overlap remained inconclusive. These are dated reports, not newly rerun checks or complete hostile-script/accessibility/security evidence. The broader QA campaign and out-of-band Cognito synchronization remain deferred.
+
+[session]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/auth/useSession.ts
+[scope]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/auth/accountScope.ts
+[app]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/App.tsx
+[list]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/conversations/useConversations.ts
+[messages]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/conversations/useMessages.ts
+[http]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/api/http.ts
+[auth-api]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/api/auth.ts
+[action]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/auth/useAuthAction.ts
+[expected]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/shared/expected-user.ts
+[chat-auth]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/auth.ts
+[history-handler]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/conversation-history/handler.ts
+[observations]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/README.temp#focused-operator-validation-2026-11-24

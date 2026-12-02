@@ -17,6 +17,9 @@ const sidebars: SidebarsConfig = {documentation: [
     {type: 'category', label: 'Authentication', collapsed: false,
       link: {type: 'doc', id: 'guides/authentication'},
       items: ['guides/authentication/google-login', 'guides/authentication/google-linking']},
+    {type: 'category', label: 'Frontend', collapsed: false,
+      link: {type: 'doc', id: 'guides/frontend'},
+      items: ['guides/frontend/account-isolation', 'guides/frontend/chat-history', 'guides/frontend/rendering']},
   ]},
 ]};
 export default sidebars;

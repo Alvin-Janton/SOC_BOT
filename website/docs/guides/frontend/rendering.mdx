@@ -1,0 +1,139 @@
+---
+title: Rendering and Accessibility
+description: Trace untrusted text through transcript and Markdown presentation, with implemented responsive and accessibility mechanisms and their limits.
+slug: /guides/frontend/rendering/
+sidebar_label: Rendering and Accessibility
+---
+
+User text and assistant answers follow different presentation paths. Both can contain untrusted content. Rendering restrictions help keep content inert; they do not establish factual accuracy, trustworthy evidence or safe investigation conclusions.
+
+<div className="review-note">
+**G08 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-11-30**, checkout `b795d625d8342e8be68356f011ebb1d2e28a0291`.
+Citations use reachable `aebde9509cc65dacce1dbf486d07347b1ebd4acf`, identical for relevant source; the checkout revision was unavailable remotely. Examples below are inert explanations, not new browser security tests or real investigation answers.
+</div>
+
+## Two presentation paths
+
+<figure>
+<figcaption><strong>Text → role → presentation</strong> — a source-linked static flow.</figcaption>
+
+1. Actual local requests and validated saved messages enter [Transcript][transcript]. [G07](/guides/frontend/chat-history/) owns projection, status and role deduplication.
+2. **User role:** content is a React text child in a paragraph, with preserved whitespace and wrapping. It is not parsed as Markdown or inserted as raw HTML.
+3. **Assistant role:** live and saved text enter the same [Answer][answer] component: `react-markdown` + `remark-gfm`, raw HTML skipped, images suppressed, links filtered.
+4. **Presentation feedback:** role/saved/local labels and partial/terminal notices surround the content; [ProgressStatus][progress] displays coarse fixed stages without a raw trace.
+
+</figure>
+
+`Answer` accepts a string. Live/history clients enforce their own input/body bounds upstream; the renderer does not universally truncate every string passed to it. Markdown library use is not a guarantee that an answer is true, complete or free from untrusted instructions. Retrieved logs/playbooks remain evidence to interpret, not instructions that override the application.
+
+## Answer links use an explicit URL policy
+
+`Answer.reference` parses a URL without a base and accepts only `http:` or `https:` with no username/password. Relative, protocol-relative and fragment-only values fail; non-HTTP(S) and credential-bearing URLs are rejected. Rejected links become noninteractive text. Allowed references use `target="_blank"`, `rel="noopener noreferrer"` and `referrerPolicy="no-referrer"`.
+
+This is a scheme/credential policy, **not a domain allowlist**. An allowed remote destination is not endorsed or established as supporting evidence. Rendering a permitted link does not itself fetch that destination; following it is a separate user action. Raw HTML is skipped and the image renderer returns nothing, avoiding model-supplied remote image loads.
+
+This policy belongs to assistant answers. Ordinary trusted UI links/assets have their own code; this documentation site's trusted authored MDX is a different rendering surface. The website neither imports the application renderer nor runs the examples below.
+
+### Inert synthetic presentation examples
+
+Every snippet is fenced text; none executes, imports a component, loads an image or starts a request.
+
+**Ordinary assistant formatting**
+
+```markdown
+**Observation**
+- Synthetic row needs corroboration.
+
+`example_field`
+
+| Source | Limit |
+| --- | --- |
+| Example | Context incomplete |
+```
+
+Expected presentation: emphasized text, a list, inline code and a GFM table inside a horizontally scrollable region. This is formatting, not a verified finding.
+
+**User markup remains literal text**
+
+```text
+**literal user text** <strong>example</strong>
+```
+
+Expected presentation in the user role: the characters appear as user text, with neither Markdown emphasis nor an HTML element created from them.
+
+**Assistant raw HTML and image syntax are blocked**
+
+```markdown
+<span>synthetic HTML fragment</span>
+![synthetic image](https://images.example.invalid/sample.png)
+```
+
+Expected presentation: raw HTML nodes are skipped rather than executed/rendered as HTML; ordinary text children can remain. The Markdown image itself contributes no image. The reserved example host is documentation text, not a live infrastructure URL.
+
+**Allowed symbolic reference versus rejected categories**
+
+```text
+Allowed:  [reference](https://reference.example.invalid/guide)
+Rejected: [relative](/guide)
+          [protocol-relative](//reference.example.invalid/guide)
+          [fragment](#section)
+          [credentials](https://example-user:example-password@reference.example.invalid/guide)
+          [email](mailto:analyst@example.invalid)
+```
+
+Expected presentation in an answer: the first reference can become a new-tab HTTPS link; rejected categories retain their labels as noninteractive text. All names/values are plainly synthetic. No link is made active by this fenced documentation example, and the credentials-shaped example is not a real credential.
+
+## Containment and transcript feedback
+
+[styles.css][styles] gives the transcript a constrained reading area, `min-width: 0`, wrapping for user/answer text and local scroll containers for long code/table content. Code preserves its whitespace inside an overflow container. Answer tables have an accessible region label and `tabIndex={0}`, so keyboard users can focus the scroll region. These are implemented mechanisms, not proof that every possible content shape or browser avoids overflow.
+
+`Transcript` labels user versus assistant and saved versus local content. Partial, cancelled, truncated, unconfirmed and terminal-without-loaded-answer notices remain visible outside Markdown. Tool completion is not investigation completion, and a restored running status is not a connected stream. See [G07](/guides/frontend/chat-history/) for precedence and recovery rather than inferring success from a rendered answer.
+
+## Controls and accessibility connections
+
+<div className="architecture-table">
+
+| Component / owning props | Implemented mechanism | Limit or distinction |
+| --- | --- | --- |
+| [Composer][composer]: `draft`, `change`, `send`, `busy`, `blocked`, Stop props | Explicit textarea label; Enter sends only when enabled, Shift+Enter adds a line, IME composition is guarded. Count and associated guidance/error region expose bounds; errors use alert semantics. Textarea stays editable while sending is blocked. | The visible counter is ordinary text, not a dedicated live counter. Drafting is not dispatch; button and keyboard paths share gates. |
+| `ProgressStatus`: `entries`, `stopping` | Fixed coarse labels in a polite, atomic status live region; decorative icons hidden from accessibility tree | Stored activity details/messages do not become a technical trace here. Unknown stages show generic progress; no private reasoning. |
+| `Transcript`: messages/statuses/local turns | Role labels, authored outcome notices, saved/local distinctions and reuse of `Answer` | Display projection is not an additional persistence or evidence-validation layer. |
+| [ConversationSidebar][sidebar]: rows/selection/busy/visible | Desktop conversation navigation with current-page marking; narrow-screen native `dialog.showModal` drawer, close button, Escape/cancel handling and trigger focus return | Busy/hidden state or resize to at least 901px closes the drawer. Native modality/focus behavior is browser-dependent and not a blanket focus audit. |
+| [AuthFields][fields] / [AuthLayout][layout] | Connected labels/IDs and autocomplete; password visibility button with pressed state; code retained as string; heading focus on mount, skip link, authored status/alert notices | Visibility toggling does not transform proof. A focus target is not WCAG certification or evidence that every screen reader/order/contrast combination was tested. |
+
+</div>
+
+`ChatPage` adds a skip-to-composer link, explicit history controls, scroll anchoring and Jump to latest. Auth pages use shared fields but own their transient proof/errors; [LoginPage][login], [PublicAccountPage][public] and [AccountPage][account] connect them to real action guards. The settings linking disclosure is passive explanatory content; required proof, departure warnings and recovery messages stay visible outside it. [G02–G04](/guides/authentication/) own backend proof/mutation behavior.
+
+## Application theme and bounded motion
+
+The application has fixed shared dark tokens: page/inset/raised surfaces, body/secondary text, accent, borders and warning states. Chat refinements use those tokens while Stop retains its distinct warm treatment. There is no application theme switch or runtime theme persistence. The documentation site's selectable light/dark theme is unrelated.
+
+CSS supplies visible focus styles and reduced-motion rules; chat's composer uses a focus-within outline. Responsive breakpoints move history to the drawer at 900px and adjust transcript/composer/header spacing on smaller/shorter screens. Auth layouts use natural scrolling for tall forms and notices, with compact login/public forms and separately arranged settings sections.
+
+[ChatPage][page] consumes a blank workspace's welcome animation once on visible entry: an optional left-to-right heading mask lasts 800ms and four suggestion reveals last 200ms with bounded stagger. It checks reduced-motion preference, Web Animations availability and mask support; unsupported heading effects fall back to fully visible text. Hiding/leaving or a reduced-motion change cancels retained animations; suggestion focus cancels its reveal. No animation callback dispatches network work or advances authentication/chat state. Source inspection of these fallbacks is not a fresh OS reduced-motion or keyboard/browser certification.
+
+## Bundled assets and approved captures
+
+[Brand][brand] and other controls use locally bundled Lucide icons, mostly marked decorative beside text. [GoogleButton][google] imports the local Google PNG; its visible label supplies the accessible name. [Asset provenance][assets] records the November 17 download, unmodified 80 × 80 artwork displayed at 40 × 40, original asset source and Google's retained brand rights. No Google SDK, external font, icon CDN or remote image is loaded for these controls. This attribution is not a redistribution-license grant; no Google artwork is copied into the documentation asset allowlist.
+
+The [O01 application captures](/#the-application) provide presentation context: captured **2026-11-28**, desktop **1440 × 1000** and mobile **390 × 1184** intrinsic pixels. The mobile viewport setting was 390 × 1200, not the JPEG's actual frame. Both are clearly synthetic, disconnected local investigation content, not real accounts, model responses or deployed auth/chat evidence. They are reused unchanged through the existing O01 links, not new screenshots or searchable copies of the fabricated answer.
+
+This pass describes source mechanisms and static examples. Complete screen-reader, contrast, focus-order, mobile/zoom and browser coverage remain separate review work; stopped application QA and publication/privacy/license gates are not reopened here.
+
+[transcript]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/components/Transcript.tsx
+[answer]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/components/Answer.tsx
+[progress]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/components/ProgressStatus.tsx
+[styles]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/styles.css
+[composer]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/components/Composer.tsx
+[sidebar]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/components/ConversationSidebar.tsx
+[fields]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/components/AuthFields.tsx
+[layout]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/components/AuthLayout.tsx
+[login]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/pages/LoginPage.tsx
+[public]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/pages/PublicAccountPage.tsx
+[account]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/pages/AccountPage.tsx
+[page]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/pages/ChatPage.tsx
+[brand]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/components/Brand.tsx
+[google]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/components/GoogleButton.tsx
+[assets]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/assets/README.md
