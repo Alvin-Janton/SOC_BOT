@@ -1,0 +1,134 @@
+---
+title: Agent Loop and Tools
+description: Trace complete model responses through durable preparation, bounded sequential tool dispatch, recovery and evidence-only finalization.
+slug: /guides/orchestrator/agent-loop/
+sidebar_label: Agent Loop and Tools
+---
+
+The loop controls proposals rather than trusting them as executable instructions. A valid model response is not yet an approved tool call, and a tool invocation is not yet persisted evidence. [G09](/guides/orchestrator/) maps the modules; [G10](/guides/orchestrator/request-streaming/) owns admission and public delivery.
+
+<div className="review-note">
+**G11 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-12-02**, checkout `5cc1c87f310f503bf2604b1f5f34b137ed7ef3b1`.
+Citations use reachable `aebde9509cc65dacce1dbf486d07347b1ebd4acf` after verifying identical relevant source; the checkout revision was unavailable remotely. No runtime module, model or private tool was executed for this guide.
+</div>
+
+## One controlled round, with recovery before it
+
+<figure>
+<figcaption><strong>Recover/count → context → validate → persist → execute → continue/finalize</strong></figcaption>
+
+1. [Orchestrator.run][loop] counts durable current-turn `TOOL_CALL` records across attempts, collects existing tool-use identities and runs [ToolExecutor.recover][tools].
+2. [Context selection][context] builds bounded evidence/summary messages. Entry-only safe compaction may run; [initialContext][active] appends a budget snapshot to this fresh request context.
+3. The loop chooses `allowTools` using logical allowance, remaining time, durable halt decisions and worst-case group headroom. [ModelRunner][model] issues ConverseStream; [ResponseAssembler][assembler] validates the whole response.
+4. Every proposal is classified by [runtime contracts][contracts], time and allowance. [appendResponse][store] atomically persists the complete response/preparation group before any tool dispatch.
+5. Approved calls execute **sequentially**, with cancellation/time/context checkpoints. Terminal results or rejections persist before model reuse; query checkpoints are not terminal evidence.
+6. Continue by appending the complete native assistant exchange plus ordered results, preserving the old prefix. Otherwise rebuild fresh tools-disabled evidence-only context and finalize. No native blocks are inserted into that fresh finalization request.
+
+</figure>
+
+The ordered text is the figure's reading alternative. It is not a fixed schema/query/retrieval order selected in advance. The loop's [phase][loop] changes describe where work is happening, not a lease, successful result or public completion by themselves.
+
+## Six operations, two private families
+
+<div className="architecture-table">
+
+| Model-selectable operations | Validation and private execution | Result boundary |
+| --- | --- | --- |
+| `describe_table`, `query_events`, `aggregate_events` | Strict `toolSchemas`; non-description queries also pass [compileQuery][query-contract] for table/column/type/window/filter/grouping rules. Invoke only the configured query Lambda. | Description metadata or bounded query results; private `query_status` / `cancel_query` manage an execution internally. They are not extra model tools or browser routes. |
+| `describe_documents`, `describe_document`, `retrieve_sections` | Strict schemas plus [RAG contract][rag-contract]; [RAG adapter][rag] invokes only the configured retrieval Lambda. | Discovery metadata, document/section metadata or complete selected text. Discovery alone is not retrieved procedural guidance or event evidence. |
+
+</div>
+
+`bedrockTools` derives provider input schemas from the runtime Zod definitions. This helps the model propose a valid request; it does not grant execution authority. `validateTool` independently applies business validation and [catalog allowlists][catalog]. Query SQL remains controlled templates, not a model-supplied statement. The [query handler][query-handler] independently verifies execution/workgroup and original query identity; the RAG adapter binds successful operation/document IDs and exact requested section order/count. Complete bounds are checked; sections/warnings are not silently omitted to turn an oversized response into success.
+
+## Protocol errors and correctable rejections differ
+
+[The assembler][assembler] checks ordered, closed blocks, usage metadata, supported stop reasons and tool-use relationships, unique identities and type/input bounds. A tool type may be omitted or exactly `tool_use`; server tools, null and unsupported values remain protocol failures. Duplicate/contradictory IDs and malformed provider blocks are not ordinary tool-input corrections. Thinking signature fields receive structural checks, not independent cryptographic verification of Bedrock signatures.
+
+After complete-response validation, [prepare][loop] distinguishes unknown operation (`INVALID_TOOL`), invalid input (`INVALID_TOOL_INPUT`), exhausted allowance (`TOOL_LIMIT_REACHED`) and time/finalization refusal (`FINALIZATION_REQUIRED`). Invalid input can include [sanitized validation hints][validation]: allowed codes/paths and authored messages, not rejected values, arbitrary key names or provider diagnostics. All proposals receive durable preparation decisions in their original group. No partial dispatch begins before the complete group's write is confirmed.
+
+Rejected calls persist safe error-status results. Their safe outward arguments are `{}`, while private original model input is separate; recovery must replay the durable rejection, **never reinterpret sanitized `{}` as approved argument-free discovery**. Unknown tools require finalization. Other correctable input/retrieval errors may allow a later correction within remaining allowance/time. A persistence failure remains fatal; it does not license dispatch or fabricated result reuse.
+
+## The allowance counts individual requests across attempts
+
+The maximum is **eight individual model tool requests per logical turn**, across both families and all attempts. `run` reconstructs usage from current-turn durable `TOOL_CALL` records. Rejected/skipped requests count; retries do not reset it. It is neither eight rounds nor eight per family. A response proposing too many calls has over-limit calls recorded/rejected, not granted additional execution. Recovered work keeps its original logical identity/count rather than being treated as another free proposal.
+
+The [budget snapshot][active] (`TOOL_BUDGET_V1`) records maximum, used, nominal remaining and current availability in application-authored control text. It is not event evidence, identity, a promise of future time or permission derived from a log/document. Earlier snapshots are append-only historical content; the active native prefix is not rewritten to make them current. Deterministic gates remain in code even if the model ignores prompt guidance.
+
+### Logical allowance and execution time are independent
+
+Each invocation has a fresh acceptance clock, but current-turn call count survives retries. `canDispatch(duration)` requires remaining time **greater than duration plus the 90,000ms finalization reserve**. The tool-start gate uses **200,000ms**, so a remaining call does not imply enough time to begin it. Normal dispatch also performs cancellation/budget checkpoints. A new attempt cannot infer that a previous unknown external start never happened.
+
+<div className="architecture-table">
+
+| Independent bound | Current source rule | Why it matters |
+| --- | --- | --- |
+| Model request/context | **262,144 serialized bytes**, including system instructions, tool schemas and binary expansion; reconstructed context also caps **128 messages** | No pruning of signed blocks or clipping evidence to force dispatch. |
+| Entry compaction threshold | Prospective entry payload above **98,304 bytes** can trigger safe completed-prefix compaction | Compaction is not every round, and cannot cross unsafe current/unfinished work. Exact storage format belongs to later guides. |
+| Complete response group | **65,536 bytes**, at most **64 blocks** | Ordered complete private group, not a streaming bypass of persistence limits. |
+| Tool input / public answer | **16,384 bytes** raw/encoded input bounds; **32,768 UTF-8 answer bytes**, **8,192 ordinary output tokens** | Encoded input includes wrapper/escaping overhead; unsupported numeric/input values fail safely. |
+| Result headroom | Query **65,536 bytes**, RAG **32,768 bytes**, plus exact queued nonexecution/control envelopes | `hasHeadroom` reserves a worst-case next result before dispatch, not after receipt. |
+| Store record / response transaction | **98,304-byte record**; at most **100 actions / 4 MiB** transaction | Group/record/transaction limits are separate. No silent clipping or unlimited accumulation. |
+
+</div>
+
+The loop also reserves room for a full prospective response group before another tool-enabled model request. Failure to fit or start safely leads to fresh finalization or a safe error, not invented evidence. These limits reduce exposure/cost; they are not a hard monthly bill guarantee.
+
+## Model settings and context modes
+
+[Trusted configuration][config] pins `us.anthropic.claude-sonnet-4-6` in `us-east-1`; the US profile may route among approved US destinations. [ModelRunner][model] uses adaptive thinking with medium effort and ordinary output bounds, without an ordinary temperature override. The current [system prompt][prompt] is `soc_bot_system_v10`. Separate summary requests use thinking disabled, temperature zero, no tools, **1,024 tokens / 8,192 bytes** and the bounded model wait.
+
+Prompt guidance, table facts and control snapshots guide interpretation; they are not authenticated evidence or deterministic enforcement. Catalog descriptions, past summaries, logs and retrieved playbooks remain untrusted data. The app cannot guarantee truthful answers or perfect resistance to prompt injection.
+
+At entry, `buildContext` reconstructs original completed evidence and the current question, labeling references rather than inserting old private reasoning/native tool blocks. Eligible summaries have explicit checkpoints. During an active tool-enabled exchange, `appendExchange` preserves original native blocks/results and appends a new control snapshot. Retry reconstruction and fresh tools-disabled finalization rebuild from durable reference evidence; they are not mid-prefix mutation or another compaction pass. [G09](/guides/orchestrator/) and the [repository guide][guide] provide storage context until G12/G13 are authored; no future route is implied here.
+
+## Query start, checkpoint and terminal evidence
+
+[ToolExecutor.execute][tools] checkpoints cancellation, emits public query activity and invokes the configured Lambda. An event/aggregate start must return a shaped execution ID and `SUBMITTED`. The executor retains the **original approved query, execution ID and submission time**, then persists a `TOOL_RESULT` checkpoint before polling. That success-status checkpoint is not finished evidence for the model.
+
+`query_status` includes the original complete query and validates returned ID, operation, table and supported service state. Successful rows are persisted before reuse. Confirmed `FAILED`/`CANCELLED` states produce bounded error results; unknown/unavailable state, invocation ambiguity or persistence failure is not fabricated failure evidence. An ambiguous query start becomes `UNKNOWN_TOOL_DISPATCH`, without blind resubmission.
+
+Recovery validates known checkpoints against their original call/request and deadline, then polls the original execution. Expired recovery can reuse success only with canonical completion-time evidence inside the original **180-second** execution budget. Missing checkpoints do not prove nonexecution. Best-effort `cancel_query` is not observed cancellation; only a verified `CANCELLED` state establishes that query stopped. Late success still needs authenticated result retrieval; timeout/absence is not rollback. The query tool independently restricts workgroup membership and original query agreement.
+
+## Read-only retrieval recovery differs
+
+[invokeRag][rag] enforces **4-KiB input / 32-KiB output**, exact response schemas and selected document/section identity, with up to **180 seconds** subject to remaining reserves. Backend-authored errors remain distinguishable from local adapter `READ_FAILED`/`READ_TIMEOUT`. Only recognized transport/service unavailability becomes those correctable adapter outcomes; permission, unexpected invocation and protocol failures stay fatal. Aborting a local wait does not cancel the remote Lambda or prove it never ran.
+
+Complete persisted retrieval results/errors are reused verbatim, not refreshed on retry. Only a **durably approved** RAG call with no result may be reissued under its original logical identity/allowance. Rejected preparations are never reissued. Full section order/count and bounds are checked before the executor persists a terminal result and exposes it to model context. The adapter does not silently trim text or imply missing sections were retrieved.
+
+## Queue halts are durable decisions
+
+<div className="architecture-table">
+
+| Observation | Queue / continuation decision |
+| --- | --- |
+| Confirmed and persisted terminal query failure, including confirmed deadline cancellation | Stop later queued calls, persist their `NOT_EXECUTED` results and force fresh tools-disabled evidence-only finalization. The model cannot submit a better query in that branch. |
+| Time/headroom requires finalization | Persist refusal for that call and nonexecution for later queued calls; finalize from available evidence. |
+| Correctable invalid-input or ordinary retrieval error | Persist bounded error; may continue/correct within allowance and gates. Do not treat it as a successful investigation result. |
+| Unknown dispatch/status, malformed response, unconfirmed cancellation or failed persistence | Fatal uncertainty/error path; later queued calls are not executed. This is not the confirmed-query-failure final-answer branch. |
+
+</div>
+
+Recovery honors persisted rejected decisions and halted groups, reconstructing missing nonexecution results without redispatching that work. Contradictory dispatch evidence in a halted group fails safely. Terminal results take precedence over pending checkpoints when selecting evidence. A failed terminal-result write does not become a second invented cleanup result.
+
+Public output stays answer text and bounded activity; native reasoning/signatures remain private. Temporary dev diagnostics and the accepted unredacted answer-preview exception have the separate limits documented in [G09](/guides/orchestrator/#observability-has-an-explicit-dev-exception) and [Security][security]. No new recovery commands, permissions, fault activation or runtime security fixes belong to this documentation slice.
+
+[loop]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/orchestrator.ts
+[tools]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/tools.ts
+[context]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/context.ts
+[active]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/active-context.ts
+[model]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/model.ts
+[assembler]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/response-stream.ts
+[contracts]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/contracts.ts
+[store]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/store.ts
+[query-contract]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/query-contract.ts
+[rag-contract]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/rag-tool/contracts.ts
+[rag]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/rag-tools.ts
+[catalog]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/shared/catalog-schema.ts
+[query-handler]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/query-tool/handler.ts
+[validation]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/shared/tool-validation.ts
+[config]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/config.ts
+[prompt]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/prompt.ts
+[guide]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Guides/Orchestration.md
+[security]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Security.md#privacy-recovery-and-verification-limits

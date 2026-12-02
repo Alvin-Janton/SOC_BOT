@@ -1,0 +1,127 @@
+---
+title: Request and Streaming
+description: Separate trusted chat admission, durable begin, public NDJSON delivery and independent server/client time bounds.
+slug: /guides/orchestrator/request-streaming/
+sidebar_label: Request and Streaming
+---
+
+The public transport is a Lambda response stream carried by the authenticated Frontend API. It exposes selected answer/activity events, not the Bedrock SDK stream or private tool/native records. [G09](/guides/orchestrator/) introduces the lifecycle; [G07](/guides/frontend/chat-history/) owns the browser's saved/local projections and controls.
+
+<div className="review-note">
+**G10 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-12-02**, checkout `5cc1c87f310f503bf2604b1f5f34b137ed7ef3b1`.
+The checkout revision was unavailable remotely. Citations use reachable `aebde9509cc65dacce1dbf486d07347b1ebd4acf` with identical relevant source verified locally. Public examples are inert synthetic shapes, not captured invocations or live endpoints.
+</div>
+
+## Admission has several independent layers
+
+<figure>
+<figcaption><strong>Distribution → session admission → request → durable begin → transport</strong></figcaption>
+
+1. CloudFront routes uncached application API traffic; the dev viewer WAF can reject before API/Lambda work. [Request Boundaries](/architecture/request-boundaries/) owns that system map.
+2. The [zero-cache REQUEST authorizer][authorizer] verifies distribution-origin proof, browser request rules and the opaque session/user state for protected chat. It returns the exact method permission with BFF principal context.
+3. The [FrontendChat integration][integration] targets `POST /api/chat` in the matching stage/account, uses proxy STREAM mode and a JSON body model/validator. Test invocation is disabled; Lambda invocation permission is scoped to that route.
+4. [handler][handler] loads configuration; [resolveOwner][auth] checks the trusted REST envelope and optional expected-user comparison; [parseRequest][contracts] validates the body.
+5. `ConversationStore.begin` independently authorizes owned state and classifies replay versus acquisition. Only after that result does `NdjsonStream` wrap the response and emit `conversation`.
+
+</figure>
+
+This ordered text is the figure's reading alternative. Pre-handler WAF/origin/gateway denial is not a handler exception or evidence of session expiry. Gateway errors use their [configured generic envelope][gateway]; authored handler JSON is a different contract. [G02](/guides/authentication/) and [G06](/guides/frontend/account-isolation/) explain credential/account boundaries.
+
+### What the runtime actually checks
+
+`resolveOwner` requires a REST-style event, POST in both event/context, configured AWS account/Region and environment stage, shaped API ID, exact `/api/chat` resource/path agreement and no incompatible event version/base64 envelope. The BFF authorizer's `principalId` and `userId` must agree, with matching API/stage and `authenticationType: bff-session`. Optional expected-user is compared before store work. These checks validate admitted context; fabricating that context in a console/direct event does not authenticate a person or replace invocation permissions.
+
+The shared [strict chat schema][chat-request] accepts only `turnId`, optional `conversationId` and `message`. `parseRequest` requires an ordinary JSON string body, rejects base64 true and caps its UTF-8 encoding at **32,768 bytes**. `turnId` is a UUID; conversation ID uses the bounded ASCII grammar; message is nonblank and at most **8,192 JavaScript string code units**. It preserves message text rather than trimming it. No body identity, supplied history, SQL or extra field is accepted.
+
+Do not attribute other services' validation to this parser. It does not itself inspect Content-Type, Accept or reject query parameters. The API has an `application/json` body model and request validator; the protected authorizer enforces required POST browser Origin plus supported Fetch Metadata through [browserRequest][browser]. Those browser checks are not JSON media/body validation. The [browser client][browser-stream] sends the expected headers; source does not establish an additional hidden handler check.
+
+## Errors before and after wrapping differ
+
+Before `NdjsonStream` exists, configuration/auth/parse/store-admission failures use `httpError`: ordinary HTTP status, `application/json`, no-store and an authored `error` plus `correlationId`. The optional nonretryable flag is included specifically for `ACCOUNT_CONTEXT_CHANGED`. `httpError` writes the JSON before ending, letting Lambda's wrapper frame its first write; no delimiter is manually inserted.
+
+Once wrapped, metadata is HTTP **200** with `application/x-ndjson; charset=utf-8`, no-store and nosniff. Failures thereafter become terminal `error` events; the handler cannot change status midstream. A 200 or any amount of text is not completion. Known accepted failures normally attempt durable outcome persistence before that terminal error; unconfirmed storage/control remains explicitly uncertain.
+
+## Public event purposes and actual fields
+
+Fields below describe producers, not an exhaustive API schema. `finish` adds the requested `turnId` to terminal events. Other event types do not all carry the same identifiers.
+
+<div className="architecture-table">
+
+| Event | Fields / producer | Consumer meaning |
+| --- | --- | --- |
+| `conversation` | `type`, `conversationId`, `turnId`; acquired attempts additionally have `attemptId`. Handler after begin. | Bind selected conversation; the browser uses acquired attempt ID for Stop. Completed replay has no acquired-attempt field. |
+| `activity` | `type`, `stage`; producer-specific bounded operation/table/tool-use/name/code/document/count/message fields from loop/tools/cancellation | Public progress/error classification, not SQL, raw results, prompts, provider errors or private reasoning/signatures. Tool completion does not finish the turn. |
+| `heartbeat` | `type`, `turnId`, `stage: processing`; public stream timer | Keep idle transport active; no model/query progress or success proof. |
+| `text_delta` | `type`, `text`; model public callback or replay | Answer fragment, without a universal per-delta turn/conversation field. May precede full validation/persistence. |
+| `complete` | `type`, `conversationId`, `replayed`, `truncated`; `finish` adds `turnId` | Handler attempts it after confirmed saved completion or validated replay. Truncation is explicit and replay does not continue it. |
+| `error` | `type`, authored `code`, `message`, `retryable`, `correlationId`; `finish` adds `turnId` | Handler terminal failure/uncertainty. `conversationId` is included by the handler only for `TURN_CANCELLED` when known. |
+
+</div>
+
+Tiny **synthetic** examples of complete individual wire shapes; each displayed line is one JSON object, and production adds a newline. The UUID and conversation/reference labels are invented, not a fault target or captured execution.
+
+```json
+{"type":"conversation","conversationId":"example-conversation","turnId":"11111111-1111-4111-8111-111111111111","attemptId":"22222222-2222-4222-8222-222222222222"}
+{"type":"text_delta","text":"Illustrative answer text."}
+{"type":"complete","conversationId":"example-conversation","replayed":false,"truncated":false,"turnId":"11111111-1111-4111-8111-111111111111"}
+```
+
+An alternative terminal path, not a fourth line after that completed example:
+
+```json
+{"type":"error","code":"OUTCOME_NOT_CONFIRMED","message":"The final outcome could not be confirmed. Retry the same turn after its active lease expires.","retryable":true,"correlationId":"example-invocation","turnId":"11111111-1111-4111-8111-111111111111"}
+```
+
+## When answer text can appear
+
+[ResponseAssembler][assembler] buffers tool-enabled investigation text. It releases those chunks only after the complete response passes validation **and contains no tool calls**. Prose accompanying tool-use blocks is private exchange content, not streamed as a final answer.
+
+Fresh tools-disabled finalization can emit text deltas as they arrive, before complete-response validation and persistence. Summary calls use a no-op public text callback. Replay emits saved text directly. In every path, observed public text can precede durable final acknowledgment or terminal delivery; disconnect, malformed trailing events or EOF must not be promoted to success. [G11](/guides/orchestrator/agent-loop/) explains complete-group validation and finalization decisions.
+
+### NDJSON is not an SDK event or fetch chunk
+
+[NdjsonStream][stream] serializes selected scalar public objects as JSON lines. Bedrock events instead contain provider unions/blocks assembled privately. Browser fetch chunks can split or combine JSON lines and UTF-8 sequences; [streamChat][browser-stream] uses a fatal UTF-8 decoder, bounded line buffer and identifier checks, translates `text_delta` into its local text event, and recognizes explicit complete/error terminals. Unknown informational events cannot finish a turn.
+
+The [Python client][python] also reads bounded NDJSON lines, checks contradictory IDs, ignores heartbeats and skips unknown informational events while awaiting a terminal. Its display/validation is not identical: it sanitizes terminal text and reports exit 0 for complete, 3 for truncated, 1 for failure and 130 for local interruption. Browser cumulative-answer and overall-deadline handling is a separate implementation. Python compatibility does not imply browser-equivalent attempt validation or a Python Stop control. Neither client automatically resends a request after an uncertain ending. Client setup remains in [repository guidance][clients].
+
+## Delivery is bounded, not cancellation
+
+The stream owns a serialized promise queue. An idle check every **15 seconds** emits a heartbeat when no recent activity was written. Backpressure waits at most **one second** for drain; an error/destroyed stream marks transport failure and suppresses later writes. It does not stop the model/tool loop. `finish` enqueues at most one terminal event, disables future emission, clears heartbeats, ends after queued writes and bounds response close to **five seconds**. Pre-stream JSON close has the same five-second bound.
+
+An absent terminal can mean broken delivery even after saved completion. A disconnected/backpressured client does not automatically cancel backend work. Normal work uses the budget/monitor signals; explicit Stop is separate. [G07](/guides/frontend/chat-history/) distinguishes Stop's sending/accepted/confirmed states and retained partial text.
+
+## Layered limits are not interchangeable
+
+<div className="architecture-table">
+
+| Layer | Source value / relationship | Meaning |
+| --- | --- | --- |
+| [Application acceptance budget][config] | **600,000ms** from handler entry, fresh for each invocation | Handler requires at least that much Lambda runtime remaining. Not the browser timeout or a renewed logical tool allowance. |
+| Finalization / outcome reserves | **90,000ms / 45,000ms** | Dispatch/final model selection preserves finalization time; ordinary work signal ends before the outcome reserve, leaving independent cleanup storage time. |
+| Model and tools | Model request up to **90,000ms**; RAG wait up to **180,000ms**; query execution budget **180 seconds**; ordinary query-Lambda waits up to **20 seconds** | Each is additionally constrained by remaining work budget/signals; query polling includes shorter final waits. These are separate service lifecycles. |
+| [Lambda][construct] / [Gateway STREAM integration][integration] | **15 minutes** each in CDK | Outer configured ceilings, not a promise that work lasts that long. Runtime availability is an operator prerequisite, not proven by source. |
+| Attempt lease | Handler supplies expiry at observed remaining Lambda runtime plus **30 seconds**, rounded to Unix seconds | Store writer/admission fence. Expiry is not evidence that the model/query stopped or that a timeout record exists. |
+| [CloudFront origin][hosting] / public heartbeat | Origin idle response timeout **60 seconds** / heartbeat **15 seconds** | Idle transport settings, not the total query/model deadline. |
+| Browser / Python | Browser **960-second overall**, **60-second read idle**, **256-KiB line**, **32,768-byte answer**; Python **256-KiB line**, **60-second socket inactivity** | Consumer-specific bounds, not identical request lifetimes or server cancellation. |
+
+</div>
+
+Request bytes, UTF-16 message length, response groups and private tool results have independent size limits. [G11](/guides/orchestrator/agent-loop/) covers request/group headroom rather than treating this transport as unrestricted raw output. None of these bounds is a hard monthly cost guarantee or complete live race/accessibility validation.
+
+[authorizer]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/origin-authorizer/handler.ts
+[integration]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-chat.ts
+[handler]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/handler.ts
+[auth]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/auth.ts
+[contracts]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/contracts.ts
+[gateway]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-api.ts
+[chat-request]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/shared/chat-request.ts
+[browser]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/shared/browser-request.ts
+[browser-stream]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/api/chat.ts
+[assembler]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/response-stream.ts
+[stream]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/stream.ts
+[python]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/scripts/chat_client.py
+[clients]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/scripts/README.md
+[config]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/config.ts
+[construct]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/chat-orchestrator.ts
+[hosting]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-hosting.ts

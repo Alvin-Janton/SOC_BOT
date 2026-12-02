@@ -84,7 +84,7 @@ Ordinary same-account verification hides/gates the retained private tree without
 
 The common client restricts routes, uses browser-managed same-origin cookies, `cache: no-store` and `redirect: error`, and rejects dispatch in Vite development. Scoped operations include `X-Soc-Bot-Expected-User` and combine abort signals. That header compares against an independently authenticated server identity; it grants no identity or per-user IAM authority. Cookies are HttpOnly and not read as frontend identity tokens.
 
-Failures retain context: `/auth/me` with recognized `401 AUTHENTICATION_REQUIRED` opens login; login `401 AUTHENTICATION_FAILED` reports invalid credentials. Protected-chat recognized authentication failures keep their own handling. Generic `403`, WAF/origin denials, service failures and malformed bodies do not prove session expiry. Bounded parsing and authored messages avoid displaying raw provider bodies. A transport failure can leave the backend outcome unknown; no layer promises an automatic resend.
+Failures retain context: `/api/auth/me` with recognized `401 AUTHENTICATION_REQUIRED` opens login; login `401 AUTHENTICATION_FAILED` reports invalid credentials. Protected-chat recognized authentication failures keep their own handling. Generic `403`, WAF/origin denials, service failures and malformed bodies do not prove session expiry. Bounded parsing and authored messages avoid displaying raw provider bodies. A transport failure can leave the backend outcome unknown; no layer promises an automatic resend.
 
 ## Three different local and deployment surfaces
 

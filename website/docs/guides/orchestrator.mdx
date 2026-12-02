@@ -1,0 +1,125 @@
+---
+title: Orchestrator Implementation
+description: Follow owned admission, replay, attempt execution, model and tools, durable outcomes and cleanup across the chat orchestrator.
+slug: /guides/orchestrator/
+sidebar_label: Orchestrator Implementation
+---
+
+The orchestrator is application code that coordinates an investigation. Bedrock proposes answers and tools; the application validates, authorizes, persists and dispatches work. It is not a managed Bedrock Agent or Knowledge Base.
+
+<div className="review-note">
+**G09 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-12-02**, checkout `5cc1c87f310f503bf2604b1f5f34b137ed7ef3b1`.
+The checkout revision was unavailable through GitHub. New citations use reachable `aebde9509cc65dacce1dbf486d07347b1ebd4acf` after verifying identical relevant source. This is a source-derived control map, not a new executed investigation or deployment verification.
+</div>
+
+## One question, several identities
+
+A **conversation** belongs to an independently authenticated user. A **turn** is one exact logical question/context identified by `turnId`; retry preserves that identity and message. An **attempt** is one admitted execution of that turn, with its own generated attempt ID and lease version. A **response group** identifies one complete model response, while each proposed tool has its own tool-use ID and block position. Neither a provider ID nor a caller-supplied conversation ID establishes ownership.
+
+[resolveOwner][auth] validates the trusted gateway/session context; [ConversationStore.begin][store] separately checks ownership, original message, durable turn/audit consistency and lease conditions. A body cannot choose a user, supply authoritative history or authorize SQL. Ownership answers whose data may be used; the attempt/version fence answers which writer may still change it. [Authentication](/guides/authentication/), [Account Isolation](/guides/frontend/account-isolation/) and [Storage](/architecture/storage/) own the surrounding boundaries.
+
+## Lifecycle reading order
+
+<figure>
+<figcaption><strong>Trusted invocation → durable admission → controlled work → outcome</strong> — a representative control flow, not a predetermined sequence of queries.</figcaption>
+
+1. [handler.respond][handler] starts an acceptance clock, validates configuration, resolves the owner and parses the request.
+2. `store.begin` returns **completed replay** or an **acquired attempt**. Only then is the public NDJSON stream created.
+3. Replay validates and emits the saved answer, including its truncation state, without fresh model/tool work. An acquired attempt starts [cancellation monitoring][cancellation] and attaches its signal/checkpoints to normal work.
+4. [Orchestrator.run][loop] recovers durable tool decisions/results, reconstructs the logical allowance and builds bounded evidence/summary context.
+5. [ModelRunner][model] sends ConverseStream requests; the [response assembler][assembler] validates complete blocks. Tool proposals and all preparation decisions must persist as one complete group before execution.
+6. [ToolExecutor][tools] dispatches sequentially, validates results and persists terminal evidence. The loop appends the unchanged native exchange or rebuilds fresh tools-disabled evidence context.
+7. The handler checkpoints cancellation, persists the final response/public completion under the current fence, stops monitoring, attempts lease release and attempts the terminal public event. Failure paths have separate outcome and cleanup logic.
+
+</figure>
+
+The numbered flow is also the figure's text equivalent. Constructors bind dependencies; constructing an `Orchestrator`, `ModelRunner` or `ToolExecutor` does not itself send a model/tool investigation. Storage/model SDK clients are not user authority. Complete replay uses bounded requested-turn revalidation independently of unrelated conversation activity; it does not obtain a new lease or revise records on the ordinary completed path.
+
+## Responsibilities and type handoffs
+
+<div className="architecture-table">
+
+| Owner / defining modules | Produces → consumes | Responsibility |
+| --- | --- | --- |
+| [Shared chat grammar][chat-request], [contracts][contracts] | Proxy body → `ChatRequest` → handler / store | Exact bounded logical input; provider schemas and independent runtime tool validation. |
+| [config][config] | Trusted environment → `Configuration`; acceptance time → `TurnBudget` | Resource/model pins, deadlines, reserves and attached cancellation control. |
+| [store][store] / [history projections][history] | Owner/request → `BeginResult`; acquired result → `Lease` | Authorize and classify replay/acquisition; fenced appends, public history and current-turn projection. |
+| [handler][handler] / [cancellation][cancellation] | Lease + budget → monitor / orchestrator | Compose work and independent cleanup stores; distinguish cancellation intent, observed state and unknown outcome. |
+| [context][context] / [active-context][active] | Audit + eligible summary → bounded fresh messages / active exchange | Rebuild reference evidence at entry; keep already-sent native prefixes unchanged during a tool-enabled attempt. |
+| [model][model] / [response types][response] / [assembler][assembler] | Validated SDK events → `ModelResponse` → loop/store | Complete ordered text/thinking/tool blocks, usage and stop reason; outward text is a separate projection. |
+| [tools][tools] / [RAG adapter][rag] | Approved calls → private invocation/checkpoint/result | Query lifecycle and read-only retrieval have different uncertainty/recovery rules. |
+| [stream][stream] | Scalar public `StreamEvent` → JSON lines | Serialize delivery and terminal closure without making delivery success a persistence guarantee. |
+
+</div>
+
+The handler creates a work store with the outcome reserve excluded from its deadline and a cleanup store with the original acceptance deadline. The monitor binds only normal work to its cancellation signal. Cleanup can therefore attempt an authoritative control read, bounded query cancellation and outcome persistence after ordinary work has been interrupted. These are bounded attempts, not guaranteed cross-service rollback.
+
+## Context and private exchange are different representations
+
+At entry, recovery processes previous current-turn calls before new model work. [buildContext][context] selects original user text, eligible completed history, summaries and complete tool-reference groups; rejected/skipped calls are marked as producing no evidence. Summary compaction applies only at entry when needed and safe, not after every tool round. A retry builds fresh evidence-based context rather than replaying a prior attempt's private thinking as a new assistant answer.
+
+Within one active tool-enabled exchange, [appendExchange][active] appends the complete native assistant blocks and ordered terminal tool results plus a fresh budget snapshot. Earlier signed/native content is not rewritten to update counters. If tools are disabled, the loop builds a fresh reference-only context instead. Entry compaction, retry rebuilding and fresh finalization solve different problems.
+
+[Response payload conversion][payloads] and [transaction bounds][transactions] bind a complete response group to its preparation decisions before any tool dispatch. A final response additionally produces public `ASSISTANT_MESSAGE`/history and turn-state changes atomically. Private reasoning, signatures and encoded model input are not public transcript fields. Detailed persistence/context/private-format guides remain planned; use the [current repository orchestration guide][guide] and [Architecture storage map](/architecture/storage/) meanwhile.
+
+## Outcome facts must stay separate
+
+<div className="architecture-table">
+
+| Situation | Durable / cleanup behavior | Public interpretation |
+| --- | --- | --- |
+| Fresh success | Check cancellation; append final response/history; stop monitor; attempt matching lease release | Attempt `complete` only after confirmed persistence. Text may already have appeared. |
+| Exact completed replay | Validate owned requested turn/audit and original message; reuse saved assistant | `replayed: true`; a truncated saved answer remains truncated and is not continued. |
+| Definite pre-completion failure with verified control | Attempt bounded `TURN_OUTCOME`; release only after confirmed outcome | Safe authored failure, not provider diagnostics; outcome persistence can itself fail. |
+| Final assistant write attempted but acknowledgment unknown | Mark local diagnostic outcome `completion_unknown`; do not append a contradictory failed outcome | `OUTCOME_NOT_CONFIRMED`: a timed-out write may have committed. A retry/history read must resolve it safely. |
+| Cancellation intent observed | Respect the cancellation marker, attempt query cleanup and persist cancelled outcome through normal fencing | Intent, terminal logical cancellation and observed Athena cancellation are different facts. Unavailable control is not proof of no intent. |
+| Lease cleanup fails after durable completion | Preserve the replayable completion; stale release cannot clear a newer lease | Completion can coexist with `leaseReleased: false`. Missing terminal delivery does not erase saved success. |
+
+</div>
+
+The cancellation marker atomically excludes this attempt's assistant write. If cleanup observes that marker while the turn is still running, the handler can distinguish it from an unconfirmed completion write. If control or persistence cannot be established, it reports uncertainty rather than fabricating a cancelled/failed record. Final public delivery, outcome persistence, lease release and query cancellation are tracked independently. There is no exactly-once guarantee for external model/query operations.
+
+## Model and authority boundary
+
+[Model and Tools](/architecture/model-and-tools/) and [G11](/guides/orchestrator/agent-loop/) explain the pinned US Sonnet 4.6 profile, `soc_bot_system_v10`, adaptive thinking and six selectable operations. The [CDK construct][construct] grants the orchestrator its exact chat table, approved private query/RAG invocation and approved Bedrock profile/model access. It does not grant direct Athena or security-log S3 access. The model itself receives no AWS identity, hidden evaluation answers, arbitrary SQL, shell, unrestricted HTTP or remediation capability.
+
+Prompt instructions encourage careful evidence use; schemas, code, permissions and storage conditions enforce separate constraints. Neither prompts nor structural checks prove truthful conclusions or perfect prompt-injection resistance. Logs and retrieved documents remain untrusted reference material.
+
+## Observability has an explicit dev exception
+
+The handler's `chat_turn` record includes bounded operational IDs, outcome/error, persistence/release/cancellation flags, duration, cancellation reads, tool counts and usage. Do not equate an outcome label with all those flags being true.
+
+Other logging has its own scope: `dev_tool_budget` reports allowance/time snapshots; `rag_tool` reports operation/IDs, duration, outcome, byte/section counts and correlation origin; fixed rejected-input diagnostics expose only sanitized correction metadata. Active dev [parser diagnostics][diagnostics] record bounded structural categories, never raw SDK events, reasoning, signatures or tool arguments; demo does not allocate that observer.
+
+**Separately accepted temporary exception:** a fresh assembled dev final response can add its stop reason and an **unredacted first 100 Unicode code points** of public answer text to the handler log. This is synthetic-data-only policy, not universally payload-free logging or a redaction guarantee. Cancellation intent clears that preview. The [Security guide][security] retains its limits. The force-retry helper remains tracked but has no runtime caller; its target/activation recipe is intentionally absent here.
+
+## Read failures and changes by boundary
+
+Start at handler/auth/contracts for rejected ingress; then `store.begin` for ownership, exact replay and lease conflicts. Read [G10](/guides/orchestrator/request-streaming/) for framing, terminals and delivery uncertainty. Read [G11](/guides/orchestrator/agent-loop/) for model validation, allowance, query checkpoints and RAG recovery. Consult store/response/context only at their specific persistence/representation handoff; they are not interchangeable serializers.
+
+This guide does not activate diagnostics/faults, repair records, execute SDK modules or validate live permissions/model availability. Older archive claims about prompt versions, isolated chat ingress or future retrieval do not override current source. Later API/symbol guides remain unimplemented; stopped QA, Cognito synchronization and publication gates remain unchanged.
+
+[auth]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/auth.ts
+[store]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/store.ts
+[handler]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/handler.ts
+[cancellation]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/cancellation.ts
+[loop]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/orchestrator.ts
+[model]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/model.ts
+[assembler]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/response-stream.ts
+[tools]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/tools.ts
+[chat-request]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/shared/chat-request.ts
+[contracts]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/contracts.ts
+[config]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/config.ts
+[history]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/history-records.ts
+[context]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/context.ts
+[active]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/active-context.ts
+[response]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/response.ts
+[rag]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/rag-tools.ts
+[stream]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/stream.ts
+[payloads]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/response-events.ts
+[transactions]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/response-transaction.ts
+[guide]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Guides/Orchestration.md
+[construct]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/chat-orchestrator.ts
+[diagnostics]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/parser-diagnostics.ts
+[security]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Security.md#privacy-recovery-and-verification-limits

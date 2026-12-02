@@ -20,6 +20,9 @@ const sidebars: SidebarsConfig = {documentation: [
     {type: 'category', label: 'Frontend', collapsed: false,
       link: {type: 'doc', id: 'guides/frontend'},
       items: ['guides/frontend/account-isolation', 'guides/frontend/chat-history', 'guides/frontend/rendering']},
+    {type: 'category', label: 'Orchestrator', collapsed: false,
+      link: {type: 'doc', id: 'guides/orchestrator'},
+      items: ['guides/orchestrator/request-streaming', 'guides/orchestrator/agent-loop']},
   ]},
 ]};
 export default sidebars;
