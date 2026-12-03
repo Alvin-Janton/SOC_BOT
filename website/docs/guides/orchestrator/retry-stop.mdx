@@ -1,0 +1,185 @@
+---
+title: Retry and Stop
+description: Follow deliberate exact retries, completed replay and attempt-scoped cooperative cancellation across browser, history, storage and tools.
+slug: /guides/orchestrator/retry-stop/
+sidebar_label: Retry and Stop
+---
+
+Retry asks whether the same logical question may run again. Stop records intent for one exact attempt. Neither is a transport reset, an automatic new question or proof that every external operation stopped.
+
+<div className="review-note">
+**G14 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-12-02**, checkout `aeae22d5219d7245bad3d3f33e79ab7fd69711d7`.
+GitHub could not resolve this checkout. Citations use reachable `aebde9509cc65dacce1dbf486d07347b1ebd4acf` after identical cited-file/working-content checks. This guide traces source state machines, not live race testing, a fault recipe or deployment certification.
+</div>
+
+## One control flow, several independent states
+
+<figure>
+<figcaption><strong>Deliberate browser control → authorized history API → fenced state → cooperative execution</strong> — the ordered text is the transition map's text alternative.</figcaption>
+
+1. The browser keeps the exact logical request and authenticated account/selection generation. History refresh observes public messages/status; it does not submit a retry or Stop.
+2. Saved Retry deliberately reads the exact retry-preparation GET. If eligible and still current, the browser separately posts the returned request to the existing chat route. Retained in-memory retry can instead submit its exact original snapshot.
+3. `ConversationStore.begin` reauthorizes and revalidates audit, requested turn and controls. It either replays matching completion or acquires a new attempt/version for eligible current work.
+4. Stop deliberately posts the captured attempt ID to the history API. A conditional transaction checks owned `META` and writes only intent/time/revision to that exact `TURN`.
+5. The orchestrator monitor observes the marker, interrupts normal work and runs bounded cleanup. Known private query execution may be cancelled/observed; unknown dispatch is not blindly repeated.
+6. Durable completion/cancellation/failure, lease release, remote query state and public delivery remain separate facts. The browser reconciles validated receipts/history without allowing older observations to overwrite newer terminal state.
+
+</figure>
+
+<div className="architecture-table">
+
+| Identity / state | Meaning |
+| --- | --- |
+| Logical `turnId` and exact original message | One question retained across attempts; reuse with changed text is a conflict. |
+| New `attemptId` and monotonic lease version | One acquired execution and its stale-writer fence. Not a new logical tool allowance. |
+| `TURN.revision` | Monotonic projection/control change indicator; not the event sequence or lease version. |
+| Durable outcome | Confirmed stored answer or outcome under the fence; not inferred from lost HTTP response. |
+| Browser transport / Stop state | Local stream and sending/stopping/unknown intent UI. `stopping` is not a stored turn status. |
+| External query state | Athena may still be queued/running after a caller returns or local wait aborts. |
+
+</div>
+
+Stored `TURN.status` has running, complete, truncated, failed, timed_out, cancelled and abandoned. Public **incomplete** is derived when running state lacks a matching live lease or observations cannot confirm the newer attempt; it is not automatically a saved timeout, failure or cancellation. [G12](/guides/orchestrator/persistence-context/) owns the stored item/fence contract.
+
+## Three different meanings of retry
+
+**Retained in-memory retry** uses the last permitted local request snapshot, preserving the exact turn/message and the original presence or omission of `conversationId`. It requires the current account, allowed selection, retryable local error and no conflicting control/resolved status. An interrupted/unknown local request is not the same evidence as a durable saved failure.
+
+**Saved-history Retry** requires eligible current server state and a complete canonical request. It deliberately prepares first, then submits. No page load, focus refresh, list selection or history read automatically dispatches it.
+
+**Completed-turn replay** is server idempotency for an exact matching completed request. It revalidates the requested owned turn/audit and returns its saved answer without a new lease, revision, model or tool work on the ordinary completed path. It may target an older completed turn. It is not the saved Retry button's eligibility policy, and replay of a truncated answer does not continue it. [Store.begin/checkTurn/completedReplay][store] enforces the distinctions.
+
+## Saved preparation is GET, then a separate chat POST
+
+The deliberate routes are:
+
+```text
+GET  /api/conversations/{conversationId}/turns/{turnId}/retry
+POST /api/chat                         (exact request returned by that GET)
+POST /api/conversations/{conversationId}/turns/{turnId}/cancel
+```
+
+There is no retry POST endpoint or second confirmation dialog. [CDK history wiring][wiring] uses the existing protected, zero-cache origin/session authorizer, exact account/stage/method invocation permissions and narrow table access; [frontend chat wiring][chat-wiring] owns the separate streaming POST. The [history handler][history-handler] revalidates request ownership and dispatches only the corresponding operation. Body/user IDs cannot supply authority. [Account Isolation](/guides/frontend/account-isolation/) and [Request Boundaries](/architecture/request-boundaries/) explain session/Origin/account binding.
+
+[readRetry][retry-read] performs at most **four strong point reads**: owned `META`, exact `TURN`, owned `META` again, exact `TURN` again. Retry-relevant metadata must agree, the exact turn must be unchanged and the audit sequence cannot regress. Unrelated audit movement need not invalidate the read. These are reconciled separate reads, not a transactional snapshot.
+
+Preparation returns validated conversation/turn IDs, revision, effective status, eligibility and either the exact canonical request or null. The response is bounded at **40,960 bytes**; an eligible explicit-ID chat request must fit **32,768 UTF-8 JSON bytes** and the bounded original message grammar. GET writes nothing, acquires no lease, invokes no model/tool and reserves no execution. Its revision/eligibility is advisory, not a signed permit; admission must revalidate later.
+
+### Eligibility and reasons
+
+[retry-policy][retry-policy] and [messageTurnStatus][status] evaluate terminal precedence, latest turn, live lease, cancellation marker and exact bounded request. They fail closed on malformed/inconsistent records. Missing or unauthorized targets return unavailable without disclosing another owner's data.
+
+<div className="architecture-table">
+
+| Observed effective state | Saved Retry / reason |
+| --- | --- |
+| Latest confirmed failed/timed_out, `retryable: true`, no marker/live conflict, canonical request fits | Available. Submission still revalidates. |
+| Complete / truncated | `ALREADY_COMPLETE` / `TRUNCATED_RESPONSE`; not a new execution/continuation. |
+| Cancelled / abandoned | `TURN_CANCELLED` / `TURN_ABANDONED`; terminal. |
+| Nonterminal but not latest | `NOT_LATEST_TURN`; older unfinished turns cannot start another attempt here. |
+| Running / live conflicting conversation lease | `TURN_IN_PROGRESS` / `CONVERSATION_BUSY`, as applicable to the reconciled status. |
+| Incomplete/unconfirmed | `OUTCOME_UNCONFIRMED`; expiry alone does not establish a retryable saved outcome. |
+| Marker present or failure not explicitly retryable | `NOT_RETRYABLE`. |
+| Explicit conversation/turn/message form exceeds body bound | `REQUEST_TOO_LARGE`; no shortening or silent omission of context. |
+
+</div>
+
+Terminal reasons precede the latest-turn check; not every unavailable turn has the same reason. [preparationSchema][retry-contracts] and the [browser parser][browser-retry] enforce status/reason/request consistency. Preparation revision may advance relative to observed history, but must not regress.
+
+### Browser lock and transfer
+
+[useChat.retrySaved][use-chat] holds one send/navigation lock across preparation and the existing stream POST. It captures account identity/scope, exact selected conversation, path/query shape, the observed status object, request generation and abort signal. It verifies these again after GET and rechecks dispatch readiness before transferring the immutable returned request into the existing stream path. Invalid, unavailable or stale preparation does not create duplicate local/history turns or dispatch chat.
+
+Same-account session verification can preserve drafts/messages yet interrupt preparation. The user is told **no retry was submitted** and must deliberately retry after verification. A changed account invalidates stale work; selection/path/generation changes also reject late work. [HTTP dispatch guards][http] independently bind the same-account request before sending. No automatic login, renewal, mutation retry or focus-triggered POST is introduced.
+
+The "No retry submitted" message describes paths that stop before the chat POST. Once POST is attempted, a network failure can leave its outcome unknown; the same assurance would be incorrect. No local state can retroactively retract admitted work. [useMessages][use-messages] and [useConversations][use-conversations] maintain selected account/read generations; history/status revisions and pagination snapshots prevent older responses from replacing newer observations.
+
+## Server admission has different duties
+
+Saved preparation does not replace [begin][store]. Completed exact replay independently validates requested-turn stability, exact original text, ownership, abandonment precedence and `TURN`/audit linkage. A new attempt for existing unfinished work requires latest-turn/message/fence/lease/control agreement and the strict admission snapshot/transaction. Definite failed/timed_out turns use the shared durable eligibility policy; retained local expired/unknown recovery remains a separate branch.
+
+There is a deliberate size distinction: an original local initial request **without explicit `conversationId`** may fit even when its durable explicit-ID form exceeds the body bound. Server admission permits that `REQUEST_TOO_LARGE` exception only for the initial omission branch. It does not make saved Retry accept an oversized explicit-ID body.
+
+Each new invocation gets a fresh acceptance clock and attempt identity, but the **eight individual tool-request allowance spans the logical turn**, including rejected/skipped calls. Known terminal tool evidence is reused; an uncertain query start is not blindly submitted again. Approved read-only RAG recovery has different rules. [Agent Loop and Tools](/guides/orchestrator/agent-loop/) owns those lifecycle/gate details, not the saved Retry endpoint.
+
+## Stop records exact-attempt intent
+
+[cancelRequest][cancel-contracts] requires the protected exact POST, bounded JSON containing only `attemptId`, valid identifiers and browser/account binding. The history Lambda does not terminate the orchestrator or invoke the query tool. [requestCancellation][cancel-write] authorizes via `META`, validates exact `TURN` and classifies it before changing anything.
+
+At most **six point reads and two transaction builds** are permitted. The transaction conditions `META` on owned compatible coverage, latest/live matching turn/attempt/version, and the exact `TURN` on attempt/version/revision/running status and observed absent/null marker. It sets only `cancel_requested_at`, `updated_at` and incremented `revision`. It does not save a final outcome, clear a lease, add an audit event or fabricate a message.
+
+Repeated same-attempt intent can return a receipt without requiring a still-live lease. A changed attempt yields `ATTEMPT_CHANGED`; complete/truncated yields `TURN_ALREADY_COMPLETED`; other noncancellable state yields `TURN_NOT_CANCELLABLE`. An unknown commit is reread and reconciled without blindly retargeting/rebuilding. Only a definite conditional transaction failure may build again with fresh observations.
+
+<div className="architecture-table">
+
+| Validated receipt | Meaning | Does not establish |
+| --- | --- | --- |
+| **202 / `stopping`** | Durable same-attempt intent accepted or observed while running; includes exact IDs and revision | Terminal logical cancellation, killed Lambda or cancelled provider work. |
+| **200 / `cancelled`** | Observed durable cancelled state for the same marked attempt | Proof every remote operation/cost stopped, or a rollback of work already done. |
+| Unknown/malformed/failed first receipt | Acceptance not established by this response | No automatic retry, retarget or assumption of delta suppression. |
+
+</div>
+
+## Monitor, cancellation fence and cleanup
+
+[CancellationMonitor.start][monitor] performs an initial authoritative check, then a sequential **three-second** loop on the same event loop. Checkpoints coalesce concurrent work and reuse reads completed within **250ms**. Reads have a bounded **two-second** observation signal, an **at-most-256 total read cap**, exact attempt/version validation and no revision regression. Unavailable/invalid control fails safely; it does not mean "no cancellation."
+
+The monitor aborts ordinary work when it observes intent. Work timeout/abort and monitor shutdown are not proof of a user request. Shutdown joins timer/in-flight observation; cleanup uses a separate bounded control read and independent storage deadline, still sharing the read cap. [TurnBudget][config] checkpoints and work/cleanup signals remain distinct.
+
+The accepted marker is in the same `TURN` condition used by assistant persistence, so it fences a later assistant transaction. [handler cleanup][handler] checks authoritative intent, attempts known-query cancellation and writes normal cancelled outcome under the live fence. Outcome persistence, release and terminal public delivery are separate, bounded operations. An unconfirmed assistant write must not become a contradictory failure; a stale attempt cannot clear a newer lease. [G12](/guides/orchestrator/persistence-context/) owns those persistence boundaries.
+
+## Remote work and local control are not equivalent
+
+[ToolExecutor.cancelActive][tools] can request cancellation only for a known query execution and independently validates the returned identity/state through the private query lifecycle. A stop acknowledgment or pending state is not confirmed `CANCELLED`. A late `SUCCEEDED` is not cancellation; unknown starts provide no safe execution ID to target or permission to resubmit. Confirmed `FAILED` is terminal failure, not proof of a cancelled query. [G11](/guides/orchestrator/agent-loop/#query-start-checkpoint-and-terminal-evidence) covers polling, deadline and recovery details.
+
+Aborting a Bedrock stream, RAG invocation wait or local transport cannot prove remote service execution stopped. Durable logical `cancelled` records the application's control/outcome, not guaranteed immediate cross-service termination or cost rollback. If cleanup/control/persistence is unavailable, the code preserves uncertainty rather than inventing a final record.
+
+## Exact browser Stop timing
+
+In [useChat.stop][use-chat], click sets **sending** and holds a captured attempt/stream/account/selection generation. Text deltas may continue while waiting. A valid **202/stopping** receipt sets local `turn.stopping`, which suppresses subsequent text deltas **while leaving chat transport open**. Confirmed cancellation suppresses them too. First failed/unknown receipt proves neither acceptance nor suppression.
+
+Unknown Stop state requires message refresh or a deliberate same-attempt retry, not automatic retargeting. A late receipt cannot replace local completion/truncation/cancellation, a newer saved revision or terminal history status. Completion that won the transaction remains saved. A matching validated terminal cancellation/status resolves control; partial text remains clearly separate from a saved assistant answer. [Chat and History](/guides/frontend/chat-history/#stop-is-not-transport-abort) owns the surrounding workspace presentation.
+
+## Outcomes and races to keep separate
+
+<div className="architecture-table">
+
+| Situation | Current interpretation / next boundary |
+| --- | --- |
+| Retry GET succeeded, state changes before POST | No reservation; admission can reject or classify completed replay. |
+| Exact completed retry after unrelated conversation activity | Bounded requested-turn revalidation; saved read-only replay, no fresh model/tool execution. |
+| Confirmed retryable durable failure | Saved Retry may prepare the latest exact request; user must deliberately submit it. |
+| Lost stream / partial answer / expired lease without confirmed outcome | Not proof of failed/timed_out/cancelled; public incomplete and saved Retry eligibility differ. Refresh reconciles bounded saved status. |
+| Assistant transaction attempted, acknowledgment unknown | No contradictory failed append; history/exact retry may resolve saved completion. |
+| Stop marker wins before assistant write | Assistant transaction rejected; cooperative cleanup attempts normal cancelled persistence. Delivery can still fail. |
+| Completion wins before Stop | Stop conflicts or late receipt is ignored; saved completion is not overwritten. |
+| Attempt changes during Stop/retry | Exact identity/generation/fence checks reject stale control; no retargeting. |
+| Known Athena stop request, terminal state unconfirmed | Retain uncertainty/checkpoint; not terminal cancellation evidence. |
+| Old local/status response arrives later | Account/selection/generation and nonregressing revision checks prevent stale replacement; source review is not exhaustive race proof. |
+
+</div>
+
+Read [shared retry policy][retry-policy] / [cancel policy][cancel-policy] → [preparation reader][retry-read] / [intent writer][cancel-write] → [admission][store] → [monitor][monitor] / [handler][handler] → [browser retry][browser-retry] / [browser Stop][browser-cancel] / [workspace guards][use-chat]. The model has no browser Stop endpoint or direct AWS authority. This guide adds no API, exactly-once promise, migration, live operator test instructions or fault activation recipe. [G09](/guides/orchestrator/#observability-has-an-explicit-dev-exception) preserves current diagnostic/privacy distinctions; full API and symbol reference remains planned.
+
+[store]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/store.ts
+[handler]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/handler.ts
+[monitor]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/cancellation.ts
+[config]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/config.ts
+[tools]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/tools.ts
+[retry-policy]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/shared/retry-policy.ts
+[cancel-policy]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/shared/cancel-policy.ts
+[status]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/conversation-history/message-status.ts
+[retry-contracts]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/conversation-history/retry-contracts.ts
+[retry-read]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/conversation-history/retry-read.ts
+[cancel-contracts]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/conversation-history/cancel-contracts.ts
+[cancel-write]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/conversation-history/cancel-write.ts
+[history-handler]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/conversation-history/handler.ts
+[wiring]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/conversation-history.ts
+[chat-wiring]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/frontend/frontend-chat.ts
+[browser-retry]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/api/retry.ts
+[browser-cancel]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/api/cancel.ts
+[http]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/api/http.ts
+[use-chat]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/chat/useChat.ts
+[use-messages]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/conversations/useMessages.ts
+[use-conversations]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/frontend/src/conversations/useConversations.ts

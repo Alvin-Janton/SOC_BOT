@@ -1,0 +1,129 @@
+---
+title: Persistence and Context
+description: Trace owned conversation items, fenced audit and history writes, evidence reconstruction and entry-only summary compaction.
+slug: /guides/orchestrator/persistence-context/
+sidebar_label: Persistence and Context
+---
+
+Persistence keeps the original investigation auditable; context selects what a new model request may use. Public history, the current attempt and a summary are different views with different validation rules. Saving one does not make the whole investigation a transaction.
+
+<div className="review-note">
+**G12 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-12-02**, checkout `aeae22d5219d7245bad3d3f33e79ab7fd69711d7`.
+GitHub could not resolve that checkout. Citations use reachable `aebde9509cc65dacce1dbf486d07347b1ebd4acf` after identical cited-file checks against Git and working content. This is a source-derived explanation, not an inspection of live conversations or proof that all races are resolved.
+</div>
+
+## Item families and their readers
+
+Every conversation item shares the schematic partition `CONV#<conversationId>`. These placeholders are not deployed names, real owners or complete record examples. [ConversationStore][store] checks trusted ownership through `META`; knowing a partition key is not authorization. [Storage and Access Patterns](/architecture/storage/) covers the surrounding stores.
+
+<div className="architecture-table">
+
+| Key / item | Producer → reader | Purpose and boundary |
+| --- | --- | --- |
+| `META` / `CONVERSATION` | Store → owned admission, history, retry and Stop | Owner/title, audit watermark, projection versions, latest turn, lease/fence and summary pointers. |
+| `EVT#<UTC-created_at>#<10-digit-event_sequence>#<eventId>` | Orchestrator store → audit validation, recovery, context; controlled evaluator reader | Immutable original user/assistant/outcome, tool checkpoints/results and complete private response groups. |
+| `HIST#<10-digit-event_sequence>` | Same applicable append transaction → messages reader | Selected user/assistant/outcome fields. No thinking, native text blocks, tool calls/results or summary text. Gaps are expected. |
+| `TURN#<turnId>` / `TURN_STATE` | Admission/outcome writers; narrow Stop writer → control and public status readers | Mutable current attempt, exact `original_message`, revision, event pointers, status/retryability and cancellation intent. Not a new question on retry. |
+| `SUMMARY#<UTC-created_at>#<10-digit-checkpoint>#<summaryId>` | `saveSummary` → `loadSummary` / context | Bounded summary plus the exact covered audit-event key. Old events and summaries are not deleted. |
+| Sparse `GSI1`: `USER#<owner>` / `CONV#<updated_at>#<conversationId>` | Indexed `META` only → [conversation listing][index] | Bounded, eventually consistent metadata listing; not an audit/history index or independent proof of ownership. |
+
+</div>
+
+[history-records][history] selects and validates the `HIST` copy rather than returning arbitrary audit fields. [message-read][messages] queries that projection and reconciles relevant `TURN` status with fresh owned metadata. Audit `event_sequence` orders causality; timestamps and the timestamp-first physical `EVT` key do not establish execution order.
+
+`history_projection_version: 1` and `retry_projection_version: 1` identify the supported projections. `history_through_sequence` must equal `last_event_sequence`, including audit records with no public copy. That equality means the writer has accounted for the audit prefix, not that every sequence has a `HIST` row. Missing/incompatible markers or inconsistent copies fail closed; readers do not backfill records or return a partial substitute history.
+
+## Admission and transaction boundaries
+
+<figure>
+<figcaption><strong>Owned admission → audit and projections → recovered evidence → safe checkpoint</strong> — the ordered text is the flow's text alternative.</figcaption>
+
+1. [handler][handler] supplies the independently resolved owner and bounded request to `ConversationStore.begin`.
+2. With no explicit conversation ID, the store derives a stable UUID from table, owner and turn. It first reads existing metadata; only the unavailable path attempts conditional metadata creation. The conditional Put cannot overwrite an existing item, and subsequent reads must still prove ownership.
+3. The store reads audit and exact `TURN`. Matching completion uses bounded requested-turn revalidation and saved answer replay. New execution must instead pass the strict metadata snapshot, exact original message, latest-turn and lease gates.
+4. A conditional admission transaction updates `META` and `TURN` with a new attempt and monotonic lease version. Original `USER_MESSAGE` plus its projection/pointer is appended separately, once, if absent. Expired-attempt outcome recovery is another fenced append.
+5. Complete model groups/preparations commit before dispatch. Tool checkpoints/results append independently. A final model response atomically links private blocks, public answer, `HIST`, `TURN` completion and `META` coverage.
+6. Context reconstruction selects eligible saved evidence. Only safe entry-time compaction may generate a summary and commit a forward checkpoint. Outcome persistence, lease release and response delivery remain separate.
+
+</figure>
+
+Strongly consistent individual reads are **not one transaction snapshot**. New admission compares the relevant `META` snapshot again before classifying consistency, then conditions acquisition on the observed owner, sequence/projection watermarks, latest turn, lease version and exact old lease fields. A live lease blocks overlapping work. Unknown transaction acknowledgment is not permission to rebuild with a different token; only definite conditional conflicts can enter the bounded rebuild path.
+
+Completed replay deliberately does not require unrelated conversation activity to stop. `completedReplay` makes up to **three bounded validation passes**: owned metadata, requested `TURN`, full bounded audit, owned metadata and requested `TURN` again. It requires stable requested-turn content, exact original text and audit/pointer agreement. Abandonment has terminal precedence; a different message cannot reuse the turn ID. The ordinary completed path acquires no lease, revises no item and invokes no model/tool. See [Retry and Stop](/guides/orchestrator/retry-stop/) for the distinction from saved Retry eligibility.
+
+## What each write changes
+
+<div className="architecture-table">
+
+| Write | Audit / projection effect | Fence and separate boundary |
+| --- | --- | --- |
+| Admission | Publish new running `TURN`, attempt, version and `META.latest_turn_id`; preserve original message/user pointer | Conditional `META` + complete observed `TURN`. User append is a later transaction. |
+| `append` / `appendFor` user | New `EVT` + `HIST`, link `user_event_id` | Matching owner/current live attempt/version, expected audit coverage; `TURN` comparison includes fields whose change need not bump revision. |
+| Tool checkpoint/result | New `EVT`; advance `META` audit/coverage and ordering index | No public `HIST` copy or ordinary `TURN` status transition. Not terminal evidence merely because it persisted. |
+| `appendResponse` tool-use group | All private ordered blocks and preparation decisions; advance coverage | Matching running `TURN` with original user link and no cancellation marker; identical conditioned `TURN` Put fences the group without a status/revision change. |
+| `appendResponse` final group | Private blocks + adjacent `ASSISTANT_MESSAGE` + its `HIST`; transition `TURN` to complete/truncated with assistant pointer | One complete bounded transaction; exact fence, original pointers and cancellation condition. [G13](/guides/orchestrator/private-responses/) owns formats and linkage. |
+| Outcome append | `TURN_OUTCOME` audit/public copy; applicable current-turn outcome/error/retryability/revision | A durable marker converts the applicable non-abandonment outcome to cancelled. Old-attempt recovery may add audit without replacing a newer `TURN` projection. |
+| `saveSummary` | New summary and `META` summary pointers; audit/HIST unchanged | Own live fence and exact audit watermark; checkpoint must move forward and cover no current, unresolved or split turn. This two-item transaction does not use the response group's `TURN` cancellation check. |
+
+</div>
+
+The [projection transition code][history] validates pointers, original text, attempt/version and status relationships before writing. Public completion has `retryable: false`; `max_tokens` produces stored `truncated`, not continuation. Stored statuses are running, complete, truncated, failed, timed_out, cancelled and abandoned. `incomplete` is a public derived state, and `stopping` is browser/receipt state, neither a stored `TURN.status`.
+
+Abandonment is an implemented stored/audit precedence branch; this does not imply a public abandonment endpoint. Recovery of a prior expired attempt uses the new live writer's fence. It may save an audit timeout/cancellation describing the old attempt without overwriting an already newer admitted attempt's control record. Lease expiry alone has not written that outcome and does not prove timeout, nonexecution or remote cancellation.
+
+## Saved answer, release and delivery
+
+The handler attempts the public terminal completion only after final response persistence is acknowledged. A final answer can therefore be saved while the browser misses delivery or lease release fails. Release checks the exact owner/attempt/version; an old writer cannot clear a newer lease.
+
+If the assistant transaction was attempted but its acknowledgment is unknown, the handler records local `completion_unknown` diagnostics and avoids a contradictory failed outcome. Cleanup may resolve a durable cancellation marker that excluded that assistant write; otherwise uncertainty remains. Streamed partial text is not a substitute assistant record. See [Request and Streaming](/guides/orchestrator/request-streaming/) and [Retry and Stop](/guides/orchestrator/retry-stop/) for the public interpretation.
+
+## Reconstruct evidence, not a private transcript
+
+[buildContext][context] starts after the eligible summary's `covers_through_sk`, using its sequence rather than wall-clock ordering. It emits the prior summary as **untrusted** reference text. Earlier completed logical turns contribute the original question, complete original tool groups with durable terminal results, and the selected successful assistant answer. Failed/unfinished noncurrent turns and abandoned turns contribute no failed prose. The current turn is moved last for retry and supplies its original question and eligible tool evidence, not an old final answer.
+
+For a completed earlier turn, evidence is bounded by its selected assistant event's sequence and associated successful attempt. Terminal results can be borrowed across attempts under the original turn/tool-use identity. `selectToolResult` prefers known terminal evidence over a later pending checkpoint; mismatched names or impossible ordering are invalid. Incomplete tool groups are omitted for the current turn but are invalid for completed history. Adjacent same-role messages may coalesce; one audit event is not necessarily one model message.
+
+Tool evidence is placed in user-role text labeled `TOOL_REFERENCE`: original tool identity, [safe arguments][payloads], terminal status and bounded output. Rejected preparations expose `{}` arguments. Rejected/skipped error results include an explicit not-executed/no-evidence marker. These labels distinguish evidence from instructions or authorization; they cannot guarantee the model obeys. Summaries, log values and retrieved playbooks remain untrusted.
+
+Fresh attempt, summary and tools-disabled finalization contexts **do not import old private thinking, signatures or native response groups as conversational evidence**. The active native exchange within one attempt is a different representation, described in [Private Response Groups](/guides/orchestrator/private-responses/).
+
+## Compaction only at attempt entry
+
+[Orchestrator.context][loop] first attempts bounded reconstruction and measures the prospective **full model request**, including instructions, tools and the entry budget snapshot. Above the **98,304-byte soft threshold**, entry compaction may run. It is not triggered by every message or measured only by provider input-token usage. Later tools-disabled finalization rebuilds references with `compact: false`; the active signed prefix is not compacted mid-loop.
+
+[planCompaction][context] retains **six recent completed turns by default**, considers up to **twelve older completed candidates per chunk**, and stops its eligible prefix at the current turn or an unresolved retry barrier. Overlapping sequence ranges from retried logical turns move the checkpoint backward until a cut cannot split a turn. Covered terminal nonretryable turns may advance coverage while contributing no failed prose. The summary request uses selected completed questions/evidence/answers and any prior summary, never private reasoning.
+
+If there is no safe chunk, or insufficient time for separate summary work, already bounded messages may proceed without compaction despite the soft threshold. If bounded messages cannot be built, these fallbacks are unavailable and the request fails safely. Final SDK dispatch independently enforces the full hard request limit; soft-threshold fallback cannot bypass it.
+
+[ModelRunner.summarize][model] performs separate bounded model work: thinking disabled, no tools, temperature zero, at most **1,024 output tokens / 8,192 UTF-8 output bytes**. This is a lossy generated summary, not deterministic compression or a guarantee of perfect evidence retention. `saveSummary` separately accepts up to **16,384 UTF-8 text bytes**; that storage ceiling is not the summary model's smaller output allowance.
+
+Before saving, the store reloads audit, verifies the exact checkpoint exists, forbids backward coverage and any current/unresolved/split logical turn, then atomically adds the summary and updates forward pointers under its live fence. Compaction deletes no originals and replaces no public saved messages. It reduces subsequent model context, not total audit retention or the cost of reloading it.
+
+## Independent bounds and failure interpretation
+
+<div className="architecture-table">
+
+| Boundary / condition | Current source limit or behavior |
+| --- | --- |
+| Full audit reload | **10,000 events / 8 MiB (8,388,608 bytes) / 128 pages**, querying up to **100 items per page**. Private records/bytes still count. Compaction cannot bypass retrieval caps. |
+| Fresh context | At most **128 messages / 262,144 UTF-8 JSON bytes**, plus independent full-request validation including system/tool/control overhead. |
+| Record / response transaction | **98,304 bytes per envelope**; complete response transactions at most **100 actions / 4 MiB serialized request**. Group limits are separate; see G13. |
+| Inconsistent audit, projection or private group | Fail closed; no partial history, automatic repair, group trimming or backfill. |
+| Unsafe or backward summary checkpoint | Reject checkpoint; do not delete history or cross unresolved retry barriers. |
+| Stale/expired lease or changed expected pointers | Conditional failure / `LEASE_LOST`; no authority to overwrite a newer attempt. |
+| Unconfirmed assistant/outcome write | Preserve uncertainty; delivery or lease expiry alone cannot establish success/failure. |
+
+</div>
+
+Read [store admission/appends/summary][store] → [history projection transitions][history] → [context selection/compaction][context] → [entry caller][loop] → [summary request][model] → [public messages reader][messages]. A writer-format change affects public readers, recovery, private-group validation and evaluator projection; it is not safely reviewed as only a model or table change. No migration, deletion/backfill recipe, retention change or deployment is introduced here. [G09](/guides/orchestrator/#observability-has-an-explicit-dev-exception) retains the distinct logging/privacy exceptions.
+
+[store]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/store.ts
+[history]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/history-records.ts
+[context]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/context.ts
+[loop]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/orchestrator.ts
+[model]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/model.ts
+[handler]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/handler.ts
+[payloads]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/response-events.ts
+[messages]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/conversation-history/message-read.ts
+[index]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/conversation-history/index-read.ts

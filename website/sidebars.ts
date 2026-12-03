@@ -22,7 +22,8 @@ const sidebars: SidebarsConfig = {documentation: [
       items: ['guides/frontend/account-isolation', 'guides/frontend/chat-history', 'guides/frontend/rendering']},
     {type: 'category', label: 'Orchestrator', collapsed: false,
       link: {type: 'doc', id: 'guides/orchestrator'},
-      items: ['guides/orchestrator/request-streaming', 'guides/orchestrator/agent-loop']},
+      items: ['guides/orchestrator/request-streaming', 'guides/orchestrator/agent-loop',
+        'guides/orchestrator/persistence-context', 'guides/orchestrator/private-responses', 'guides/orchestrator/retry-stop']},
   ]},
 ]};
 export default sidebars;

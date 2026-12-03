@@ -1,0 +1,137 @@
+---
+title: Private Response Groups
+description: Understand complete native model groups, versioned JSON input storage, atomic public linkage and safe projections.
+slug: /guides/orchestrator/private-responses/
+sidebar_label: Private Response Groups
+---
+
+An active tool exchange needs the model's complete ordered native blocks. A browser needs the public answer. Recovery needs validated decisions and evidence. SOC Bot stores enough private structure for these responsibilities without publishing a private reasoning transcript.
+
+<div className="review-note">
+**G13 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-12-02**, checkout `aeae22d5219d7245bad3d3f33e79ab7fd69711d7`.
+The checkout was unavailable through GitHub. Pinned citations use reachable `aebde9509cc65dacce1dbf486d07347b1ebd4acf` after identical cited-file/working-content checks. Examples below are fabricated structural fragments, not captured private data, complete records or live evidence.
+</div>
+
+## From provider events to distinct projections
+
+<figure>
+<figcaption><strong>Assemble → validate → commit → select the appropriate representation</strong> — the ordered text is the flow's text alternative.</figcaption>
+
+1. [ResponseAssembler][assembler] consumes SDK events, closes ordered blocks and validates message/stop/usage relationships. Provider event chunks are not stored verbatim.
+2. [ModelResponse validation][response] checks the complete native response, including count, input/byte bounds and stop/tool consistency.
+3. [responsePayloads][events] converts exact block variants plus durable preparation decisions. [appendResponse][store] commits the complete group before tools; a final group also commits its adjacent public answer/history/turn completion.
+4. The audit reader validates individual records and [complete response groups][events] before replay/context use. Missing blocks are not a valid partial snapshot.
+5. Within an active attempt, [appendExchange][active] copies original native blocks and ordered persisted tool results. A fresh attempt, summary or finalization instead builds labeled reference context without old private reasoning.
+6. Public NDJSON, `HIST`/messages and evaluator/judge projections expose their selected public content/evidence, never a private group dump.
+
+</figure>
+
+This is an implementation map, not the full symbol reference or an invitation to display private reasoning. [G11](/guides/orchestrator/agent-loop/) owns model/tool gates; [G12](/guides/orchestrator/persistence-context/) owns audit/context selection.
+
+## Two versions and two kinds of ordinal
+
+The conversation envelope remains `schema_version: 1` and keeps its `EVT` physical key. New block records add **`response_format: 1`**, a separate additive group format. Group metadata includes:
+
+<div className="architecture-table">
+
+| Field | Meaning / invariant |
+| --- | --- |
+| `assistant_message_id` | Generated response-group UUID, shared by all its blocks and any linked final public answer. |
+| `response_block_count` | Exact complete count, one through 64; all declared blocks must exist. |
+| `content_block_index` | Consecutive zero-based original provider block position. It is not the conversation sequence. |
+| `model_id`, `stop_reason`, `purpose` | Matching model, accepted stop reason and investigation/finalization purpose across the group. Summary responses are not stored this way. |
+| `conversation_id`, `turn_id`, `attempt_id` | Common envelope identities binding the group to its admitted attempt. |
+| `event_sequence` | Separate conversation-wide causal ordinal. Group records occupy consecutive sequences; a final public answer follows immediately. |
+
+</div>
+
+Group identity is not ownership or a lease. Every write still needs the current [store fence][store], projection compatibility and exact running-turn agreement.
+
+## Exact block payloads
+
+`THINKING` has either text plus a **nonempty signature**, or canonical-base64 redacted bytes. `ASSISTANT_TEXT` has `text`. `TOOL_CALL` has tool-use ID/name, required preparation and versioned `model_input`. These are allowlisted payload variants, not arbitrary provider objects. Original inputs rejected by tool validation may remain private; their outward arguments remain `{}`.
+
+The following JSON contains **only fabricated payload fragments**. Group metadata and the complete storage envelope are intentionally omitted. The signature is a fake label with no attestation value. `AA==` encodes one synthetic zero byte; it is not an actual provider-redacted payload. These alternatives are not a complete response group:
+
+```json
+[
+  {"entity_type":"THINKING","thinking":{"type":"text","text":"[private placeholder]","signature":"FAKE_SIGNATURE_NOT_VALID"}},
+  {"entity_type":"THINKING","thinking":{"type":"redacted","data":"AA=="}},
+  {"entity_type":"ASSISTANT_TEXT","text":"[public answer placeholder]"},
+  {"entity_type":"TOOL_CALL","tool_use_id":"example_tool_1","tool_name":"describe_documents","model_input":{"encoding":"json_text_v1","json":"{}"},"preparation":{"status":"approved"}}
+]
+```
+
+Signatures and redacted data are opaque/private. Structural checks do not independently verify cryptographic authenticity. Redacted bytes must not be decoded into a displayed reasoning explanation. A temporary public `thinking` **activity** signals progress, not disclosure of these blocks.
+
+## Complete groups and atomic public linkage
+
+[validateResponseGroups][events] requires matching metadata/counts, unique tool-use IDs, consecutive indexes and event sequences, and a valid stop/tool relationship. A `tool_use` stop must contain tools, and the group cannot also publish a final `ASSISTANT_MESSAGE`. Missing or mixed blocks fail; there is no partial-group marker that excuses them.
+
+A non-tool final group must have exactly one adjacent matching `ASSISTANT_MESSAGE`. Its content must equal the joined nonblank text blocks, with matching model/stop/turn/attempt linkage. The private `ASSISTANT_TEXT` blocks and public `ASSISTANT_MESSAGE` are distinct records even when their text agrees. Streamed fragments are not separately persisted events.
+
+`appendResponse` validates all payloads, conditions `META` on owner/live attempt/version/expected sequence/projection watermarks/latest turn, and conditions the complete observed `TURN`, including absence of accepted cancellation. It writes every private `EVT`; for final responses it also writes public `EVT`, `HIST` and the completed/truncated `TURN` with its assistant pointer, in the same transaction. A tool-use group's identical conditioned `TURN` Put fences it without changing status/revision. No tools execute before the preparation/group write is confirmed. Unknown acknowledgment is neither dispatch permission nor evidence for an invented failure.
+
+<div className="architecture-table">
+
+| Limit | What is actually counted |
+| --- | --- |
+| **64 blocks / 65,536 group bytes** | [groupBytes][response] counts the encoded persisted content payload array: indexes and text/thinking/tool fields, including the encoded input wrapper. Not tokens, raw SDK chunks or every storage-envelope field. |
+| **98,304 bytes per record** | [boundRecord][transaction] bounds each complete stored envelope separately; preparation/envelope overhead must fit too. |
+| **100 actions / 4 MiB serialized transaction** | [boundResponseTransaction][transaction] checks unique physical keys and the serialized write request, including its request-token allowance. Group validity alone does not prove transaction fit. |
+
+</div>
+
+## What json_text_v1 preserves
+
+[model-input][input] stores accepted parsed JSON as **`{"encoding":"json_text_v1","json":"..."}`**, preventing DynamoDB's nested numeric marshalling/range rules from changing its members. The guarantee is preservation of **accepted finite ECMAScript JSON values** through persistence and replay. It does not preserve original numeric spelling, whitespace, duplicate-key source text, object-source formatting or arbitrary numeric precision.
+
+On Node.js 22, token-aware `JSON.parse` validation compares each original numeric token's decimal value with the accepted Number's decimal representation. Decimal-value loss, negative zero, overflow and underflow are rejected. For example, representable `1e126` can be stored inside the JSON string despite being outside DynamoDB's nested-number range. An input such as `9007199254740993`, `-0`, `1e400` or `1e-400` is rejected instead of silently rounded or converted to null. Re-serializing already rounded parsed input would not restore original precision; the token-aware check must happen first.
+
+The **raw input and encoded wrapper each have a 16,384-byte check**. Quotes/backslashes escape inside the stored JSON string, so wrapper overhead can make accepted raw-size input exceed storage size. [private-json][json] independently validates supported JSON shapes, finite numbers, valid UTF-8 strings and bounded depth; unsupported runtime values cannot silently disappear or become null.
+
+The reader requires the known encoding, exact two-field wrapper, size bound, valid parsed JSON and canonical stored `JSON.stringify` equality. Unknown/malformed versions never fall back to legacy arguments. `callInput` chooses the new field by **field presence**; original JSON `null` is a value, not missing input. Valid legacy calls without `model_input` use their explicit `arguments` branch. Approved calls must decode to an object; a rejected original scalar, array or null may remain private while [safeArguments][events] returns `{}`. Its durable rejection decision must not be reinterpreted as an approved zero-argument discovery call during recovery.
+
+## Active native exchange versus fresh context
+
+[appendExchange][active] appends the complete copied native assistant blocks, ordered persisted results and one new immutable-in-practice `TOOL_BUDGET_V1` control snapshot. It leaves earlier native content and snapshots unchanged. Signatures/redacted blocks are copied, not regenerated; counters do not cause prefix rewriting or mid-prefix compaction.
+
+A retry/new attempt, tools-disabled finalization or summary starts from [fresh selected references][context]. It does not turn old thinking or native tool blocks into historical assistant prose. Current model requests use the configured US Sonnet 4.6 profile with adaptive/medium thinking; summary work disables thinking and tools. These invocation modes do not change the storage/privacy boundaries. [G11](/guides/orchestrator/agent-loop/) owns the current request limits and tool budget.
+
+## Producer, consumer and projection boundaries
+
+<div className="architecture-table">
+
+| Representation / consumer | Includes | Excludes / interpretation |
+| --- | --- | --- |
+| Controlled audit / active native exchange | Complete validated private blocks, original encoded input, preparation, original tool identities and results | Not a public transcript or general-purpose debug capture. |
+| Public NDJSON | Public text, bounded activity/IDs and terminal state | No private thinking/signatures, raw rejected inputs or tool-result dumps; [G10](/guides/orchestrator/request-streaming/) owns exact fields. |
+| `HIST` / messages | Selected user/assistant/outcome records and derived status | No private blocks, tool calls/results or summary text. Sequence gaps remain expected. |
+| Fresh context references | Selected terminal evidence and safe arguments; explicit nonexecution markers | No old private reasoning/native groups; references remain untrusted. |
+| Routine diagnostics | Bounded structural categories/control metadata | Not reasoning evidence. [G09's separate dev answer-preview exception](/guides/orchestrator/#observability-has-an-explicit-dev-exception) remains accepted and explicitly limited. |
+| Evaluator → judge/report | Validate private groups, then project public answer and selected safe tool evidence | Exclude `THINKING`, `ASSISTANT_TEXT` and raw rejected input; no credit for private reasoning. Private bytes/records still count before filtering. |
+
+</div>
+
+[evaluation/evidence.py][evidence] validates physical records before [private_records.safe_records][evaluator] checks complete groups and projects safe calls. The evaluator is local operator tooling, not runtime model authority, and this guide neither executes it nor publishes its hidden ground truth. Projected sequence gaps are intentional, not missing evidence to fill with reasoning.
+
+The Python reader and TypeScript writer share the supported finite binary64 interchange domain, explicit encoding, group linkage and projection intent. They are **not identical parsers**: Python uses a decimal/float value check and rejects duplicate JSON object keys, while the TypeScript raw parser uses Node source tokens and stored decoding additionally requires exact canonical `JSON.stringify` text. Python does not perform that same canonical-string equality check; its serializers/numeric spellings differ. These are compatibility limits to review, not grounds for claiming universal parser equivalence or relaxing the writer.
+
+## Compatibility and reading path
+
+Valid legacy records remain readable through their explicit format branch. Older binaries may reject new private variants; changing only the model or reader does not migrate stored data. Writer, runtime reader, recovery and evaluator compatibility require coordinated review. No clearing, backfill, deployment or rollback procedure is authorized here.
+
+Read [assembler][assembler] → [response validators][response] → [payload/group reader][events] → [input encoding][input] → [store transaction][store] / [bounds][transaction] → [active exchange][active] / [fresh context][context] → [safe evaluator projection][evaluator]. [Retry and Stop](/guides/orchestrator/retry-stop/) explains interrupted writes and attempt controls. Source review cannot establish cryptographic authenticity, cloud parity, exactly-once execution or complete privacy/security readiness.
+
+[assembler]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/response-stream.ts
+[response]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/response.ts
+[events]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/response-events.ts
+[store]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/store.ts
+[transaction]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/response-transaction.ts
+[input]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/model-input.ts
+[json]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/private-json.ts
+[active]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/active-context.ts
+[context]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/context.ts
+[evidence]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/evidence.py
+[evaluator]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/private_records.py
