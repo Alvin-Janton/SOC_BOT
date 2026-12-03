@@ -28,6 +28,9 @@ const sidebars: SidebarsConfig = {documentation: [
       items: ['guides/investigation/query-tool', 'guides/investigation/playbooks']},
     {type: 'category', label: 'Glue', collapsed: false,
       link: {type: 'doc', id: 'guides/glue'}, items: ['guides/glue/source-formats']},
+    'guides/developer-scripts',
+    {type: 'category', label: 'Evaluation', collapsed: false,
+      link: {type: 'doc', id: 'guides/evaluation'}, items: ['guides/evaluation/evidence-judgment']},
   ]},
 ]};
 export default sidebars;

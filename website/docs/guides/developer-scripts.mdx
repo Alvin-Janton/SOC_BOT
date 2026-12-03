@@ -1,0 +1,190 @@
+---
+title: Developer Scripts
+description: Follow explicit manual API and streaming-chat requests through origin-bound private sessions, bounded transport and honest outcomes.
+slug: /guides/developer-scripts/
+sidebar_label: Developer Scripts
+---
+
+The Python clients perform **one explicit operation per invocation**. They are useful for deliberate manual inspection, but are not an interactive agent, browser emulator, general HTTP client or AWS SDK utility. The [Evaluation Pipeline](/guides/evaluation/) is a separate, stricter consumer with an independent AWS identity.
+
+<div className="review-note">
+**G19 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-12-03**, clean checkout `69a845542dfa7ad75f0f49fe9af50d545af075e1`.
+GitHub could not resolve this checkout. Citations use reachable `aebde9509cc65dacce1dbf486d07347b1ebd4acf` after identical cited-file checks against HEAD and working content. All examples here are invented and unexecuted, not successful authentication or deployment observations.
+</div>
+
+## From command to one response
+
+<figure>
+<figcaption><strong>Explicit action → local validation → pinned origin/session → one request → bounded presentation</strong> — the ordered text is the flow's text alternative.</figcaption>
+
+1. [api_client.main][api] validates an action and its exact method/path/body, or [chat_client.main][chat] validates one question and its original request IDs.
+2. [SessionState][common] reads the explicitly selected private file after argument validation. Only login may start with a missing file; the parent directory must already exist.
+3. [HttpsTransport.open][common] rechecks the generated CloudFront origin, method, allowlisted route, cursor and body cap before adding the matching Origin and host-only cookie.
+4. API responses become parsed, escaped JSON. Chat's [Renderer][chat] presents incremental answer text and separate progress until a recognized terminal event.
+5. Only narrowly validated authentication transitions may replace local credential state. An accepted remote transition and a successful local save are separate facts.
+
+</figure>
+
+<div className="architecture-table">
+
+| Canonical owner | Responsibility and handoff |
+| --- | --- |
+| [api_client.py][api] | JSON/auth/history CLI, body validation, fixed auth results and local-clear decisions; `send_api` closes responses. |
+| [chat_client.py][chat] | One turn or login convenience; `Renderer`, `consume_response` and `report_http_error` separate presentation from request identity. The unused `endpoint_argument` compatibility helper is not an available CLI option. |
+| [client_common.py][common] | `SessionState`, `HttpsTransport`, `base_argument`, `route_target`, hidden password input, cookie validation and same-directory saves. |
+| [Public route definitions][routes], [messages contract][messages] and [stream producer][stream] | Server-owned contracts consumed by these clients; a server feature does not create a client flag. |
+
+</div>
+
+The [Authentication guide](/guides/authentication/) owns server proof and revocation; [Account Isolation](/guides/frontend/account-isolation/) owns browser generations. These utilities do not reproduce browser SameSite, HttpOnly, CSRF or cross-tab behavior merely by sending Origin and a cookie.
+
+## Prerequisites and explicit configuration
+
+Use **Python 3.11+**, from the repository root, with its standard library only: no added packages or AWS credentials. Choose `python` or `python3` to invoke that interpreter on your system. You need the deployed generated CloudFront address and a confirmed, enabled email/password account. Google sign-in/linking remains browser-only. Dev's network allowlist must admit your connection; localhost is not AWS dev.
+
+`--base-url` accepts only an ASCII HTTPS generated hostname matching `d[a-z0-9]{1,62}.cloudfront.net`, with an optional single root slash. It normalizes the origin. Custom domains, explicit ports, credentials, API paths, queries, fragments and whitespace are rejected. There is no default endpoint and **no `--api-url` flag**. See [repository client setup][setup] for existing operational guidance rather than treating the commands below as an authoring-time checklist.
+
+<div className="architecture-table">
+
+| Option | Client / default | Constraint and when it matters |
+| --- | --- | --- |
+| `-h`, `--help` | Both | Parser help; no session load or request. |
+| `--base-url` | Both; required | Validated generated HTTPS CloudFront root for every action. |
+| `--action` | API; required | `login`, `me`, `logout`, `request`. |
+| `--action` | Chat; `chat` | `chat` or explicit `login`. |
+| `--session-file` | Both; none | **Required for login**. Otherwise parser-optional: omission creates an empty in-memory jar, not authenticated access. Any supplied file must exist except on login, and is validated even for public requests. |
+| `--email` | Both; none | Login only, required there; trimmed/lowercased, ASCII email up to 128 characters. Password is prompted privately. |
+| `--method` | API; none | `GET` or `POST`, required only with `request`; rejected on other actions. |
+| `--path` | API; none | Required on `request`, exact supported `/api/...` path without query/fragment. |
+| `--cursor` | API; none | Request action, conversation-list/messages GET only; one opaque next page. |
+| `--body-file` | API; none | Required for request-action POST; UTF-8 file or `-` for explicit stdin. Rejected for GET and other actions. |
+| `--message` | Chat; none | Required for chat; nonblank, at most 8,192 UTF-16 units. Rejected on login. |
+| `--conversation-id` | Chat; none | Chat only, 1–128 ASCII letters/digits/underscore/hyphen. Omit for an initial conversation. |
+| `--turn-id` | Chat; new UUID | Chat only; explicit accepted hyphenated UUID is preserved for deliberate retry/replay. |
+
+</div>
+
+API request route/body validation happens before session loading. A POST body file is read and all supplied fields/nonsecrets validated before missing-secret prompts. Login validates its flags, loads state, then prompts. Chat validates/serializes the request before reading state. No request is an implicit login, renewal, retry or endpoint discovery.
+
+## Private state and narrow local transitions
+
+Choose a private directory **outside the repository and synchronized folders**, with a credential-specific filename such as `.soc-bot-chat-session-local.json`. The supported pattern also permits `.soc-bot-chat-session.json`; labels contain only letters/digits/underscore/hyphen. Create and inspect the parent directory yourself before login. The code rejects symbolic-link session paths and nonregular files; it does not audit your complete ACL or synchronization configuration.
+
+`SessionState` reads at most **4 KiB** of strict version-1 JSON with exactly `version`, `origin`, `cookie`. The cookie is null or the exact validated name/value/host/path/secure/expiry shape. This page intentionally provides no populated credential example. Wrong origin/version/shape fails locally. A valid expired file is retained with guidance, but the cookie jar will not send its expired cookie. No automatic renewal occurs.
+
+The jar is host-only, Secure, root-path scoped and expiry aware; no manually supplied Cookie header or arbitrary headers are exposed. Login requires the bounded public `{userId, expiresAt}` response and one valid unexpired session cookie with matching expiry before adoption. Hidden `getpass` input refuses its visible fallback; no password flag or environment-variable password is available.
+
+`save_confirmed_session` writes a same-directory temporary file, flushes, fsyncs, closes and atomically replaces the destination. POSIX mode `0600` differs from **inherited Windows directory ACLs**. This is per-file atomicity, not a transaction with remote authentication or a cross-process lock. Use one file sequentially. A failed save can leave old state; review any private leftover temporary file deliberately, without printing, syncing or automatically backing up credentials.
+
+<div className="architecture-table">
+
+| Remote result validated first | Local action and limit |
+| --- | --- |
+| Login: exact HTTP 200 public session and matching cookie/expiry | Replace the supplied local state; remote success can precede a failed local save. |
+| Logout: empty HTTP 204 and exact deletion cookie | Clear only the supplied file's cookie to null; no stdout body, not fabricated `null`. |
+| `/api/auth/me`: HTTP 401, recognized `AUTHENTICATION_REQUIRED` and exact authored message | Clear only if the valid deletion cookie is supplied; otherwise retain state. Successful me never renews. |
+| Reset/change password: fixed HTTP 200 body and valid deletion cookie | Clear only supplied state; other files/devices are not edited by the client. |
+| Fixed HTTP 503 `PASSWORD_CHANGED_SESSION_REVOCATION_UNCONFIRMED` body and deletion cookie | Password change is confirmed; clear supplied state, return failure and seek review. **Global revocation is not confirmed.** Do not repeat automatically. |
+| `PASSWORD_UPDATE_UNCONFIRMED` | Retain state; no password-success claim. |
+| Other 401/403, malformed response, redirect, unexpected cookie, service/network failure | No automatic local logout or adoption. A 403 may involve authorization, Origin or WAF; it does not identify one cause. |
+
+</div>
+
+Deleting a local file alone does not revoke its remote session. Unexpected response cookies are rejected, not silently accepted. Account/session proof remains the server's decision, even when local expiry has not passed.
+
+## Supported JSON operations and body boundaries
+
+Login/me/logout have dedicated actions; chat has its own client. The generic `request` surface is deliberately smaller than the browser: no chat, Google/link/callback, retry-preparation or cancel routes, arbitrary URL/path/header, raw query, traversal or encoded-separator facility.
+
+<div className="architecture-table">
+
+| Method / path | Exact body fields | Special handling |
+| --- | --- | --- |
+| `GET /api/health` | No body | Public; 1-KiB response cap. |
+| `GET /api/conversations` | No body | Optional opaque cursor; 32-KiB response cap. |
+| `GET /api/conversations/{conversationId}/messages` | No body | Same bounded ID grammar; optional cursor; 256-KiB response cap. |
+| `POST /api/auth/signup` | `email`, `password` | Missing password gets a hidden prompt. |
+| `POST /api/auth/confirm-signup` | `email`, `code` | Code remains a string, including leading zeroes. |
+| `POST /api/auth/resend-confirmation` | `email` | Generic acceptance does not establish account existence/delivery. |
+| `POST /api/auth/forgot-password` | `email` | Same nonenumerating acceptance limit. |
+| `POST /api/auth/reset-password` | `email`, `code`, `newPassword` | Missing new password gets a hidden prompt. |
+| `POST /api/auth/change-password` | `currentPassword`, `newPassword` | Session required by server; missing secrets prompted. |
+
+</div>
+
+POST bodies come from a private regular UTF-8 JSON file or explicitly selected stdin, with **8-KiB input and serialized-body caps**. Unknown/duplicate fields, nonobject JSON, nonstring auth values, invalid Unicode and non-JSON constants fail. GET never accepts a body. Supplied secrets are preserved; only omitted secret fields prompt after nonsecret validation. Codes require 1–2,048 nonwhitespace UTF-16 units. Current/login passwords allow 1–256 units; signup/new passwords require 15–256 without the backend's defined whitespace. The service still owns account eligibility and final validation.
+
+Inert **body shapes only**, not commands or real credentials: signup may supply only `email`; confirmation needs `email` and `code`; reset needs `email` and `code` with prompted `newPassword`; change can begin as `{}` with both passwords prompted. Do not put passwords/codes inline in shell history. Registration/recovery HTTP 202 does not mean login, account existence or email delivery. Existing [client guidance][setup] owns deliberate account-mutation usage.
+
+`route_target` permits a **1–2,048-character base64url cursor** only for the two history GETs, encodes it once and never decodes/repairs it. Each invocation returns one page without merging, polling or caching. Messages expose `conversationId`, `snapshotSequence`, `messages`, `turnStatuses`, `nextCursor`: message boundaries are a snapshot, statuses are current. Empty `messages` with a nonnull `nextCursor` is not globally empty history. [Chat and History](/guides/frontend/chat-history/) explains the browser's separate paging behavior.
+
+## An illustrative manual sequence
+
+These are **unexecuted examples**, with an invented endpoint and neutral question. Replace placeholders only during separately authorized use. Chat can incur model/query costs. First choose an existing private directory with reviewed permissions. The executable name is the only launcher difference; below, `python` means your Python 3.11+ launcher.
+
+Variable syntax differs:
+
+```bash
+base='https://dexample.cloudfront.net'
+session='/PRIVATE_EXISTING_DIRECTORY/.soc-bot-chat-session-local.json'
+email='analyst@example.invalid'
+conversation='REPLACE_WITH_RETURNED_CONVERSATION_ID'
+cursor='REPLACE_WITH_RETURNED_NEXT_CURSOR'
+```
+
+```powershell
+$base = 'https://dexample.cloudfront.net'
+$session = 'C:\PRIVATE_EXISTING_DIRECTORY\.soc-bot-chat-session-local.json'
+$email = 'analyst@example.invalid'
+$conversation = 'REPLACE_WITH_RETURNED_CONVERSATION_ID'
+$cursor = 'REPLACE_WITH_RETURNED_NEXT_CURSOR'
+```
+
+The command syntax is shared by Bash and PowerShell. Run subsequent steps deliberately after acceptable prior results; the conversation and cursor placeholders must be replaced from your own output before using them:
+
+```sh
+python scripts/api_client.py --action login --base-url "$base" --session-file "$session" --email "$email"
+python scripts/api_client.py --action me --base-url "$base" --session-file "$session"
+python scripts/chat_client.py --base-url "$base" --session-file "$session" --turn-id 11111111-1111-4111-8111-111111111111 --message "Which table descriptions are available?"
+python scripts/chat_client.py --base-url "$base" --session-file "$session" --conversation-id "$conversation" --turn-id 22222222-2222-4222-8222-222222222222 --message "Explain the fields already described."
+python scripts/api_client.py --action request --base-url "$base" --session-file "$session" --method GET --path "/api/conversations/$conversation/messages"
+python scripts/api_client.py --action request --base-url "$base" --session-file "$session" --method GET --path "/api/conversations/$conversation/messages" --cursor "$cursor"
+python scripts/api_client.py --action logout --base-url "$base" --session-file "$session"
+```
+
+The UUIDs are fabricated illustration IDs, not a fault target or IDs to reuse for independent questions. Initial requests omit conversation ID. A deliberate replay/retry retains the **same account, exact original turn ID/message and original conversation context**, including omission again for an initial request. No automatic retry, truncation continuation or fresh-conversation fallback occurs. [G14](/guides/orchestrator/retry-stop/) owns the browser's advisory retry GET and attempt-scoped Stop; these clients expose neither.
+
+API stdout is only parsed JSON, indented with escaped controls/non-ASCII text, even for bounded JSON errors; HTTP status/progress go to stderr. An invented public response shape is `{"userId":"example-user","expiresAt":"2099-01-01T00:00:00.000Z"}`, **not an issued session**. Logout emits no stdout. No raw HTML, headers, tokens, request credentials or provider/SDK exceptions are dumped. Redirects are refused.
+
+## Streaming and failure interpretation
+
+Chat serializes only `turnId`, `message` and optional `conversationId`, within **32 KiB**, and posts once without a `/me` preflight. The transport uses verified TLS and matching Origin. `Renderer.check_ids` rejects contradictory turn/conversation IDs before rendering. Strict UTF-8 object parsing rejects duplicate keys and constants; typed event fields are checked. Heartbeats are silent; activity and IDs go to stderr; only answer Markdown as plain terminal text goes to stdout.
+
+This is a presentation consumer, **not the browser's full validator or evaluator's strict collector**. It skips blank lines, warns/skips unknown informational event types and waits for `complete`/`error`. It strips terminal control/format characters and may add a final newline; therefore stdout is not the evaluator's exact raw answer capture. Its **256-KiB per-line** cap and EOF-without-terminal failure do not promise the evaluator's aggregate stream/answer caps.
+
+<div className="architecture-table">
+
+| Bound / outcome | Meaning |
+| --- | --- |
+| API response caps | Health 1 KiB; auth/error 8 KiB; list 32 KiB; messages 256 KiB. Cap-plus-one reads reject excess, never clip. |
+| API 75 seconds; chat 60 seconds | Socket **inactivity**, not absolute turn deadlines. Server heartbeats can keep a long turn active. |
+| Exit `0` | Acceptable API/auth success including required save, or normal chat completion/saved replay. Replay is labeled, not a fresh investigation. |
+| Exit `1` | HTTP/protocol/local/network error or incomplete stream. HTTP 200/partial displayed text alone is insufficient. |
+| Exit `2` | Usage/argument error. |
+| Exit `3` | Chat complete with `truncated: true`; answer is incomplete and no continuation is sent. |
+| Exit `130` | Local interruption. Closing a response does not undo admission or cancel backend/Athena/model work. |
+
+</div>
+
+401 login means rejected credentials/challenge, not session expiry. Chat 401 keeps authored session guidance and original retry context; 403 stays distinct. A transport failure may follow remote acceptance. Check output and exit status before deciding whether to reuse the exact original request; authentication, if needed, is a separate explicit operation. Source review does not establish deployed behavior, remote cancellation, browser parity or successful permission checks.
+
+Continue with [G20 Evaluation Pipeline](/guides/evaluation/) for pinned-session evaluation and [G10 Request and Streaming](/guides/orchestrator/request-streaming/) for the producer contract.
+
+[api]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/scripts/api_client.py
+[chat]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/scripts/chat_client.py
+[common]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/scripts/client_common.py
+[setup]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/scripts/README.md
+[routes]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/shared/origin-routes.ts
+[messages]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/frontend/conversation-history/message-contracts.ts
+[stream]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/stream.ts

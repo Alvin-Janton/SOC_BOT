@@ -1,0 +1,189 @@
+---
+title: Evaluation Pipeline
+description: Follow the local sequential dev evaluator through two identities, private reference inputs, bounded stages and explicit unscored outcomes.
+slug: /guides/evaluation/
+sidebar_label: Evaluation Pipeline
+---
+
+The evaluator is a **local, manual, sequential dev baseline**, not deployed application code, live log collection, CI gating or a general detection benchmark. It submits a case question to SOC Bot, checks the saved investigation independently and asks a separate judge to assess the verified answer. This parent guide owns orchestration; [Evidence and Judgment](/guides/evaluation/evidence-judgment/) owns durable selection, scoring and artifacts.
+
+<div className="review-note">
+**G20 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-12-03**, clean checkout `69a845542dfa7ad75f0f49fe9af50d545af075e1`.
+GitHub could not resolve this checkout. Citations use reachable `aebde9509cc65dacce1dbf486d07347b1ebd4acf` after identical cited-file checks against HEAD and working content. No client/evaluator/help/runtime module, case run or report generator was executed to author this guide. Examples are inert and fabricated; no baseline score or deployed-data parity is established.
+</div>
+
+## Three lanes and a staged pipeline
+
+<figure>
+<figcaption><strong>Evaluation pipeline: application, operator SDK and private local artifact lanes</strong></figcaption>
+
+<div className="architecture-table">
+
+| Stage | Application lane: BFF cookie | Operator SDK lane: separate AWS identity | Private local artifact lane |
+| --- | --- | --- | --- |
+| 1. Preflight | No request | No credential resolution | Validate CLI, cases and prompt; load pinned session; snapshot versions/fresh UUIDs; create unique directory and initial checkpoint. |
+| 2. Confirm session | One read-only `/api/auth/me`; confirmed user and expiry | Still no SDK session | Save bounded authentication outcome; never cookie contents. |
+| 3. Investigate one case | One `/api/chat` POST: fresh `turnId` and `case.question` only; collect exact answer/activity/terminal | Lazy SDK session already created, but no audit read before returned conversation identity | Preserve stage state and exact partial answer even on failure. |
+| 4. Audit | No extra app query or replay | Exact dev-table META ownership check, then base-table EVT pagination | Validate/project causal evidence and deterministic checks; checkpoint before paid judging. |
+| 5. Judge eligible completion | No application-agent call | Independent Bedrock Converse with complete reviewed key plus safe observed evidence | Strictly validate judgment; Python computes total. Invalid/incomplete stays unscored. |
+| 6. Finish/continue | Next case only if run-wide guards permit | Bounded SDK requests only; no S3/Athena/CloudWatch collection | Checkpoint each stage/case and final state; private JSON first, HTML second. |
+
+</div>
+
+**Text alternative:** local validation and initial persistence precede session inspection; a confirmed application user authorizes each fresh question. Returned identity enables an independently owned DynamoDB audit. Only an eligible persistence-verified completion advances to independent judging. Private checkpoints surround stages; a sticky write failure halts further paid work. The table's columns are separate authority/data lanes, not three concurrent workers.
+
+</figure>
+
+Only the fresh UUID and question enter the investigating model's request. **Scope, answer keys, rubric, expected findings, evidence locators and guidance references do not go to the application agent.** The judge intentionally receives ground truth plus safe observed evidence in a separate inference. [Model and Tools](/architecture/model-and-tools/) describes the runtime boundary: the model has no AWS identity, orchestration invokes approved tools, and hidden evaluation truth stays outside runtime/tool access. Repository readers can read committed reference material; repository visibility is not the isolation mechanism.
+
+## Module and caller responsibilities
+
+<div className="architecture-table">
+
+| Owner | Connected responsibility |
+| --- | --- |
+| [run.py][run] | Parser, local case/prompt/config preflight, `make_run`, `evaluate_case`, sequential dispatch and sticky checkpoint lifecycle. |
+| [api.py][api] | `require_active_session`, one `inspect_session`, one question-only `collect`, strict event capture and safe HTTP classification. |
+| [shared manual-client primitives][clients] | Origin-bound `SessionState`, strict JSON, public-session/cookie helpers; evaluator does not invoke the manual CLI as a subprocess. |
+| [evidence.py][evidence] / [private_records.py][private] | Independent ownership/audit read, group validation and safe causal pairing; detailed in G21. |
+| [judge.py][judge] / [judge_prompt.txt][prompt] | Complete bundle, independent inference, strict reference/rubric validation and Python total. |
+| [common.py][common] | JSON/UTC/typed guards, safe diagnostics and bounded `sdk_call` attempts. |
+| [report.py][report] | Authoritative snapshot, escaped inert HTML and per-file atomic writes. |
+| [version][version] / [requirements][requirements] | Evaluator `1.0.7`; pinned `boto3==1.43.115` supplies compatible botocore. |
+
+</div>
+
+The package imports pure client helpers, not Spark or application Python internals. Unlike those manual modules, importing evaluator evidence code **reads committed local validation metadata** from [tool-validation-contract.json][validation]. Help is offline and does not read sessions or resolve AWS credentials; “offline” does not mean no local imports/file reads. Python private-number compatibility is not identical to the TypeScript producer's token-aware parsing/canonicalization; [G13](/guides/orchestrator/private-responses/) and G21 explain the distinction.
+
+## Reviewed cases and schema boundary
+
+The version-1 file supports **1–32 cases**, currently four reviewed themes: benign application traffic, a denied application request, mixed WAF activity and CloudTrail activity. These themes are metadata, not expected answers or evidence. Selection uses distinct known IDs and retains **file order**, not the order of `--case-ids`.
+
+The top-level object has exactly `schema_version` and `cases`. Each case has exactly the following sections; nested validators enforce their required fields/references, not an exhaustive unknown-key prohibition for every nested metadata object:
+
+<div className="architecture-table">
+
+| Required case section | Role in preflight and judgment |
+| --- | --- |
+| `case_id`, `question` | Unique bounded reference ID and a question accepted by the chat message validator. Only the question is dispatched. |
+| `scope` | Dev database/source/table, real UTC bounds, explicit inclusive/exclusive convention, source/reference metadata; not caller-supplied SQL. |
+| `expected_findings`, `acceptable_evidence` | Unique finding/evidence IDs, descriptions/outcomes and source-backed locators; internal links must resolve within the case. |
+| `required_outcome_distinctions` | Bounded descriptions with known evidence references. |
+| `acceptable_playbook_sections`, `expected_guidance` | Distinct document/section pairs and guidance referencing those approved pairs. |
+| `unsupported_conclusions` | Bounded reference statements, never instructions for the investigating agent. |
+| `scoring_notes` | Grading policy and exactly four criterion identities with applicable 0/1/2 anchors or the accepted benign-guidance N/A reason. |
+
+</div>
+
+Cases are at most **1 MiB**; bounded reference arrays have at most 128 entries. Preflight verifies matching source/table, increasing UTC bounds, start-inclusive scope and declared boundary convention. Current application scopes use a half-open next-day end; reviewed WAF/CloudTrail scopes include both endpoints. The query tool always uses half-open ranges. That distinction is reported by evidence checks; it does **not** silently rewrite a case question or agent request. Actual reference rows/counts/questions are deliberately omitted here. [Case-Reference][case-reference] owns historical context, not proof of a fresh paid baseline.
+
+## Configuration and prerequisites
+
+Use Python **3.11+**, an existing virtual environment with the pinned evaluator requirements, an enabled email/password account and an already-created private session file for the chosen generated CloudFront root. Follow [G19](/guides/developer-scripts/) for client/session mechanics. Google remains browser-only. Dev network admission must permit the connection.
+
+Separately authorize an operator AWS identity for **GetItem/Query on the exact dev chat base table** and **Bedrock InvokeModel** on the approved judge profile and required model resources. Do not use deployment/CloudFormation roles. No S3, Athena or CloudWatch permission is needed; the evaluator implements no extra STS-assumption flow. Standard SDK credential resolution is still the operator's responsibility and can involve its configured provider. SDK credentials are never forwarded to the application.
+
+<div className="architecture-table">
+
+| Flag | Default / requirement | Validation or limit |
+| --- | --- | --- |
+| `-h`, `--help` | Optional | Offline parser help, no session load/credential resolution. |
+| `--base-url` | Required | Exact generated HTTPS CloudFront root using shared validation; no API path, custom host, port, query or fragment. |
+| `--session-file` | Required | Existing private origin-bound file, active pinned cookie; read-only. |
+| `--chat-table` | Required | Exactly `SOC-BOT-DEV-CHAT-HISTORY`. |
+| `--region` | `us-east-1` | Only this Region is accepted. |
+| `--profile` | None | Optional existing SDK profile, bounded noncontrol name; omission uses SDK default resolution, not discovery of a deployment role. |
+| `--cases` | `evaluation/cases.json` | Existing bounded version-1 regular file, strictly resolved. |
+| `--case-ids` | All cases | One or more distinct known IDs; case-file order retained. |
+| `--judge-model` | `us.anthropic.claude-sonnet-4-6` | Bounded identifier/profile syntax; managed prompt ARNs rejected; no guessed controls/fallback. |
+| `--output-dir` | `artifacts/evaluation` | Directory, not input file. If inside repo, must be within ignored `artifacts/`; private authorized external directories allowed. |
+
+</div>
+
+No automatic environment discovery proves the distribution/table pairing. Matching configuration strings do not prove deployed data, revisions, permissions or reference parity. The selected local model/profile/keys and artifact privacy must be reviewed before paid use.
+
+Only an **unexecuted offline-help illustration** is included here (use your Python launcher):
+
+```sh
+python -B -m evaluation.run --help
+```
+
+The [existing evaluator setup][setup] owns dependency installation and separately authorized paid invocation. No credentials, actual endpoint/profile, login command, evaluator run or new IAM rollout procedure is required to review this documentation.
+
+## Preflight, session inspection and late results
+
+`main` validates CLI/local configuration, cases and the judge prompt before loading the session. The prompt file is at most **16 KiB** and must start with `investigation_judge_v4`. It then loads the origin-bound file, checks local expiry, snapshots configuration/versions/limits and fresh run/turn UUIDs, and creates a unique private run directory. The **initial report checkpoint precedes all network calls**.
+
+Next, `inspect_session` performs one read-only exact `GET /api/auth/me` using verified TLS, the matching Origin and pinned host-only cookie. It permits **10-second socket inactivity**, a **15-second absolute wait** and **8-KiB public JSON**. The exact public user/expiry shape must have future expiry matching the pinned cookie to whole-second precision. Replacement cookies are rejected; nothing is adopted, renewed, saved or logged out. This is not a login flow.
+
+The bounded daemon wait can reject late results even if OS resolution outlives the wait. Cleanup shuts down established sockets; a late connection must check shutdown/deadline before issuing the GET. This does not guarantee OS resolver termination or undo remote work. Auth 401, authorization/origin/WAF 403, service, transport and protocol failures remain separate; a 403 is not attributed to a single gate.
+
+Only after confirmed inspection and another checkpoint does the code lazily create `boto3.Session`. Before **each case**, local pinned-cookie/confirmed-expiry checks run again; the backend independently authorizes every POST, including version revocation. Earlier me success is not permanent authorization. Reauthentication requires a deliberate login and a **new evaluation run**, not adoption of another account or resumption of a paid case midway.
+
+## One case through its stages
+
+`evaluate_case` checkpoints its running/incomplete state and sends one fresh initial chat POST with only `turnId` and `message: case.question`, omitting caller conversation ID. The capture preserves returned conversation/attempt identity, exact deltas, bounded activity events, terminal and safe transport timing/errors. There is no application POST retry, case replay, automatic continuation or fallback conversation.
+
+The collector is stricter than [G19's renderer](/guides/developer-scripts/): unknown event types and blank NDJSON lines fail; exact allowed fields, turn/conversation consistency and acquired versus replay attempt identity are checked. A fresh nonreplayed completion requires an attempt ID; replay without an acquired attempt is explicitly unexpected/unscored. `TURN_CANCELLED` must be nonretryable, with a matching conversation ID if present. Heartbeats are counted rather than individually archived.
+
+<div className="architecture-table">
+
+| Collection bound | Consequence |
+| --- | --- |
+| 60 seconds inactivity; 900 seconds transport budget | Inactivity differs from absolute collection time; local stop does not cancel application/Athena/model work. |
+| 256-KiB line; 1-MiB received stream | Exceeding a limit fails, without silent clipping. |
+| 32-KiB exact UTF-8 answer; 1,024 activities | Exact answer text is retained, not terminal-filtered or newline-adjusted; extra content is not sampled to fit. |
+| HTTP error inspection: 8 KiB | Only exact auth `requestId` or orchestrator `correlationId` error envelopes become safe code/identifier diagnostics. Unknown keys, both identifier fields or malformed identifiers are unrecognized; raw body/message/headers are not archived. |
+
+</div>
+
+The error parser is intentionally narrow, not acceptance of every possible gateway/handler body. Bounded diagnostics do not relax authentication/authorization failure handling. HTTP 200, valid JSON, partial answer text and a completed SDK call are not score eligibility.
+
+After collection, evidence reads require the returned conversation identity. No identity means **no evidence read and no judging**. With identity, independently verify META ownership before EVT query, validate causal records and compute checks as described in [G21](/guides/evaluation/evidence-judgment/). Truncated completions may still get audit checks; they always remain incomplete with `APPLICATION_TRUNCATED`, null total/no criterion scores and no Bedrock judge request. Failed, incomplete, cancelled and unexpected replay streams cannot become scored completion through an otherwise useful audit bundle.
+
+## Case-local errors versus run-wide halts
+
+Application, evidence, judge, case and run statuses are distinct. An evidence stage can finish its audit for a truncated answer while the **case remains incomplete**. A valid low judge score is a scored outcome; an error is not numeric zero.
+
+<div className="architecture-table">
+
+| Condition | Current case / next submissions |
+| --- | --- |
+| Local configuration or initial session invalid | Usage/configuration exit before a paid case; no automatic repair. |
+| Session inspection fails, pinned session expires, chat 401/403/admission rejection | Halt later submissions; preserve safe diagnostics. |
+| META ownership cannot be verified | Halt, with no event query for that conversation. |
+| Ordinary case-local transport, evidence or judge failure | Preserve incomplete/error stage and unscored case; later cases can proceed unless a run-wide guard fails. |
+| Complete truncated response | Keep partial answer/evidence/diagnostics; skip judgment, exclude total/aggregate; later cases can proceed. |
+| Judge request exceeds complete-input bound | Unscored/incomplete, not shortened grounding. |
+| Checkpoint/artifact write failure | Sticky run-wide halt before later paid stages/cases; final best-effort save cannot resume evaluation. |
+| Keyboard interruption | Halt; exit 130, no remote cancellation or free-attempt assumption. |
+
+</div>
+
+The per-case catch does not turn every error into a run abort; the outer loop distinguishes the explicitly fatal boundaries. Conversely, a successful final artifact write does not erase an earlier persistence failure. A failed **pre-judge checkpoint** remains an artifact failure, not a malformed judge response.
+
+## SDK attempts, provenance and honest completion
+
+[sdk_call][common] permits at most **three total attempts** for recognized transient SDK errors, with **0.5- and 1-second waits**, SDK internal retries disabled and a shared stage deadline. It never retries an unfinished worker after deadline; late results are discarded. This differs from the application's single POST/no whole-case replay. A timed-out/ambiguous judge attempt can already have been billed, and a later SDK attempt can bill again. Local interruption does not guarantee remote termination.
+
+Run metadata includes evaluator `1.0.7`, independent case/report schema versions **1**, prompt `investigation_judge_v4`, prompt/case byte hashes, complete selected reference snapshots, `complete_terminal_pairs_v1`, settings/bounds, fresh IDs and optional local revision. A local SHA does not establish clean source, deployed revision, current case/data/prompt parity or a fresh baseline. This documentation's clean review checkout is a separate fact from what a later run records.
+
+Exit **0** means all selected cases were fully scored, **not** that their scores are high. Exit **1** means error/incomplete/artifact failure, **2** configuration/usage, **130** interruption. Only scored cases enter descriptive aggregates, with excluded statuses and denominator retained. Human judge calibration, deployed-data parity, spending authorization and artifact privacy remain operator obligations. No live outcome, score, cost total or permission success is inferred from these source checks.
+
+Continue to [Evidence and Judgment](/guides/evaluation/evidence-judgment/). Related boundaries: [G12 persistence](/guides/orchestrator/persistence-context/), [G13 private responses](/guides/orchestrator/private-responses/), [G15 query evidence](/guides/investigation/query-tool/) and [G16 playbook retrieval](/guides/investigation/playbooks/).
+
+[run]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/run.py
+[api]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/api.py
+[clients]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/scripts/client_common.py
+[evidence]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/evidence.py
+[private]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/private_records.py
+[judge]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/judge.py
+[prompt]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/judge_prompt.txt
+[common]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/common.py
+[report]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/report.py
+[version]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/__init__.py
+[requirements]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/requirements.txt
+[validation]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/shared/tool-validation-contract.json
+[case-reference]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/Case-Reference.md
+[setup]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/README.md

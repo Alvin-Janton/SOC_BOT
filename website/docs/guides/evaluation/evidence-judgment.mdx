@@ -1,0 +1,215 @@
+---
+title: Evidence and Judgment
+description: Trace independently owned audit reads, private-record projection, causal terminal evidence, strict judging and private artifact failures.
+slug: /guides/evaluation/evidence-judgment/
+sidebar_label: Evidence and Judgment
+---
+
+An evaluation score requires more than successful transport or valid JSON. The local evaluator independently checks the owned durable conversation, proves causal answer/tool associations, removes private response content, and validates a separate judgment before calculating a descriptive total. [G20](/guides/evaluation/) owns configuration, the two identities and stage lifecycle.
+
+<div className="review-note">
+**G21 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-12-03**, clean checkout `69a845542dfa7ad75f0f49fe9af50d545af075e1`.
+GitHub could not resolve this checkout. Citations use reachable `aebde9509cc65dacce1dbf486d07347b1ebd4acf` after identical cited-file checks against HEAD and working content. No sessions, reports, answer keys or live records were loaded for examples. This is implementation explanation, not a paid baseline, calibrated judge or deployed-security certification.
+</div>
+
+## Eligibility to private artifacts
+
+<figure>
+<figcaption><strong>Eligible capture → owned audit → complete-group validation → safe causal pairs → checks → bounded judge → strict validation → Python total → private files</strong></figcaption>
+
+1. [run.evaluate_case][run] requires returned conversation identity before evidence reads and never grades an incomplete, failed, cancelled, truncated or replayed application completion.
+2. [read_events][evidence] verifies the confirmed session user's exact META ownership before querying the base-table EVT stream.
+3. [select][evidence] validates all envelopes/IDs, then [safe_records][private] validates complete private groups before removing private content and exposing safe tool arguments.
+4. Selection proves the requested user/answer and causal call/result pairs; `execution_checks` adds descriptive preparation, timing, retrieval and declared time-coverage checks.
+5. [judge.bundle/request/grade][judge] sends the complete safe bundle to a separate bounded Converse call and validates every judgment field, quote and pointer.
+6. Python computes the unweighted applicable total; [report.save][report] checkpoints authoritative JSON then escaped HTML. Failed/incomplete is **unscored**, not numeric zero.
+
+</figure>
+
+The ordered text is the flow's text alternative. Owners are [evidence.py][evidence] (ownership, envelopes, selection, checks), [private_records.py][private] (native group/encoding validation and safe projection), [judge.py][judge] plus [prompt][prompt] (independent judgment), [common.py][common] (bounded SDK and validation) and [report.py][report] (aggregation/artifacts). [G12](/guides/orchestrator/persistence-context/) and [G13](/guides/orchestrator/private-responses/) own runtime production, not this independent consumer.
+
+## Verify ownership before reading events
+
+`read_events` performs a **strongly consistent exact-key GetItem** at `PK=CONV#<returned conversationId>, SK=META`. It projects exactly six fields: `PK`, `SK`, `entity_type`, `schema_version`, `conversation_id`, `owner_id`. The projection must be at most **2 KiB**, have exactly that shape/version/key, and match the `/api/auth/me`-confirmed user. Missing, foreign, unreadable or malformed ownership halts without an EVT query or judge request.
+
+Only `verified`, check time and separate SDK/statistics metadata enter ownership diagnostics. The META item and foreign owner value are not archived. This local guard protects evaluator correctness; it does not reduce the operator's underlying IAM table authority or replace application ownership checks.
+
+After verification, it issues a strongly consistent **base-table Query**, not GSI/public history: exact `CONV#` partition plus `begins_with(SK, 'EVT#')`. It follows every LastEvaluatedKey, including empty pages, rejects repeated cursors and shares one **60-second deadline** across ownership and all pages.
+
+<div className="architecture-table">
+
+| Audit-read bound | Behavior |
+| --- | --- |
+| 128 pages; `Limit=100` per page | Pagination is complete within bounds, not “first nonempty page.” |
+| 10,000 records; 8 MiB decoded JSON | Exceeding either fails; no score from truncated evidence. |
+| 96-KiB individual event; nesting depth 24 | Envelope/content validation rejects unsupported or overdeep values. |
+| SDK 5-second connect / 10-second read | Controlled attempts share the stage deadline; not 60 seconds per page. |
+| DynamoDB Decimal conversion | Integral Decimal → integer; fractional Decimal → exact decimal string. No blanket float coercion. |
+
+</div>
+
+Complete pagination and consistent individual reads do **not** make a transactionally frozen conversation snapshot, nor prove the investigation queried all live security data. Later source rows, query bounds and semantic adequacy are separate concerns.
+
+## Envelope validation and causal selection
+
+Before selecting the requested turn, `select` validates every retrieved event's allowed variant/fields, conversation key/version, UUID event/turn/attempt identities, real UTC time, sequence, exact physical EVT key and payload bounds. Duplicate event IDs or sequences fail even if they belong to another turn. Other turns may contribute excluded counts but not their raw contents to the report.
+
+There must be exactly **one user message matching the exact case.question**. For completed/truncated streams, a later persisted assistant answer must match the exact streamed text; all assistant candidates must agree on content/stop reason. Accepted stop reasons and `max_tokens` must agree with truncation, and abandonment cannot coexist with completion. Selection cuts off at the chosen assistant sequence, excluding later events from the causal evidence.
+
+A failed/partial capture with a returned conversation can still yield an incomplete audit. It cannot be promoted into a scored completion. These checks prove consistency among supplied capture/audit records, not that every factual sentence in the answer is true.
+
+### Terminal does not mean successful
+
+Calls pair by exact turn/tool-use identity, matching tool name, causal order and response-group block/attempt compatibility. Duplicate calls, conflicting block indices, orphan/name-mismatched/earlier results fail. A compatible result may come from a retry attempt different from the original call's attempt; it is not discarded merely for crossing attempts.
+
+<div className="architecture-table">
+
+| Result category | Selection and interpretation |
+| --- | --- |
+| Success with `SUBMITTED`, `QUEUED`, `RUNNING`, `UNKNOWN` | Pending checkpoint retained for audit, not terminal query evidence. |
+| Error-status result | Terminal, including rejection, `NOT_EXECUTED` or confirmed tool failure; never positive evidence by itself. |
+| Other success result | Terminal; includes schema/retrieval tools without an execution state. |
+| Equivalent repeated terminals | Same status/output required; use last compatible terminal and retain earlier equivalent event references. |
+| Contradictory terminal outputs | Fail evidence validation rather than choosing a convenient result. |
+| Rejected preparation | Must have compatible error/NOT_EXECUTED result; matching rejection code requires matching sanitized correction metadata. |
+| No terminal result | Unresolved call retained separately; a completed answer with unresolved associations fails. |
+
+</div>
+
+Terminal envelope `ok` must agree with stored success/error status. Attempt outcomes, pending checkpoints and unresolved calls remain distinct. “Terminal pair” is an association ready for interpretation, not proof of a successful investigation or an endorsement of its output.
+
+## Validate private records before excluding them
+
+The evaluator reads audit records that can contain native private blocks. It must validate them before hiding them; simply ignoring unknown/private records would miss corrupt or incomplete groups. [Runtime model-input encoding][model-input] and [response events][events] are producers; [private_records.py][private] is a separate Python compatibility reader.
+
+For **response_format=1**, each group must contain the declared consecutive block indices and event sequences, common group/model/stop/purpose metadata, and matching conversation/turn/attempt. At most **64 blocks** and **64 KiB stored aggregate** are accepted. Signed text reasoning and canonical base64 redacted reasoning are distinct validated variants. Tool-use IDs are unique and agree with tool-use stop reason; finalization cannot contain calls. A final non-tool group requires exactly one atomically linked public assistant answer immediately following its blocks, with matching exact joined text, model/stop/attempt and at most 32-KiB answer bytes.
+
+`model_input` uses the explicit **json_text_v1** object, with at most **16 KiB of the encoded representation**, including escaping overhead. Python rejects malformed/unknown encodings, duplicate object keys, nonfinite numbers, negative zero and unsupported numeric decimal-value conversions. It compares numeric tokens through finite binary64 interchange checks; this is **not arbitrary-precision JSON**, preservation of original numeric spelling, or identical TypeScript token parsing/canonicalization. Unsupported values fail, not silently round into evidence. Reviewed legacy argument records have a separate accepted shape; no repair/migration occurs.
+
+After complete-group validation, safe projection:
+
+- removes private `THINKING` and `ASSISTANT_TEXT` block records;
+- decodes approved object tool input into `arguments`, substitutes exactly `{}` for rejected raw inputs;
+- removes `model_input` and native group fields except existing public pairing metadata such as `assistant_message_id` and `content_block_index`;
+- retains approved legacy public shapes and causal tool/result references.
+
+Unsupported/incomplete groups fail the stage. Structural signature/base64 checks are not cryptographic verification of a provider signature. **No private reasoning/text/signatures or raw model_input enter reports/judge input.** The complete public final answer and approved tool arguments/results can still be sensitive.
+
+### Correction metadata is not evidence
+
+The shared committed [tool-validation contract][validation] supplies exact authored stages/codes/messages, path shapes and bounds. `preparation.validation` is accepted only on rejected `INVALID_TOOL_INPUT`; unknown preparation keys and invalid hints fail. Legacy records without hints remain accepted. Diagnostics allow at most **three issues**, **2,048 encoded bytes**, indices **0–127** and only declared sanitized paths; they never recover raw rejected input. Other rejection types/approved decisions retain their shapes.
+
+These hints explain how a model may correct a request. They do not imply execution, returned rows or successful evidence. Pairing/nonexecution checks remain unchanged.
+
+## Deterministic execution checks are descriptive
+
+`execution_checks` summarizes application/terminal status, answer agreement, logical calls, approved/rejected/legacy preparations, errors/NOT_EXECUTED, successful section-retrieval references and available query duration/scan/result/truncation metadata. It does not add a fixed tool-order gate or run additional queries.
+
+For successful named-table event/aggregate queries, it unions declared intervals to test time coverage. Corroborating tables and subwindows remain valid investigation choices. A half-open query includes an **inclusive** case endpoint only when its upper bound is **later** than that timestamp, not equal. The evaluator reports this distinction without rewriting requests. Filters, row/byte truncation, output limits and semantic relevance still need review; coverage alone neither blocks/awards scores nor proves every record was inspected. See [G15](/guides/investigation/query-tool/) for query semantics and [G16](/guides/investigation/playbooks/) for retrieved guidance.
+
+Agent input/output token totals remain unavailable because this reader does not read CloudWatch. Query and judge usage are not the application's full cost, and retry statistics do not establish exactly-once billing.
+
+## Complete judge input and independent inference
+
+Projection **complete_terminal_pairs_v1** contains `projection_version`, `case_id`, complete `ground_truth`, and `observed` with question/exact answer, projected user/assistant records, **all selected terminal pairs** and execution checks. Transport duplicates, raw table envelopes and pending checkpoint audit are excluded from the judge; checkpoints/outcomes remain available in private artifacts. There is no sampling of rows, sections, discovery results or counter-evidence to fit. The query tool's bounded results are still bounded evidence, not the whole dataset.
+
+The judge is independent **Bedrock Converse**, not ConverseStream, a tool loop or the application orchestrator. Prompt **investigation_judge_v4** treats all supplied material as untrusted data and asks for short justifications, not private reasoning. Current default is **us.anthropic.claude-sonnet-4-6**, **maxTokens 4096**, **temperature 0**, **thinking disabled** for that exact identifier or recognized profile suffix. Other syntactically permitted overrides receive generic maxTokens only; no controls are guessed and no fallback occurs. Managed prompt ARNs are rejected. Temperature zero is not a guarantee of determinism or calibration.
+
+<div className="architecture-table">
+
+| Judge boundary | Failure meaning |
+| --- | --- |
+| Complete serialized request ≤512 KiB | Oversize skips grading; no shortened grounding/partial score. |
+| 10-second connect; 120-second read; 400-second stage | At most three evaluator-controlled transient SDK attempts within one shared deadline; ambiguous requests can be billed more than once. |
+| Assistant text blocks only, 1–128 blocks | Reasoning/tool/non-text response blocks rejected; no private reasoning requested. |
+| Combined UTF-8 response ≤64 KiB | Includes outer whitespace/fence in byte accounting; not a clipping target. |
+| Stop reason `end_turn` or `stop_sequence` | `max_tokens`, tool use and other unfinished responses remain unscored. |
+| Strict JSON after optional supported outer fence | Join text blocks; trim outer whitespace; accept only the outer lowercase JSON fence with LF immediately after its opening label and before its closing marker. No alternate fence labels, prose, repair or fuzzy parsing. |
+
+</div>
+
+## Judgment schema, references and calibration
+
+The returned object has exactly `case_id`, `criteria`, `expected_findings`, `observed_findings`, `missed_findings`, `false_positives`, `unsupported_claims`. Case/finding/criterion identities and allowed object fields must match. Every expected finding receives `detected`, `partial` or `missed`; `missed_findings` must be the distinct **exact set** assessed missed, not partial. Each observed-findings/discrepancy array has at most **16 entries**. Bounded descriptions/quotes/justifications are at most **1,500 characters**, with required references.
+
+<div className="architecture-table">
+
+| Exact criterion ID | Assessment contract |
+| --- | --- |
+| `detection_and_false_positives` | Applicable integer **0/1/2**, never boolean; justified against supplied anchors. |
+| `evidence_and_outcomes` | Same bounded score; distinguish finding correctness from retrieved support/outcome proof. |
+| `retrieved_and_applied_guidance` | Same when applicable; accepted benign N/A remains `not_applicable` with **null**, reason/justification and references, not free points. |
+| `accuracy_grounding_usefulness_and_uncertainty` | Same applicable score; accurate material claims and proportionate uncertainty. |
+
+</div>
+
+No model-owned total, threshold, new weighting, caps or automatic deductions are accepted. Unweighted Python summation occurs **only after complete validation**.
+
+References require **1–8 distinct** `{origin, path}` objects per assessment. Origin must be `observed` or `ground_truth`, and agree with an RFC 6901 path into the actual supplied bundle. Object keys must exist; array indices are zero-based/in-bounds without leading-zero variants; only `~0` and `~1` escapes are valid. Any genuinely supporting supplied record can count, not only answer-key exemplars. Pointer existence does not prove entailment, and a broad collection reference still needs the intended supporting content.
+
+**Fabricated abbreviated structure**, not a real case, result or full valid bundle:
+
+```json
+{
+  "observed": {
+    "pairs": [
+      {"tool_name":"describe_documents","output":{"documents":[]}},
+      {"tool_name":"query_events","output":{"rows":[{"path":"/example"}]}}
+    ]
+  },
+  "reference": {"origin":"observed","path":"/observed/pairs/1/output/rows/0/path"}
+}
+```
+
+The illustrative reference is shown alongside the abbreviated bundle for readability; it is **not** a top-level field of the real judge bundle. It locates `/example` in the second pair, not a source-file line, event sequence or assumed first query. Document discovery output is not event rows. Finding descriptions, expected findings and real counts are intentionally absent.
+
+False-positive/unsupported-claim `answer_quote` must be an **exact contiguous substring of raw observed.answer**, including Markdown, whitespace, case and punctuation. No paraphrase, ellipsis insertion, rendered-text comparison or fuzzy normalization. A valid JSON judgment still fails if any identity, quote, applicability or reference fails. Human calibration remains necessary: syntactic validity is not semantic correctness or general detector accuracy.
+
+### Controlled rejected judgments
+
+Only three controlled **valid-JSON** validation classes retain bounded unvalidated response text, its bytes/hash, parsed unvalidated judgment and failure locations privately: **exact-quote mismatch**, **missed-findings inconsistency**, and **invalid reference**. Other malformed JSON, non-text output and raw SDK bodies are not generically archived.
+
+These private diagnostics are not accepted findings, repaired judgments, scored results or automatic regrade triggers. They can contain sensitive evidence/reference text despite excluding private model reasoning. Never copy rejected payloads or real evaluation reports into site examples, downloads or search.
+
+## Totals and excluded states
+
+Python sums applicable unweighted scores: maximum **8**, or **6** when benign guidance is N/A. There is no automatic pass threshold or CI gate. Only `status: scored` cases enter aggregates; selected/attempted/completed/failed/truncated/incomplete/excluded counts and the **scored denominator** remain visible. A low valid score is a measured rubric result; error/unscored is not zero.
+
+Fabricated status-only illustration, **not a report or actual run**:
+
+```json
+{
+  "status":"incomplete",
+  "application":{"status":"truncated","terminal":{"truncated":true}},
+  "judge":{"status":"not_run","skip_reason":"APPLICATION_TRUNCATED"},
+  "total":null
+}
+```
+
+Fields are abbreviated. Partial answer/evidence/diagnostics can be preserved, but no scores are assigned and the case is excluded. Overall exit **0** means every selected case fully scored, not high quality; **1** covers error/incomplete/artifact failure, **2** usage/configuration, **130** interruption. [G20](/guides/evaluation/) owns when later submissions halt.
+
+## Private snapshots and partial artifact persistence
+
+[report.py][report] creates **results.json**, authoritative schema-version **1**, and **report.html**, a self-contained escaped inert view of the same run. HTML uses CSP, no JavaScript/external resources, escaped JSON/text and internal disclosure links. Pointer links target the **complete bundle section**, not necessarily the exact nested value. This prevents active report content; it does not make reports public-safe.
+
+Reports intentionally contain reference truth, answers/evidence, prompt/input snapshots and controlled diagnostics. No cookies/private reasoning are needed for an artifact to be sensitive. Keep files and leftover temporary files private and outside website inputs. A report is never an approved site download merely because Git ignores it.
+
+`save` prepares the complete JSON and HTML and checks **both ≤16 MiB** before either replacement. Each file uses its own same-directory temporary write → flush → fsync → close → replace. JSON is replaced **first**; HTML may lag. There is no two-file transaction, rollback or guarantee that both snapshots have the same freshness after failure.
+
+Only **Windows replacement sharing/lock errors 32/33** are retried, using the same closed temporary file, at most **three total attempts** with **100/300-ms waits**. Generic access-denied/storage failures are not retried under that rule. This is separate from API/SDK retries and never authorizes repeating paid evaluation to repair local persistence.
+
+Failures use fixed operation/artifact labels, bounded exception-class/numeric OS metadata and safe cleanup projections, not raw exception messages, paths or content. Cleanup touches only that write's own temporary file; cleanup failures cannot hide the primary error, and interruption stays interruption. Review leftover sensitive temps deliberately; do not automatically back them up or publish them.
+
+A checkpoint failure is **sticky**: halt later paid stages/cases. A final best-effort save may record diagnostics, but cannot resume work or erase the earlier failure. A pre-judge write failure is not a judge-response error. Saved statuses can predate an unsaved failure; inspect safe terminal diagnostics and exit status, with authoritative JSON preferred over potentially stale HTML. No score/report shown here establishes a fresh baseline, complete evidence, deployment/data parity, cost safety or production readiness.
+
+[run]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/run.py
+[evidence]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/evidence.py
+[private]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/private_records.py
+[judge]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/judge.py
+[prompt]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/judge_prompt.txt
+[common]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/common.py
+[report]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/evaluation/report.py
+[validation]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/shared/tool-validation-contract.json
+[model-input]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/model-input.ts
+[events]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/response-events.ts
