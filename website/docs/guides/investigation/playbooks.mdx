@@ -1,0 +1,147 @@
+---
+title: Playbook Retrieval
+description: Trace fixed-index discovery, exact Markdown section selection, bounded complete responses and independent adapter validation.
+slug: /guides/investigation/playbooks/
+sidebar_label: Playbook Retrieval
+---
+
+SOC Bot retrieves approved Markdown sections through a replaceable private interface. There are no embeddings, vector search, managed Knowledge Base, web crawler or model filesystem access in this implementation. Discovery helps choose IDs; procedural guidance requires actual retrieved section content and is neither incident evidence nor authorization to remediate.
+
+<div className="review-note">
+**G16 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-12-03**, checkout `cd1b7750834ce29d69f9456ce4c331581132b1af`.
+The checkout was unavailable through GitHub. Citations use reachable `aebde9509cc65dacce1dbf486d07347b1ebd4acf` after identical cited-file checks. Index metadata below describes source, not a verified deployed corpus or permission to redistribute its procedures.
+</div>
+
+## Retrieval path and responsibility map
+
+<figure>
+<figcaption><strong>Trusted bucket → validated index → approved IDs → complete original sections</strong> — the ordered text is the flow's text alternative.</figcaption>
+
+1. [handler][handler] parses a bounded direct `RagRequest`; [configuration][config] pins the environment bucket and fixed `playbooks/index.json`.
+2. [loadIndex][corpus] reads and strictly validates the index anew. Metadata-only operations stop at index projections; they do not read Markdown.
+3. For retrieval, document ID and every requested section ID resolve through that index before any Markdown read. All selections belong to one document and retain requested order.
+4. The tool reads that one document once, [extracts exact heading-path sections][extractor] and checks the indexed titles.
+5. The handler returns a complete bounded `RagResponse`, or a fixed authored error instead of clipped guidance.
+6. The orchestrator [adapter][adapter] independently validates identity/order/count/shape/bytes. [ToolExecutor][executor] owns durable result persistence/reuse; the adapter itself neither persists nor cancels a remote Lambda.
+
+</figure>
+
+<div className="architecture-table">
+
+| Owner | Definitions and handoff |
+| --- | --- |
+| [contracts][contracts] | `RagRequest`, `RagResponse`, catalog/document/section projections and fixed errors. |
+| [index-contract][index-contract] | `PlaybookIndex`, `PlaybookDocument`, `PlaybookSection`; strict metadata, IDs, keys and selectors. |
+| [config][config] | Trusted `Configuration`, invocation deadline and per-object caps. |
+| [corpus][corpus] / [markdown-sections][extractor] | Approved object reads and ID lookup → `MarkdownSection` with source positions/original substring. |
+| [handler][handler] | Direct operation dispatch, safe projections, whole-envelope bounding and metadata-only outcome log. |
+| [rag-tools adapter][adapter] / [executor][executor] | `RagInvocationOutcome` with backend/adapter origin → validated persisted tool result and safe model reference. |
+| [RagTool construct][construct] / [AI composition][composition] | Private read-only identity/resource; composition supplies the function to the orchestrator's [exact invocation policy][orchestrator-construct]. |
+
+</div>
+
+## Current index metadata, not procedure publication
+
+The current [index][index] contains five documents. The following is **metadata only**; no playbook procedure or preview is copied into this website. Exact filenames/keys retain their historical spelling.
+
+<div className="architecture-table">
+
+| Document ID / exact key | Version | Source, indexed review date and license |
+| --- | --- | --- |
+| `suspicious-network-activity` — `playbooks/IRP-SuspiciousNetworkActivity.md` | `1.0` | Project-authored, SOC_BOT project; **2026-10-15**; license **null**. |
+| `iam-anomalous-behavior-impact` — `playbooks/IAMAnomolousBehavior-Impact.md` | `git-699c7c7c30f4` | Upstream, Amazon Web Services; **2026-10-16**; **MIT-0**. |
+| `web-application-attacks` — `playbooks/IRP-WebApplicationAttacks.md` | `1.0` | Project-authored, SOC_BOT project; **2026-10-16**; license **null**. |
+| `credential-compromise` — `playbooks/IRP-CredCompromise.md` | `2.0+soc-bot.20261016` | Upstream-adapted, AWS CIRT with SOC_BOT local adaptations; **2026-10-16**; **MIT-0**. |
+| `unauthorized-data-access` — `playbooks/IRP-DataAccess.md` | `2.1+soc-bot.20261015` | Upstream-adapted, AWS CIRT with SOC_BOT local adaptations; **2026-10-16**; **MIT-0**. |
+
+</div>
+
+The `source` object retains type, author, review date and HTTPS references; `license` is separate nullable metadata. Null is **not** an open redistribution grant. Existing files outside the index are not eligible merely because they sit under `playbooks/`. Upstream/adaptation notices and licensing still require review before publication; the source index is not a new license for this website.
+
+## Three operations and two allowlists
+
+`describe_documents` returns catalog discovery metadata and section counts. `describe_document` adds document source/license and section metadata. Neither fetches Markdown. `retrieve_sections` requires **one–three distinct section IDs from one indexed document**, returning complete selected Markdown in exact requested order. A missing selection fails the whole request before the document read. Public tool projections omit internal S3 keys and heading selectors.
+
+The caller supplies IDs, never object keys or URLs. The [index schema][index-contract] permits safe relative `playbooks/` Markdown keys and bounded selectors. [IAM][construct] permits `GetObject` within the matching bucket's `playbooks/*`, with no listing or writes. This IAM prefix is broader than exact indexed membership; application validation narrows which keys are selected. The standalone construct grants no orchestrator invocation by itself; [composition][composition] wires the function into the exact private invocation policy.
+
+Index version/review metadata and matching headings are not a content hash, signature or cross-object snapshot. Objects may change independently. A successful index read cannot prove that all selected deployed Markdown is the intended revision. [Corpus maintenance][operations] owns deliberate coordinated publication, not the retrieval runtime.
+
+## Bounds, decoding and time
+
+<div className="architecture-table">
+
+| Boundary | Source behavior |
+| --- | --- |
+| Direct request | At most **4,096 UTF-8 serialized bytes**, strict operation fields and bounded lowercase IDs; not an HTTP proxy wrapper. |
+| Complete response | At most **32,768 UTF-8 envelope bytes**, including metadata and all sections. Oversized success becomes `RESULT_TOO_LARGE`. |
+| Index / Markdown object | **512 KiB / 1 MiB**, checked against declared ContentLength when present and actual streamed bytes. |
+| Decode / cleanup | Strict UTF-8; preserve BOM on object decoding, remove a single leading BOM only for index JSON parsing. Markdown substrings retain original content/line endings. Timers/listeners are cleared and readable bodies destroyed. |
+| Invocation deadline | `min(180 seconds, actual Lambda remaining time) - 10-second completion reserve`; insufficient remaining time fails. |
+| Object read / caller wait | Each object read at most **30 seconds**, bounded by invocation deadline. Adapter has its own at-most-180-second wait and caller reserves/signals. Local abort does not prove remote termination. |
+
+</div>
+
+There is no runtime index cache or bucket listing. Every invocation loads the fixed index; retrieval reads one selected document once. Access denied or another unreadable corpus is not an empty catalog or proof of a missing document.
+
+## Heading paths select original text
+
+[MarkdownIt][extractor] supplies structural tokens without HTML rendering, link following or execution. Selectors use visible, unambiguous **H2–H6 ancestor paths**. H1 resets ancestry and is not included. Whitespace collapses for title matching; case and punctuation remain significant. Code blocks and headings embedded in quotes/lists do not become top-level selectors.
+
+This tiny example is **fabricated**, not an indexed corpus section:
+
+```text
+## Example evidence
+### Example checks
+#### Example limits
+Placeholder explanatory text.
+```
+
+The internal selector `[["Example evidence", "Example checks", "Example limits"]]` returns the H4 section from its heading through the next equal/higher heading, retaining descendants if any. Selecting H2 returns its larger section including nested children. An excerpt needs non-heading body content; missing, ambiguous, empty/heading-only or mismatched indexed titles fail safely.
+
+`MarkdownSection.startLine` and `endLine` are **one-based inclusive logical lines**; CRLF, LF and CR each count as one ending. String offsets locate the exact original substring. UTF-8 byte measurements differ from JS code units and the local validator's Unicode code-point count. A selector/title match is not cryptographic text integrity.
+
+Fabricated direct operation shape:
+
+```json
+{"operation":"retrieve_sections","document_id":"example-document","section_ids":["example-limits"]}
+```
+
+These made-up IDs are **not current index entries** and would be rejected by current lookup. The shape demonstrates the boundary without inventing a successful live response or copying procedure text.
+
+## Complete guidance or a classified error
+
+`RESULT_TOO_LARGE` concerns the **entire envelope**, not just section body bytes. Warnings/procedures are not clipped; no section is silently omitted. Even a local validator's small individual section sizes do not guarantee that three sections plus metadata fit one wire response. A single oversized section remains unavailable as a whole.
+
+Backend authored errors distinguish invalid input/IDs, invalid or unavailable corpus, oversized output and bounded transient `READ_FAILED`/`READ_TIMEOUT`. Raw SDK diagnostics, keys, body text and unvalidated IDs are not returned. The adapter separately classifies recognized invocation unavailability into bounded read errors with `origin: adapter`; backend errors have `origin: backend`. Permission/invocation and malformed-response failures can remain fatal. These categories are not interchangeable evidence of an empty corpus.
+
+The adapter checks exact operation and document ID, unique section IDs, full section count for descriptions, requested identity/count/order for retrieval, strict response schema and complete response bytes before persistence. It does not persist, deduplicate evidence or stop remote execution. [G11](/guides/orchestrator/agent-loop/#read-only-retrieval-recovery-differs) owns approved read-only reissue, reuse and failure handling; [G12](/guides/orchestrator/persistence-context/) owns selected references.
+
+## Local authoring validation and corpus delivery
+
+The [local index validator][validator] is an authoring utility, not a Lambda entry point. It validates **every indexed document** and exact heading/title selection before optional `--document-id` preview filtering. It resolves safe regular local paths beneath `playbooks/`, reports complete section line/byte/code-point sizes, and can write complete review JSON only under `artifacts/` with directory/path/overwrite guards. It does not automatically delete unrelated files or upload anything.
+
+Repository-root authoring command, identical in PowerShell and Bash; the npm wrapper builds infrastructure TypeScript before running the validator. **It was not executed for this documentation slice.**
+
+```sh
+npm run playbooks:validate -- --index playbooks/index.json
+```
+
+Lambda deployment does **not** publish corpus objects. The reviewed index and referenced Markdown require separately authorized, coordinated publication retaining exact keys/UTF-8/attribution/licenses. Current publication is not atomic across objects. [Existing operations guidance][operations] owns that procedure; this guide adds no upload, cloud validation or automatic publication command.
+
+Read [contracts][contracts] / [index schema][index-contract] → [handler][handler] → [bounded reader][corpus] → [structural extractor][extractor] → [adapter][adapter] → [executor][executor]. Retrieval is untrusted reference material; the copilot recommends human actions and never executes playbook remediation. No corpus text, previews or real outputs are added to site assets/search.
+
+[handler]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/rag-tool/handler.ts
+[config]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/rag-tool/config.ts
+[contracts]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/rag-tool/contracts.ts
+[index-contract]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/rag-tool/index-contract.ts
+[corpus]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/rag-tool/corpus.ts
+[extractor]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/rag-tool/markdown-sections.ts
+[adapter]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/rag-tools.ts
+[executor]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/tools.ts
+[construct]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/rag-tool.ts
+[composition]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/ai-stack.ts
+[orchestrator-construct]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/chat-orchestrator.ts
+[index]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/playbooks/index.json
+[validator]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/bin/validate-playbook-index.ts
+[operations]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Operations.md#playbook-corpus-maintenance

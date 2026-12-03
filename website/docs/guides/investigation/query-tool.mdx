@@ -1,0 +1,146 @@
+---
+title: Query Tool
+description: Follow controlled Athena compilation, private execution lifecycle and bounded typed evidence across the query tool.
+slug: /guides/investigation/query-tool/
+sidebar_label: Query Tool
+---
+
+The query tool is a private Lambda service for approved catalog descriptions, event selections and aggregates. The model proposes typed inputs; application code compiles SQL and controls execution. It is not an arbitrary SQL endpoint or a browser route.
+
+<div className="review-note">
+**G15 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-12-03**, checkout `cd1b7750834ce29d69f9456ce4c331581132b1af`.
+GitHub could not resolve this checkout. Citations use reachable `aebde9509cc65dacce1dbf486d07347b1ebd4acf` after checking identical cited files against checkout and working content. This is source review, not a live catalog, permission or query verification.
+</div>
+
+## Connected path and module ownership
+
+<figure>
+<figcaption><strong>Typed proposal → private operation → controlled SQL → bounded evidence</strong> — the ordered text is the flow's text alternative.</figcaption>
+
+1. The orchestrator's [tool contract][contracts] validates the proposed operation, fields and business constraints; it durably records the complete model response and preparation before dispatch.
+2. [ToolExecutor][tools] invokes only the configured private query Lambda. The [handler][handler] checks trusted configuration and operation-specific request keys again.
+3. `describe_table` reads Glue metadata without scanning events. Event/aggregate operations call the canonical compiler, then start Athena in the configured workgroup and return `SUBMITTED` promptly.
+4. Internal `query_status` recompiles the original approved query, verifies execution identity/context and obtains at most one results page after success.
+5. [boundedResults][results] validates columns/rows, converts scalar values and admits only complete rows within the response budget.
+6. The orchestrator persists validated terminal output and supplies safe references to the model. [G11](/guides/orchestrator/agent-loop/) and [G14](/guides/orchestrator/retry-stop/) own polling, durable recovery and Stop behavior.
+
+</figure>
+
+<div className="architecture-table">
+
+| Defining owner | Types / responsibility |
+| --- | --- |
+| [query-contract.ts][compiler] | `QueryToolRequest`, `EventQueryRequest`, `AggregateQueryRequest`, `CompiledQuery`, `ResultColumn`; runtime compilation/allowlists and output-column contract. It physically lives under CDK source and is also imported by runtime code. |
+| [catalog-schema.ts][catalog] | `TableName`, source-specific column names/types shared by the TypeScript catalog and compiler. Python normalization declarations remain separate. |
+| [query-tool/handler.ts][handler] | Trusted `Configuration`, private operation dispatch, Glue description, Athena start/status/cancel and safe metadata logs. |
+| [query-tool/results.ts][results] | Header/width checks, cell conversion, complete-row byte bounding and truncation. |
+| [orchestrator contracts][contracts] / [tools][tools] | Model-facing schema/compiler approval versus private invocation/checkpoints/results. Provider descriptions are guidance, not execution authority. |
+| [AthenaQueryTool][construct] / [workgroup][workgroup] / [grants][grants] | Identity policy/boundary, enforced result/scan controls and separate Lake Formation authorization. |
+
+</div>
+
+## Five private operations, three model tools
+
+The model may select `describe_table`, `query_events` and `aggregate_events`. Private lifecycle operations `query_status` and `cancel_query` are application-owned; they are neither extra model tools nor HTTP routes. `describe_table` checks that every expected allowlisted data/partition field exists with the expected type, returning authored comments and partition flags. It does not independently certify every extra live column, catalog setting, data object or semantic claim.
+
+The deployment supplies database, workgroup, results bucket/root and query-window cap. Callers cannot choose SQL, database, workgroup, output location or arbitrary identifiers. The runtime validates the approved dev/demo database grammar; the workgroup/bucket come from trusted environment configuration and [CDK references][construct]. Schemas/compiler checks, IAM and Lake Formation grants are independent controls, not interchangeable proofs.
+
+The query role can use the dedicated environment workgroup, approved catalog metadata, Lake Formation data access and `athena-results/` objects. It has no direct raw/normalized/quarantine/evaluation reads. The orchestrator may invoke this Lambda but cannot query Athena or read security-log objects itself; the model has no AWS identity. Data registers `normalized/`; AI grants database DESCRIBE and SELECT/DESCRIBE on four exact tables. [Storage](/architecture/storage/) and [Model and Tools](/architecture/model-and-tools/) explain those boundaries.
+
+An execution ID is not general-purpose authority. Status requires the original approved query and configured workgroup; cancellation requires the configured workgroup/state. The private tool is environment-scoped, not a per-user row-isolation engine. The orchestrator/history ownership controls remain necessary.
+
+## Inputs compile through allowlists
+
+The four tables are `application_events`, `waf_events`, `vpc_flow_events` and `cloudtrail_events`. Common fields include time, severity, activity and provenance; source columns describe different observations. [Source Formats and Mappings](/guides/glue/source-formats/) owns their interpretation, including JSON-text fields and missing values.
+
+`onlyKeys` rejects undeclared operation fields. Column/group lookups use committed names, SQL string literals escape apostrophes, and numeric/time inputs are typed before SQL is assembled. No OR expressions, joins, regex, HAVING, distinct-count, nested JSON predicate language or raw SQL are exposed. Orchestrator schema/compiler rejection can include [sanitized correction hints][validation]; backend authored `INVALID_INPUT` or `SERVICE_ERROR` responses do not promise the same hint envelope.
+
+<div className="architecture-table">
+
+| Input | Current semantics |
+| --- | --- |
+| Time range | Required real UTC ISO strings ending `Z`, optionally 1–3 fractional digits; positive half-open **[start,end)**. Default cap **30 days**, configurable integer **1–366 days**. |
+| Date projection | Supported event dates **2026–2036**. Compiler ORs UTC daily year/month/day partition predicates and ANDs exact timestamp bounds. An end exactly at midnight excludes that next day. |
+| `limit` | Default **25**, integer **1–100**; counts returned event rows or aggregate groups, not distinct people/incidents. |
+| `filters` | At most **eight**, AND-only; `in` accepts **one–ten** typed values. String `eq`/`ne`/`contains`/`starts_with`; numeric/time ordered comparisons; `eq`, `ne`, `in` and explicit null operators as appropriate. |
+| Null operators | `is_null` / `is_not_null` must omit `value` entirely. SQL NULL differs from empty string and text `"null"`; ordinary `ne`/comparisons do not include NULL rows. |
+| Integer literals | Safe integral JS numbers; `int` must fit signed 32-bit. Large `bigint` may use bounded decimal strings within signed 64-bit range instead of unsafe Number precision. |
+| Text literals | At most 1,024 JS string code units, without control characters. JSON-text columns are strings; text matching does not parse them into nested fields. |
+| Event projection | One–twenty requested fields, deduplicated with mandatory `event_uid`, `event_time`, `source_type`, `source_s3_key`, `source_record_ref`. Omitted fields use the approved default projection. |
+| Aggregate grouping/metrics | At most **three distinct grouping-allowlist fields**, **five metrics**. Default `count`; numeric `sum`/`avg`/`min`/`max` require `int`/`bigint`. Duplicate output aliases are rejected. |
+
+</div>
+
+Source event time, prepared dataset range and deployment Region are different facts. Partition pruning limits scan scope; it does not establish that all relevant input objects exist or all events normalized successfully.
+
+Event queries default to `event_time ASC NULLS LAST`; an approved requested sort is followed by `event_uid`, source key and record-reference tie-breaks. IDs can repeat. The service neither deduplicates rows nor promises total ordering among indistinguishable duplicate records. Aggregate ordering is first metric descending/nulls last, then group fields ascending/nulls last. `COUNT(*)` counts matching rows; numeric aggregates follow SQL null semantics and are not distinct-incident or identity counts.
+
+## Two fabricated request examples
+
+These are inert accepted-shape examples, not executed requests or live evidence. Their `operation` field is part of the direct Lambda contract; the orchestrator adds it after selecting a model tool.
+
+```json
+{"operation":"query_events","table":"waf_events","start_time":"2026-09-11T00:00:00Z","end_time":"2026-09-12T00:00:00Z","fields":["action","path"],"limit":2}
+```
+
+The terminal event result's `columns` includes `action`, `path` and all five mandatory provenance fields. Compiler SQL internally uses `LIMIT 3` to detect an extra result; the accepted return limit stays two. No rows or execution IDs are invented here.
+
+```json
+{"operation":"aggregate_events","table":"waf_events","start_time":"2026-09-11T00:00:00Z","end_time":"2026-09-12T00:00:00Z","group_by":["action"],"metrics":[{"function":"count"}],"limit":5}
+```
+
+This yields an aggregate-column contract of `action: string`, `count_rows: bigint`; `count_rows` values return as decimal strings. Each output row is a group, not an individual request or a provenance-bearing event row. A bounded group breakdown does not replace individual payload inspection, and overlapping queries' counts cannot simply be added.
+
+## Submission, status and cancellation
+
+`start` compiles the bounded request and submits with `AwsDataCatalog`, configured database/workgroup, SSE-S3 results under `athena-results/` and result reuse **disabled**. `SUBMITTED`, `result_count: 0` and `truncated: false` mean submission, not a zero-match terminal result. The handler does not wait for completion.
+
+`query_status` requires the original event/aggregate request. It recompiles and compares **exact SQL**, database, catalog and workgroup before reading results. Defaults/projection/sort changes can therefore make a purported original request mismatch. Unknown/unavailable IDs return `QUERY_NOT_FOUND`; `FAILED` has an authored bounded error. Queued/running/cancelled status responses must be interpreted by state, not merely `ok: true`. Only `SUCCEEDED` triggers row fetching.
+
+`cancel_query` checks execution workgroup and current cancellability (`QUEUED`/`RUNNING`), **not status's full original query specification**. Unknown IDs and finished executions are safe no-ops. A completion race on Stop failure is reread before classifying it. `cancellation_requested: true` reports a requested stop using the previously observed state; it does not prove a later `CANCELLED`. Late success, not-found, terminal failure and observed cancellation remain distinct. [G11](/guides/orchestrator/agent-loop/#query-start-checkpoint-and-terminal-evidence) and [G14](/guides/orchestrator/retry-stop/#remote-work-and-local-control-are-not-equivalent) own durable checkpoint/deadline/cleanup decisions.
+
+<div className="architecture-table">
+
+| Clock / guardrail | What it does and does not enforce |
+| --- | --- |
+| Advertised **180-second** query budget | Orchestrator enforces/reconciles execution time from its durable submission checkpoint. The query Lambda does not independently run a 180-second cancellation timer. |
+| **10-second** SDK call signal | Bounds each Athena/Glue call, including backend SDK retries (`maxAttempts: 2`). Not the orchestrator's private-invocation policy or exactly-once Athena execution. |
+| **240-second** query Lambda runtime | Outer CDK invocation ceiling, not a query-duration promise. Athena can continue after invocation returns. |
+| **128 MiB / 134,217,728 scanned bytes** | Enforced workgroup scan cutoff; result root/encryption enforced too. Not a row/model-context limit or hard monthly spending cap. |
+
+</div>
+
+## Complete rows within one bounded page
+
+The compiler fetches `limit + 1` SQL rows. `GetQueryResults` requests `limit + 2`, accounting for the header and extra row, and fetches **one page**. The exact header must match expected output names; admitted rows must match width. A `NextToken` marks truncation; it is not returned as a public pagination cursor or automatically followed.
+
+Rows are kept whole within the **65,536 UTF-8 JSON envelope-byte** budget. `truncation_reason` is `row_limit` for excess rows/next page, or `response_size` when adding a complete row would exceed bytes. Even zero returned rows can mean that the first row could not fit. `result_count` is rows actually returned, not all matching events or table size.
+
+<div className="architecture-table">
+
+| Athena cell / output | Conversion and interpretation |
+| --- | --- |
+| Absent cell value | SQL null → JSON `null`, not empty text or zero. |
+| `int` | Checked integral safe Number; malformed values fail rather than coerce. |
+| `bigint` / decimal aggregate | Remain strings to avoid rounding. Average aliases use `decimal`; sums/counts use `bigint`. |
+| Timestamp | Checked returned timestamp shape, `T`/`Z` UTC labeling, preserving returned fractional precision up to nine digits; not a fresh source-time validation. |
+| String / JSON-text evidence | Retained as untrusted text, not automatically parsed or executed. |
+| Safe execution metadata | ID/state, submitted/completed time, duration, bytes scanned, deadline/count/truncation; excludes SQL, raw service diagnostics and result URLs. |
+
+</div>
+
+A complete result is complete only under its filters/range/projection. A truncated result cannot establish overall absence or exact population size; another separately complete aggregate can still be useful within its own scope. Disclosure of unresolved gaps matters. [G18](/guides/glue/source-formats/) explains source/null semantics, and [G12](/guides/orchestrator/persistence-context/) explains terminal evidence selection. The handler's metadata logs are operational diagnostics, not query evidence or proof of live permission parity.
+
+Read [compiler][compiler] → [handler][handler] → [result conversion][results] → [orchestrator execution][tools], with [catalog][catalog], [IAM][construct], [Lake Formation grants][grants] and [workgroup][workgroup] alongside. Exhaustive private operation schemas and symbol reference remain planned.
+
+[compiler]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/query-contract.ts
+[handler]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/query-tool/handler.ts
+[results]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/query-tool/results.ts
+[catalog]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/shared/catalog-schema.ts
+[contracts]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/contracts.ts
+[validation]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/shared/tool-validation.ts
+[tools]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lambdas/ai/chat-orchestrator/tools.ts
+[construct]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/athena-query-tool.ts
+[grants]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/lake-formation-grants.ts
+[workgroup]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/data/application-athena.ts

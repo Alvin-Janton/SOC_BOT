@@ -24,6 +24,10 @@ const sidebars: SidebarsConfig = {documentation: [
       link: {type: 'doc', id: 'guides/orchestrator'},
       items: ['guides/orchestrator/request-streaming', 'guides/orchestrator/agent-loop',
         'guides/orchestrator/persistence-context', 'guides/orchestrator/private-responses', 'guides/orchestrator/retry-stop']},
+    {type: 'category', label: 'Investigation Tools', collapsed: false,
+      items: ['guides/investigation/query-tool', 'guides/investigation/playbooks']},
+    {type: 'category', label: 'Glue', collapsed: false,
+      link: {type: 'doc', id: 'guides/glue'}, items: ['guides/glue/source-formats']},
   ]},
 ]};
 export default sidebars;

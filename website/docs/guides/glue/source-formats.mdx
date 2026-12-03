@@ -1,0 +1,254 @@
+---
+title: Source Formats and Mappings
+description: Compare all four prepared source contracts, persisted columns, UTC/null/provenance behavior and exact severity precedence.
+slug: /guides/glue/source-formats/
+sidebar_label: Source Formats and Mappings
+---
+
+Normalized sources share an envelope, not an identical observation. Application and WAF rows describe HTTP-related occurrences; VPC describes a flow interval; CloudTrail describes API/activity events. IDs, status, time and severity must be interpreted in that source's context.
+
+<div className="review-note">
+**G18 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-12-03**, checkout `cd1b7750834ce29d69f9456ce4c331581132b1af`.
+GitHub could not resolve the checkout. Citations use reachable `aebde9509cc65dacce1dbf486d07347b1ebd4acf` after identical cited-file checks. Examples are newly fabricated, inert structural illustrations, not copied fixtures, normalized output captures or evidence of a live run.
+</div>
+
+## Sources, readers and record grain
+
+<div className="architecture-table">
+
+| Raw folder / extension | Deployed reader | `source_type` / catalog table |
+| --- | --- | --- |
+| `raw/app/`, `.jsonl` | Recursive Spark text lines → application parser | `app` / `application_events`; HTTP request occurrence. |
+| `raw/waf/`, `.jsonl` | Recursive Spark text lines → native WAF parser | `waf` / `waf_events`; WAF request/action/rule occurrence. |
+| `raw/vpc/`, `.log` | Whole object → one-based physical lines → version-2 parser | `vpc_flow` / `vpc_flow_events`; flow interval, not one packet or HTTP request. |
+| `raw/cloudtrail/`, prepared `.jsonl` | Whole object → nonblank physical lines → CloudTrail parser | `cloudtrail` / `cloudtrail_events`; one prepared API/activity event, not a native gzip `Records` envelope. |
+
+</div>
+
+[job.py][job] and [routing.py][routing] own framing/dispatch; [validation.py][validation] owns input checks. Valid records partition by normalized **UTC event date**. Rejected records instead use a valid dated filename fallback, which need not equal a valid event's date. [G17](/guides/glue/) explains batch thresholds and nontransactional output writes.
+
+## Common envelope and independent declarations
+
+The following covers every [common Python column][common] and the date helpers. [TypeScript catalog declarations][catalog] are the canonical query/catalog allowlists, maintained separately from Python schemas/transforms; agreement is reviewed, not automatically generated. Nullable Spark schemas do not guarantee that all wrong-type input becomes null or quarantine.
+
+<div className="architecture-table">
+
+| Column(s) / type | Mapping and interpretation |
+| --- | --- |
+| `event_uid` — string | SHA-256 of source-specific identity inputs below; not a universal unique occurrence or join key. |
+| `event_time` — timestamp | Validated source time converted to UTC; naive Python datetime for Spark UTC. Source time, not ingestion time. |
+| `source_type` — string | Source constants in the table above, especially folder `vpc` versus type `vpc_flow`. |
+| `activity_name`, `activity_id` — string | Derived per-source labels below; not OCSF numeric class/category IDs. |
+| `status` — string | HTTP response, WAF action, flow disposition or CloudTrail failure mapping; never a universal attack outcome. |
+| `severity_id` — int; `severity` — string | 0 Unknown, 1 Informational, 2 Low, 3 Medium, 4 High, 5 Critical; exact current precedence below. |
+| `severity_source` — string | JSON **text** explaining version/rule/matches or evidence; not a nested Parquet struct or independent proof. |
+| `src_ip`, `dst_ip` — string | Source-specific address/text mapping; CloudTrail source may be a service identifier, not an IP. No inferred destination for App/WAF/CloudTrail. |
+| `actor`, `resource`, `request_id` — string | Source-derived identity/resource/request references below; often null and not necessarily verified identity or unique requests. |
+| `source_s3_key`, `source_record_ref` — string | Raw object key plus source-specific reference; use together. No bucket name in the key. |
+| `raw_event` — string | App/WAF selected evidence JSON, VPC exact line, CloudTrail full reserialized JSON; these preservation guarantees differ. |
+| `schema_version` — int | Constant **1**, distinct from native WAF/CloudTrail/VPC format versions and severity rule versions. |
+| `year`, `month`, `day` — string helpers | Zero-padded UTC `YYYY`/`MM`/`DD`; drive S3 paths/projected partitions and are omitted from ordinary written Parquet columns. |
+
+</div>
+
+Missing fields, explicit nulls, invalid types and defaults vary by source. Strings containing JSON remain strings in Athena; SQL NULL is distinct from `"null"` text or an empty string. [Query Tool](/guides/investigation/query-tool/#inputs-compile-through-allowlists) explains scalar/null filters and bounded evidence consequences.
+
+## Identity, time and provenance matrix
+
+<div className="architecture-table">
+
+| Source | Event time / activity / status | Common evidence and stable identity inputs |
+| --- | --- | --- |
+| App | Aware `event_time` → UTC. `HTTP <upper method>` / `app_http_<lower method>`; status success iff HTTP code is below 400. | `src_ip ← source_ip`, `dst_ip = null`, `actor ← session_id`, `resource ← nonempty raw_url or path`, `request_id/ref ← request_id`; hash `app:<key>:<request_id>`. |
+| WAF | Nonnegative epoch **milliseconds** `timestamp` is canonical; supplied ISO `event_time` must agree exactly. `WAF <action>` / `waf_<lower action>`; ALLOW/BLOCK/other → allowed/blocked/unknown. | `src_ip ← httpRequest.clientIp`, destination/actor null, resource URI, request ID/ref native requestId; hash `waf:<key>:<requestId>`. |
+| VPC | Required `start` epoch **seconds** → UTC; partition by start even if end crosses midnight. `VPC Flow <action or UNKNOWN>` / `vpc_flow_<lower action or unknown>`; ACCEPT/REJECT/null → allowed/blocked/unknown. | Addresses ← srcaddr/dstaddr, actor/request ID null, resource interface; ref one-based physical line; hash `vpc:<key>:<line>:<exact raw line>`. |
+| CloudTrail | Aware `eventTime` → UTC. Name native eventName; ID lowercased service/event with non-alphanumeric runs replaced by `_`, dropping `.amazonaws.com` from service. | Source text sourceIPAddress, destination null; actor nonempty identity ARN then username else null. Resource first nonempty `resources[].ARN`, else S3 bucket/key URI when applicable. Request ID native requestID; ref eventID; hash `cloudtrail:<key>:<eventID>`. |
+
+</div>
+
+App/WAF/CloudTrail duplicates are retained and can share deterministic IDs. No deduplication, guaranteed uniqueness or request-ID-only join follows. VPC identical text at different physical lines has different IDs; changed raw bytes/terminators can change its hash. Raw file key paths must match for local/deployed key-derived parity.
+
+Rejected App/WAF references hash `<key>:<raw line>`; rejected CloudTrail/VPC references are physical line numbers as text. VPC numbering counts blank/rejected predecessors and preserves exact terminators. Valid CloudTrail references use eventID rather than line number. Invalid URIs, missing required line context or unusable dated filename fallback are not ordinary successful quarantine paths.
+
+## Application fields and validation
+
+[Application parser][validation] requires aware event_time, nonempty request_id/method/path and exact-int status_code **100–599**; booleans are not integers. HTTP success (`status_code < 400`) is not authentication/transaction/exploit success. Optional latency/response-size/source-line values are checked for exact-int type, but not every semantic/range bound. Optional parameter/header/geo fields must be dictionaries when nonnull. Other optional scalars are not subject to a blanket string validator/coercion; malformed values can fail later transformation/Spark materialization.
+
+<div className="architecture-table">
+
+| Persisted App columns / types | Raw mapping / null behavior |
+| --- | --- |
+| `method`, `path` — string | Required same-named values retained; only derived activity changes case. |
+| `raw_url`, `query_string`, `body`, `host`, `scheme`, `http_version`, `user_agent`, `session_id` — string | Same-named `record.get`; absent/explicit null → null; optional source types are not globally normalized. |
+| `status_code` — int | Required exact integer and HTTP range. |
+| `latency_ms` — int; `response_bytes` — bigint | Same-named optional exact-int source values; absent/null → null. No inference of latency, sensitive content or stolen bytes. |
+| `query_params`, `body_params`, `headers`, `source_geo` — string | Nonnull dictionary → sorted-key Unicode-preserving JSON text; absent/null → null. |
+| `source_dataset`, `target_service`, `target_instance_id`, `alb_name` — string | Same-named optional values. |
+| `source_account_id`, `source_aws_region`, `source_environment` — string | `account_id`, `aws_region`, `environment`; observed source attributes, not application's deployment account/Region/dev-demo. |
+
+</div>
+
+[normalize_application][app] retains a `raw_event` subset of supplied `raw_request_line`, `query_string`, `body`, `headers`, serialized as sorted-key JSON. It is **not the full raw JSON**. Top-level synthetic attack/is_malicious/scenario/matched-annotation fields are neither severity inputs nor selected normalized columns. Source filename/line-start/line-end are not output columns. This selective mapping is not a universal secret scrubber for evidence inside retained request fields.
+
+## WAF fields and validation
+
+The parser requires native `httpRequest` object, nonblank requestId/clientIp/httpMethod/uri, valid client IP, nonblank action and exact nonnegative integer timestamp in milliseconds. Optional ISO time, if supplied (including null), must parse with a timezone and agree exactly. Supplied rule arrays must be lists of objects; **explicit null arrays fail**, while absent arrays produce nullable output. Headers default to `[]` only when missing; present null/wrong shape fails. Optional native string fields, integer formatVersion and nullable responseCodeSent are checked; response code, when present, must be 100–599.
+
+<div className="architecture-table">
+
+| Persisted WAF columns / types | Native mapping |
+| --- | --- |
+| `timestamp` — bigint; `format_version` — int | `timestamp`, `formatVersion`; native time/format separate from normalized schema_version. |
+| `web_acl_id`, `action`, `terminating_rule_id`, `terminating_rule_type` — string | `webaclId`, `action`, `terminatingRuleId`, `terminatingRuleType`. |
+| `response_code_sent` — int | `responseCodeSent`; WAF response metadata, not the application's HTTP status. Missing/null → null. |
+| `labels`, `terminating_rule_match_details`, `non_terminating_matching_rules`, `rule_group_list`, `rate_based_rule_list` — string | Corresponding native camelCase arrays → sorted-key JSON text, or null if absent. Nested native evidence is retained, not flattened into an invented verdict. |
+| `http_source_name`, `http_source_id` — string | `httpSourceName`, `httpSourceId`. |
+| `method`, `path`, `query_string`, `country`, `http_version` — string | `httpRequest.httpMethod`, `.uri`, `.args`, `.country`, `.httpVersion`. Optional absent/null native scalars remain null. |
+| `headers` — string | Native name/value array serialized as JSON text, default `"[]"` only when absent. |
+
+</div>
+
+[normalize_waf][waf] selects declared native action/rule/source fields and request ID/IP/method/URI/args/country/headers/version for `raw_event`. It is not full original JSON and contains no full application response body. Native WAF match labels/details are evidence from the source, unlike App's synthetic top-level annotations; they are not removed merely because they describe a match. Unselected arbitrary top-level annotations are not part of the declared mapping.
+
+## VPC version-2 fields and validation
+
+[parse_vpc_record][validation] splits whitespace into **exactly fourteen positional fields**. A dash becomes null only where permitted; version/start/end are required. Version must be 2. Account remains text: twelve ASCII digits, `unknown` or null. Interface must have the accepted `eni-` alphanumeric suffix; addresses use IP validation. Numeric fields are unsigned, with the bounds below; supported action/log-status values are separately checked. End must be at least start, and epoch values must convert to UTC datetimes.
+
+<div className="architecture-table">
+
+| Positions → persisted VPC columns / types | Bounds / mapping |
+| --- | --- |
+| 1 `flow_log_version` — int | Required exact 2. |
+| 2 `account_id`, 3 `interface_id` — string | Observed interface account/identifier, not a person or deployment identity. Dash → null. |
+| 4 `srcaddr`, 5 `dstaddr` — string | Valid available IPs; also mapped to common src_ip/dst_ip. |
+| 6 `srcport`, 7 `dstport` — int | Available values **0–65,535**. |
+| 8 `protocol` — int | Available IP protocol number **0–255**, not a protocol name. |
+| 9 `packets`, 10 `bytes` — bigint | Available counts **0–9,223,372,036,854,775,807**; nullable. Byte count alone is not stolen-data volume. |
+| 11 `start`, 12 `end` — bigint | Required epoch seconds within the same signed-bigint nonnegative bound plus datetime-conversion bound; end ≥ start. |
+| 13 `action`, 14 `log_status` — string | ACCEPT/REJECT/null and OK/NODATA/SKIPDATA/null respectively. Disposition differs from collection status. |
+
+</div>
+
+[normalize_vpc][vpc] retains all fourteen parsed native fields and the exact original line, including its terminator, in `raw_event`. A blank/header/unsupported-version line is rejected with physical provenance when date fallback is available. No direction, workload owner, malicious IP range, geography or individual HTTP-request interpretation is inferred.
+
+## CloudTrail fields and validation
+
+Prepared JSONL contains one event object per nonblank line, not a native AWS export wrapper. Required nonblank eventTime/eventSource/eventName/eventID and `userIdentity` object allow sparse nested identity. Explicit optional request/response/additional/session/issuer objects and declared scalar string fields are validated when nonnull. Nonfinite JSON values are rejected, including nested NaN/Infinity. Missing optional evidence remains missing/null; it is not inferred from other events.
+
+<div className="architecture-table">
+
+| Persisted CloudTrail columns / types | Mapping / fallback |
+| --- | --- |
+| `event_version`, `event_source`, `event_name`, `aws_region`, `user_agent` — string | Native eventVersion/eventSource/eventName/awsRegion/userAgent. Event version remains text; native Region need not equal deployment Region. |
+| `identity_type`, `identity_user_name` — string | userIdentity.type/userName; null if unavailable. Username is not inferred from ARN/sessionIssuer. |
+| `identity_account_id` — string | Nonempty userIdentity.accountId, else recipientAccountId. Source account evidence, not deployment account. |
+| `error_code`, `error_message` — string | errorCode/errorMessage. Nonempty either marks failure; missing/null/empty alone does not. |
+| `s3_bucket_name`, `s3_object_key`, `s3_prefix` — string | requestParameters.bucketName/key/prefix **only for eventSource=s3.amazonaws.com**; otherwise null. Optional supplied S3 scalars must be strings. |
+| `bytes_transferred_out` — bigint | additionalEventData.bytesTransferredOut; nullable exact-int `0 ≤ value < 2^63`, booleans rejected. This column can be copied for any service; the Critical rule additionally requires successful S3 GetObject. |
+
+</div>
+
+Common status is failure when errorCode or errorMessage is nonempty, or responseElements.ConsoleLogin equals exact `Failure`; otherwise success. Absent/null responseElements is supported. Source IP text may be a service name; no universal IP-address validation is imposed on it.
+
+[normalize_cloudtrail][cloudtrail] uses the first nonempty string `resources[].ARN`; otherwise S3 parameters can produce `s3://<bucket>/<key>` or bucket URI. Actor prefers nonempty identity ARN then username. Full original event is reserialized as sorted-key Unicode JSON with nonfinite values forbidden for `raw_event`: semantic JSON evidence is retained, **not source whitespace/key order or original byte-for-byte text**. This full-event retention is not App/WAF's selected projection or a general annotation/secret-removal promise.
+
+## Severity precedence and limits
+
+The following is the exact current implementation in [severity.py][severity] and [VPC transform][vpc], not general threat intelligence. Evaluate each source's rows in order. No match/Informational proves benignness, and High/Critical, HTTP 200, ALLOW or positive bytes do not establish exploitation, compromise or exfiltration.
+
+<div className="architecture-table">
+
+| Source / version | Ordered condition | Output / rule |
+| --- | --- | --- |
+| App `app_rules_v2` | Observed suspicious request match and **exact HTTP 200** | **4 High**, `suspicious_request_http_200`. |
+| App | Match with any other response, including 302 | **3 Medium**, `suspicious_request_other_status`. |
+| App | No match, status ≥500; else 401/403; else routine | **2 Low** `server_error`; **2 Low** `authentication_or_access_denied`; **1 Informational** `routine_request`. |
+| WAF `waf_rules_v1` | ALLOW with native match evidence; else ALLOW without match | **4 High** `allowed_rule_match`; **1 Informational** `allow_without_match`. |
+| WAF | BLOCK with match; else unsupported action or missing match | **3 Medium** `blocked_rule_match`; **0 Unknown** `unsupported_action_or_missing_match`. BLOCK alone is not a match. |
+| VPC `vpc_rules_v1` | Every valid flow | **1 Informational**, `flow_context_only`; flow action/addresses alone do not establish maliciousness. |
+| CloudTrail `cloudtrail_rules_v1` | No exact configured prepared-dataset indicator match | **1 Informational**, `no_known_indicator`, regardless of status. |
+| CloudTrail | Match + successful S3 **GetObject** + positive transferred-out bytes | **5 Critical**, `known_indicator_s3_object_transfer`. |
+| CloudTrail | Match + successful S3 **ListObjects or ListBuckets** | **4 High**, `known_indicator_s3_listing`. Other listing API names are not automatically included. |
+| CloudTrail | Match + failed ConsoleLogin; else any other matched activity | **3 Medium** `known_indicator_login_failure`; **3 Medium** `known_indicator_activity`. Error-only S3 activity cannot take successful High/Critical branches. |
+
+</div>
+
+App evidence collection examines path/raw_url/query_string/body/raw_request_line, headers and every query/body parameter key/value separately. It matches case-insensitively over original and up to **three successive URL-decoded forms**, keeping distinct `(attack_type, indicator, location)` tuples without payload text. Safe parameter names remain in locations; unsafe names use positional fallback. Synthetic labels never select severity. SQLi/XSS/CRLF/sensitive-file/command indicators are bounded heuristics, not exploit verification.
+
+WAF match evidence includes a non-default terminating rule, terminating match details, nonterminating rules, nested group matches, rate rules or labels. A nonterminating COUNT match can coexist with final ALLOW. The JSON-text explanation retains version/rule/action/native evidence; it does not run App signatures against WAF traffic.
+
+CloudTrail matches exact **fixed prepared-data IP/ARN sets** at sourceIPAddress, identity ARN or session-issuer ARN, then combines API/status/transfer evidence. Those identifiers are intentionally not reproduced here as a detector recipe or ground truth. `severity_source` retains matched field/value/evidence in runtime data; that does not authorize publishing actual records. Current rules do not generalize to unfamiliar principals/IPs or arbitrary AWS events.
+
+## Fabricated examples and null/reject distinctions
+
+All examples below are inert and newly authored. Outputs are **selected mapped fields**, not complete schema records. Event digests are deliberately omitted, not invented. JSON timestamps illustrate UTC values; production uses typed Parquet timestamps, and date helpers become partition paths. Each example assumes its shown dated source key and no unshown input.
+
+### Application occurrence
+
+```json
+{"event_time":"2026-09-01T00:00:00Z","request_id":"example-app-1","method":"GET","path":"/health","status_code":200}
+```
+
+With key `raw/app/2026-9-01.jsonl`, selected output:
+
+```json
+{"event_time":"2026-09-01T00:00:00Z","source_type":"app","activity_name":"HTTP GET","activity_id":"app_http_get","status":"success","severity_id":1,"severity":"Informational","severity_source":"{\"rule_version\":\"app_rules_v2\",\"rule\":\"routine_request\",\"matches\":[]}","src_ip":null,"actor":null,"resource":"/health","request_id":"example-app-1","source_s3_key":"raw/app/2026-9-01.jsonl","source_record_ref":"example-app-1","raw_event":"{}","year":"2026","month":"09","day":"01"}
+```
+
+### WAF occurrence
+
+```json
+{"timestamp":1788220800000,"action":"ALLOW","httpRequest":{"requestId":"example-waf-1","clientIp":"192.0.2.10","httpMethod":"GET","uri":"/health"}}
+```
+
+With key `raw/waf/2026-9-01.jsonl`, selected output:
+
+```json
+{"event_time":"2026-09-01T00:00:00Z","source_type":"waf","activity_name":"WAF ALLOW","activity_id":"waf_allow","status":"allowed","severity_id":1,"severity":"Informational","src_ip":"192.0.2.10","actor":null,"resource":"/health","source_s3_key":"raw/waf/2026-9-01.jsonl","source_record_ref":"example-waf-1","headers":"[]","labels":null,"response_code_sent":null,"year":"2026","month":"09","day":"01"}
+```
+
+### VPC interval
+
+This fabricated physical line has a terminating LF and is line 2 of `raw/vpc/2026-9-01.log`:
+
+```text
+2 unknown eni-example1 192.0.2.10 198.51.100.20 50000 443 6 2 240 1788220800 1788220860 ACCEPT OK
+```
+
+Selected output, with source counters kept as typed integers:
+
+```json
+{"event_time":"2026-09-01T00:00:00Z","source_type":"vpc_flow","status":"allowed","severity_id":1,"severity":"Informational","actor":null,"request_id":null,"resource":"eni-example1","account_id":"unknown","start":1788220800,"end":1788220860,"packets":2,"bytes":240,"source_s3_key":"raw/vpc/2026-9-01.log","source_record_ref":"2","raw_event":"2 unknown eni-example1 192.0.2.10 198.51.100.20 50000 443 6 2 240 1788220800 1788220860 ACCEPT OK\n","year":"2026","month":"09","day":"01"}
+```
+
+### Prepared CloudTrail event
+
+```json
+{"eventTime":"2026-09-01T00:00:00Z","eventSource":"iam.amazonaws.com","eventName":"GetUser","eventID":"example-event-1","sourceIPAddress":"service.example.invalid","userIdentity":{"type":"AWSService"}}
+```
+
+With key `raw/cloudtrail/2026-9-01.jsonl`, selected output:
+
+```json
+{"event_time":"2026-09-01T00:00:00Z","source_type":"cloudtrail","activity_name":"GetUser","activity_id":"iam_getuser","status":"success","severity_id":1,"severity":"Informational","src_ip":"service.example.invalid","actor":null,"resource":null,"identity_type":"AWSService","identity_user_name":null,"identity_account_id":null,"s3_bucket_name":null,"bytes_transferred_out":null,"source_s3_key":"raw/cloudtrail/2026-9-01.jsonl","source_record_ref":"example-event-1","year":"2026","month":"09","day":"01"}
+```
+
+### Missing is not invalid or zero
+
+For the CloudTrail example, `bytesTransferredOut: null` remains unknown; a string `"240"` or boolean is rejected as `invalid_bytesTransferredOut`, not coerced. A malformed CloudTrail line at physical line 3 with the dated key above produces a quarantine dictionary with that source key, reference `"3"`, source error code, original rejected text and filename-derived date helpers. The actual raw rejected text is deliberately not shown. Removing its dated filename does not produce a guessed date: fallback fails. For WAF, absent headers become JSON text `"[]"`, whereas explicit null headers reject. For App, absent/null maps remain SQL null, whereas `{}` becomes string `"{}"`.
+
+The source tables preserve different evidence, not automatic correlations or proof of maliciousness. Read [parsers][validation] → per-source transforms/schemas below → [catalog][catalog] → [Query Tool](/guides/investigation/query-tool/). [Glue Normalization](/guides/glue/) owns date/threshold/write behavior. Raw/quarantine fields may contain sensitive, untrusted content; no actual dataset, procedure, diagnostic capture or evaluation answer is published by this guide.
+
+[job]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/job.py
+[routing]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/routing.py
+[validation]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/validation.py
+[common]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/schemas/common.py
+[catalog]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/shared/catalog-schema.ts
+[app]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/transforms/app.py
+[waf]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/transforms/waf.py
+[vpc]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/transforms/vpc.py
+[cloudtrail]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/transforms/cloudtrail.py
+[severity]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/severity.py
+
+Python schemas: [App](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/schemas/app.py), [WAF](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/schemas/waf.py), [VPC](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/schemas/vpc.py), [CloudTrail](https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/schemas/cloudtrail.py).

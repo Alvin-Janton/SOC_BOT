@@ -1,0 +1,155 @@
+---
+title: Glue Normalization
+description: Trace the shared on-demand job from source selection through validation, date batches and nontransactional Parquet replacement.
+slug: /guides/glue/
+sidebar_label: Glue Normalization
+---
+
+One on-demand PySpark job prepares four source-specific evidence tables before investigation. It reads prepared raw objects, validates/maps observations and writes Snappy Parquet or quarantine. A later chat query reads prepared data; it does not start ETL or live collection. [Data Pipeline](/architecture/data-pipeline/) owns the architectural map; [Source Formats and Mappings](/guides/glue/source-formats/) owns individual field meanings.
+
+<div className="review-note">
+**G17 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-12-03**, checkout `cd1b7750834ce29d69f9456ce4c331581132b1af`.
+GitHub could not resolve this checkout. Citations use reachable `aebde9509cc65dacce1dbf486d07347b1ebd4acf` after identical cited-file checks. No normalizer, Spark job, local dataset tool, cloud operation or parity run was executed for this page.
+</div>
+
+## Job lifecycle and code responsibilities
+
+<figure>
+<figcaption><strong>Validated roots → source readers → classified rows → date batches → sequential writes</strong> — the ordered text is the flow's text alternative.</figcaption>
+
+1. [parse_config][config] produces immutable `JobConfig`, validating exact same-bucket roots, mode, dates, schema version and rejection threshold.
+2. [job.main][job] probes only selected approved source roots. Missing explicit single-source input fails; root scope skips absent supported roots and fails if none are usable.
+3. App/WAF use recursive JSONL line reads; prepared CloudTrail JSONL and VPC log objects use whole-object readers. Source URI determines routing, not guessed record content.
+4. [routing][routing] invokes source parser/normalizer and returns `(source, disposition, dictionary)`. Classified rows persist in Spark memory/disk; [source_frames][job] materializes explicit valid/quarantine schemas.
+5. For each source, union valid/rejected input dates, select full/incremental scope, check batch size, count rows and enforce rejection fraction. **All selected batches pass before any output write.**
+6. For each selected source/date, write normalized then quarantine destinations sequentially in overwrite mode. Unpersist frames/classified rows in cleanup; this is not an atomic multi-output commit.
+
+</figure>
+
+<div className="architecture-table">
+
+| Owner | Caller / responsibility |
+| --- | --- |
+| [job.py][job] | Glue/PySpark entry, `spark_schema`, `source_frames`, source union, selected-date counts and partition writes. |
+| [config.py][config] | CLI/Glue arguments → `JobConfig`; exact URI roots and source selection. |
+| [routing.py][routing] | Object key validation → source dispatch, physical line handling where needed and dated quarantine fallback. |
+| [validation.py][validation] | Untrusted text → validated source dictionary and aware UTC event timestamp. |
+| [transforms][app] / [schemas][common] / [severity][severity] | Per-source common/native output, explicit types and versioned classification. G18 links each source owner. |
+| [ApplicationGlue][construct] / [catalog-schema.ts][catalog] | Script/library packaging, role/job settings, authored catalog/projection/comments. Not runtime schema discovery. |
+| [run_local.py][runner] / [compare_parquet.py][compare] / [parquet_analysis.py][inspect] | Separate local JSONL exercise, supported offline row comparison and read-only table display. Not deployed Spark execution. |
+
+</div>
+
+The common envelope is OCSF-aligned, **not full OCSF compliance**. Source schemas remain separate. TypeScript catalog/query declarations and Python normalization schemas are independent declarations requiring reconciliation; no automatic equivalence generator keeps them synchronized.
+
+## Arguments and selected inputs
+
+These are source defaults/constraints, not live job instructions. S3 examples use schematic placeholders, never a deployed bucket.
+
+<div className="architecture-table">
+
+| Argument | Accepted behavior / CDK default |
+| --- | --- |
+| `--JOB_NAME` | Required by argument resolution; managed Glue job supplies its name. |
+| `--input_prefix` | `s3://<data-bucket>/raw/` or exact `raw/app/`, `raw/waf/`, `raw/vpc/`, `raw/cloudtrail/`; root is default. Trailing slash normalized. |
+| `--output_prefix`, `--quarantine_prefix` | Exact `normalized/` and `quarantine/` roots in the **same bucket** as input; these are defaults too. No per-source/arbitrary destination override. |
+| `--mode` | `full` default, or `incremental`. Full forbids a nonempty dates set; incremental requires one. |
+| `--dates` | Optional comma-separated real UTC dates in `YYYY-MM-DD`; deduplicated/trimmed. Incremental intersects these with input-backed valid/rejected dates. |
+| `--schema_version` | Only `1`; also the default. |
+| `--max_invalid_fraction` | Float in **[0,1]**, default **0.05**. Failure occurs when rejected/total is **greater than**, not equal to, the threshold. |
+
+</div>
+
+Input URI validation rejects query/fragment, inconsistent buckets and unsupported roots. [source_key][routing] additionally rejects unsupported object paths, dot/empty segments and mismatching expected buckets. `source_input` creates approved source-root paths rather than listing the bucket or arbitrary `raw/` contents. An existing source directory with no matching records can still result in no usable batches; it is not a successful empty normalization.
+
+`full` reads supported source roots and chooses all available input-backed dates. `incremental` still scans the selected roots **before date selection**; it is neither a bookmark nor changed-object-only reader. Selection is based on normalized event UTC dates or rejected-record filename fallback dates, not necessarily filename date for valid rows.
+
+## Reader framing and typed frames
+
+App/WAF are recursive `*.jsonl` Spark text rows; their `input_file_name` supplies the URI. VPC `*.log` and CloudTrail `*.jsonl` each read one whole object into a Spark row, then enumerate physical lines. Prepared whole objects must fit executor memory. There is no implemented native CloudTrail gzip `Records` adapter or generalized streaming/compression parser to assume here.
+
+The classifier validates source/provenance, then handles expected `ValueError` parser/normalizer rejection using quarantine fields: source key, source reference, error code, raw text and date helpers. Invalid source URI, missing physical-line context or unavailable/invalid dated filename fallback can instead fail the job. Unhandled transform, Spark type/materialization, memory and I/O failures are not guaranteed to become quarantine.
+
+Spark schemas explicitly map `string`, `int`, `bigint`, `timestamp` to nullable fields. Source validation, dictionary transformation and Spark materialization are distinct stages: a nullable output column does not imply arbitrary wrong-type input is accepted, nor does the parser strictly validate every optional value. Timestamps are normalized to UTC, then represented as naive Python datetimes with Spark session time zone **UTC**. String `year`/`month`/`day` helpers drive paths and selection; the write selects only persisted data columns, so these helpers are not ordinary Parquet row columns.
+
+## Date batches, thresholds and replacement
+
+For each source, the available set is the **union of valid and rejected dates**. Full uses it; incremental intersects it with requested dates. Each selected batch allows at most **366 days**. Rejection fraction uses that source's valid/rejected counts over selected dates. A rejected-only date is still input-backed and can write an empty normalized counterpart. No batches for requested dates is a failure, not permission to clear them.
+
+After all batches pass, sorted dates write to:
+
+```text
+normalized/<source>/year=YYYY/month=MM/day=DD/
+quarantine/<source>/year=YYYY/month=MM/day=DD/
+```
+
+Both selected frames use overwrite mode and Snappy, including empty counterparts. There is **no deduplication**, whole-prefix deletion, global replace or append-only guarantee. Unselected sources/dates remain untouched. Full mode does not clear dates without current input; incremental does not erase nonexistent requested dates.
+
+<div className="architecture-table">
+
+| Failure point | Output / interpretation |
+| --- | --- |
+| Invalid arguments, no usable inputs/dates | Fail before planned writes; do not reinterpret as a successful no-op or cleanup. |
+| Parser reject with valid filename fallback | Classified quarantine; counts toward selected-date rejection threshold. Raw input is unchanged. |
+| Per-source date cap / rejection fraction exceeded | No selected-source write begins, because validation completes across batches first. |
+| Unhandled transform/materialization failure | Job can fail rather than quarantine everything; no claim of total parser coverage. |
+| Normalized/quarantine/source/date write failure | Earlier replacements may already exist. No automatic rollback, atomic staging swap or all-or-nothing recovery. |
+| Reported counts / success | Describes this run's selected counts; not proof of byte-identical files, exactly-once output, full deployed parity or completeness. |
+
+</div>
+
+Rerunning is intended to replace input/date-scoped destinations, not reproduce identical Parquet filenames/bytes. Mixed or partial outputs after failure require deliberate operator review. This guide adds no cloud rerun, upload, delete or start-job recipe.
+
+## Packaging, runtime identity and consumers
+
+[ApplicationGlue][construct] packages `job.py` as a separate script asset and the library directory as an archive, excluding `job.py`, the whole `test/` subtree, caches and `.pyc` files from that library. [Foundation boundary composition][boundary] supplies the runtime maximum; the job role's narrower identity policy selects source/output/artifact/log scope. An allowed boundary action is not itself a grant.
+
+<div className="architecture-table">
+
+| Setting / authority | Current source configuration |
+| --- | --- |
+| Job engine / capacity | **Glue 5.0**, Python **3**, two **G.1X** workers, on-demand shared job; historical APP resource name retained despite four sources. |
+| Run bounds | **One concurrent run**, **zero automatic job retries**, **30-minute timeout**, bookmarks disabled; no scheduled trigger/crawler. |
+| Job object permissions | Read `raw/{app,waf,vpc,cloudtrail}/*`; read/write/delete normalized/quarantine equivalents; list only those source roots/descendants; bucket location, exact published script/library objects and managed run-log streams. No raw writes or hidden evaluation access. |
+| Logs | CDK-managed error/output groups under the environment-qualified job log prefix; one-week retention, dev destroy/demo retain. Per-run stream evidence can be sensitive. |
+| Catalog | CDK explicitly declares database/four tables, comments, Parquet SerDe and UTC date projection (2026–2036). Python job does not call catalog APIs or run a crawler. |
+| Lake Formation / Athena | Data [registers normalized prefix][location]; AI [grants the query role][grants]; [workgroup][athena] and [query identity][query-construct] govern consumption. These do not make the Glue role the investigation query identity. |
+
+</div>
+
+The job's data permissions do not include unrestricted bucket listing. Shared class boundaries can be broader than this job's identity policy; effective permission needs both plus service/resource controls. No source inspection here verifies deployed grants, files or settings. [Query Tool](/guides/investigation/query-tool/) explains the separate consumer path.
+
+## Local utilities have different scope
+
+[run_local.py][runner] reuses shared routing/parsers/normalizers without Spark or AWS. It maps `sample_logs_<source>/` beneath a local fixture root to placeholder bucket URIs with logical `raw/<source>/<relative-path>` keys. Same keys/IDs support provenance parity; no production bucket is required. Recursive inputs are sorted; valid/rejected dictionaries become JSONL in separate `output_<source>/` / `quarantine_<source>/`, retaining relative paths and replacing selected files on rerun. Unselected outputs remain unchanged.
+
+The runner validates destinations before opening output: no fixture-directory output, overwrite of an input or alias, or colliding output paths. These safeguards are not atomic file writes; failure can leave partial outputs. It exercises neither deployed full/incremental date selection nor the rejection threshold, Spark schemas, Parquet commits or IAM.
+
+**Reader difference:** local App/WAF/CloudTrail loops skip blank lines. Spark App/WAF lines go directly to classification, so blanks can be rejected; production CloudTrail ignores blanks and VPC enumerates them for quarantine. VPC physical numbering includes blank/rejected predecessors. Local App/WAF uses UTF-8-with-leading-BOM handling and universal newlines; VPC/CloudTrail preserve physical delimiters. Do not assert identical framing/BOM treatment between every local and Spark reader. Retained `glue/README.temp` broadly says blank handling matches Glue; this new guide follows actual source without changing that retained input.
+
+[compare_parquet.py][compare] is offline and currently supports **app, waf and vpc_flow, not CloudTrail**. It compares all persisted fields as a row multiset, preserving duplicate occurrences, exact JSON-text strings, validated integers/nulls and UTC timestamps. Expected date helpers and any retained Hive directory/column partitions must agree with event time. Flattened downloads without partitions cannot establish original S3 placement. It is neither a downloader nor proof of Spark execution/permissions.
+
+[parquet_analysis.py][inspect] reads compatible local Pandas/PyArrow files, concatenates them, stably sorts by `event_time` if present and prints all rows/columns. That output can expose evidence; keep it local. Parquet utilities require optional Pandas/PyArrow dependencies. See the [concise Glue README][readme] for existing local setup/options, with `python` versus `python3` launcher differences; no dataset/tool/install/test run is part of this page's verification.
+
+Read [configuration][config] → [job][job] → [routing][routing] / [validation][validation] → [source mappings](/guides/glue/source-formats/) → [CDK packaging/catalog][construct] → [consumer](/guides/investigation/query-tool/). [Operations][operations] owns deliberate cloud changes. Original raw objects remain unchanged; raw/quarantine/inspection content is sensitive, untrusted material and must not be copied into website assets/search.
+
+[job]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/job.py
+[config]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/config.py
+[routing]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/routing.py
+[validation]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/validation.py
+[app]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/transforms/app.py
+[common]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/schemas/common.py
+[severity]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/severity.py
+[construct]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/data/application-glue.ts
+[catalog]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/shared/catalog-schema.ts
+[runner]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/test/run_local.py
+[compare]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/test/compare_parquet.py
+[inspect]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/test/parquet_analysis.py
+[boundary]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/cicd-foundation/policy-statements.ts
+[location]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/data/lake-formation-location.ts
+[grants]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/lake-formation-grants.ts
+[athena]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/data/application-athena.ts
+[query-construct]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/infra/lib/stacks/ai/athena-query-tool.ts
+[readme]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/glue/README.md
+[operations]: https://github.com/Alvin-Janton/SOC_BOT/blob/aebde9509cc65dacce1dbf486d07347b1ebd4acf/Docs/Operations.md
