@@ -72,20 +72,53 @@ function interaction(step: WalkStep) {
   return {path: route.map((p,i)=>`${i?'L':'M'} ${p.x} ${p.y}`).join(' '), badge};
 }
 
-/** Links complete boundaries by ID; never shows a clipped object preview. */
-function ViewLinks({ids}: {ids: readonly string[]}): React.JSX.Element {
-  return <ul className={styles.links}>{ids.map(id => <li key={id}><a href={`#data-${id}`}>{views[id].title}</a> <code>{id}</code></li>)}</ul>;
+type InlineRole = 'input' | 'output' | 'state' | 'before' | 'after' | 'context';
+interface InlineOccurrence {readonly id: string; readonly stepId: string; readonly viewId: string; readonly alias?: string}
+interface StepOccurrences {
+  readonly input: readonly InlineOccurrence[]; readonly output: readonly InlineOccurrence[];
+  readonly before: InlineOccurrence; readonly after: InlineOccurrence; readonly context?: InlineOccurrence;
+}
+type ObjectNavigation = (target: InlineOccurrence, keyboard: boolean) => void;
+const stepOccurrences = new Map<string, StepOccurrences>();
+const objectFragments = new Map<string, InlineOccurrence>();
+const legacyViews = new Set<string>();
+
+/** Registers each role copy once and assigns each legacy bookmark to its first chronological home. */
+function registerOccurrence(stepId: string, role: InlineRole, viewId: string, position = 0): InlineOccurrence {
+  const occurrence = {id: `object-${stepId}-${role}-${position + 1}-${viewId}`, stepId, viewId,
+    alias: legacyViews.has(viewId) ? undefined : `data-${viewId}`};
+  legacyViews.add(viewId);
+  objectFragments.set(occurrence.id, occurrence);
+  if (occurrence.alias) objectFragments.set(occurrence.alias, occurrence);
+  return occurrence;
+}
+for (const step of steps) {
+  const input = step.input.map((id, index) => registerOccurrence(step.id, 'input', id, index));
+  const output = step.output.map((id, index) => registerOccurrence(step.id, 'output', id, index));
+  const before = registerOccurrence(step.id, step.before === step.after ? 'state' : 'before', step.before);
+  const after = step.before === step.after ? before : registerOccurrence(step.id, 'after', step.after);
+  const context = step.id === 'login-submit' ? registerOccurrence(step.id, 'context', 'scenario') : undefined;
+  stepOccurrences.set(step.id, {input, output, before, after, context});
 }
 
-/** All values are server-rendered, fully available in native disclosures and excluded from search payloads. */
-export function PasswordSessionData(): React.JSX.Element {
-  return <div className={styles.data} data-pagefind-ignore>{Object.entries(views).map(([id, view]) =>
-    <details key={id} id={`data-${id}`} className={styles.object}>
-      <summary>{view.title} <code>{id}</code></summary><p>{view.boundary}</p>
-      <p className={styles.format}>{view.format === 'json' ? 'Complete JSON value' : view.format === 'typescript'
-        ? 'Complete display-only TypeScript representation; not executed or serialized as JSON' : 'Complete text value'} · Documentation-owned fictional data</p>
-      <pre tabIndex={0} aria-label={`${view.title}: full ${view.format} value`}><code>{view.text}</code></pre>
-    </details>)}</div>;
+/** Decodes fragments only for whitelist lookup; malformed or unknown values never become selectors. */
+function fragmentId(hash: string): string {
+  try {return decodeURIComponent(hash.slice(1));} catch {return hash.slice(1);}
+}
+
+/** Keeps genuine occurrence URLs and modified clicks, revealing only an ordinary explicit activation. */
+function ObjectLink({target, onNavigate, children}: {target: InlineOccurrence; onNavigate: ObjectNavigation; children: React.ReactNode}): React.JSX.Element {
+  return <a href={`#${target.id}`} onClick={event => {
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault(); onNavigate(target, event.detail === 0);
+  }}>{children}</a>;
+}
+
+/** Inspector links name the exact selected step/role occurrence, never a globally reused value. */
+function ViewLinks({items, onNavigate}: {items: readonly InlineOccurrence[]; onNavigate: ObjectNavigation}): React.JSX.Element {
+  return <ul className={styles.links}>{items.map(item => <li key={item.id}>
+    <ObjectLink target={item} onNavigate={onNavigate}>{views[item.viewId].title}</ObjectLink> <code>{item.viewId}</code>
+  </li>)}</ul>;
 }
 
 /** Downloads remain the canonical unannotated originals; the overlay is never baked into an asset. */
@@ -96,11 +129,11 @@ export function PasswordSessionDownloads(): React.JSX.Element {
   return <p data-pagefind-ignore>Unannotated originals: <a href={native} download>Editable draw.io</a> · <a href={svg} download>SVG</a> · <a href={png} download>PNG</a>.</p>;
 }
 
-/** Step 1-only inline copy of a complete canonical view; native toggles never navigate or select diagram steps. */
-function InlineStepOneView({id, open = false}: {id: string; open?: boolean}): React.JSX.Element {
-  const view = views[id];
-  return <details className={styles.object} open={open} data-pagefind-ignore>
-    <summary>{view.title}</summary><p>{view.boundary}</p>
+/** W01-local inline copy of a complete canonical view; native toggles never navigate or select diagram steps. */
+function InlineDataView({occurrence, open = false}: {occurrence: InlineOccurrence; open?: boolean}): React.JSX.Element {
+  const view = views[occurrence.viewId];
+  return <details id={occurrence.id} className={styles.object} open={open} data-pagefind-ignore>
+    <summary>{occurrence.alias && <span id={occurrence.alias} aria-hidden="true" />}{view.title}</summary><p>{view.boundary}</p>
     <p className={styles.format}>{view.format === 'json' ? 'Complete JSON value' : view.format === 'typescript'
       ? 'Complete display-only TypeScript representation; not executed or serialized as JSON' : 'Complete text value'} · Documentation-owned fictional data</p>
     <pre tabIndex={0} aria-label={`${view.title}: full ${view.format} value`}><code>{view.text}</code></pre>
@@ -109,25 +142,30 @@ function InlineStepOneView({id, open = false}: {id: string; open?: boolean}): Re
 
 /** Native numbered narrative is independent of the interactive diagram and remains usable without JavaScript. */
 export function PasswordSessionNarrative(): React.JSX.Element {
-  return <>{phases.map(phase => <section id={`phase-${phase.id}`} key={phase.id} className={styles.phase}>
+  return <><span id="complete-synthetic-data-views" className={styles.compatibilityAnchor} />{phases.map(phase => <section id={`phase-${phase.id}`} key={phase.id} className={styles.phase}>
     <h2>Phase {phase.id.toUpperCase()}: {phase.title}</h2><p>{phase.summary}</p>
-    <ol start={steps.find(step => step.phase === phase.id)!.number}>{steps.filter(step => step.phase === phase.id).map(step =>
-      <li key={step.id} id={`step-${step.id}`} className={styles.entry}>
+    <ol start={steps.find(step => step.phase === phase.id)!.number}>{steps.filter(step => step.phase === phase.id).map(step => {
+      const objects = stepOccurrences.get(step.id)!;
+      return <li key={step.id} id={`step-${step.id}`} className={styles.entry}>
         <details><summary>Step {step.number}: {step.title}</summary>
           <p>{step.description}</p><p><strong>{step.kind === 'logical' ? 'Logical processing' : step.kind === 'request' ? 'Request direction' : 'Return direction'}:</strong> <code>{step.from}</code> → <code>{step.to}</code>.</p>
           <p><strong>Producer:</strong> {step.producer}<br /><strong>Consumer:</strong> {step.consumer}</p>
-          {step.id === 'login-submit' ? <dl>
-            <dt>Input</dt><dd>{step.input.map(id => <InlineStepOneView key={id} id={id} open={id === 'form'} />)}</dd>
-            <dt>Output</dt><dd>{step.output.map(id => <InlineStepOneView key={id} id={id} open={id === 'credentials'} />)}</dd>
-            <dt>State (unchanged)</dt><dd><InlineStepOneView id={step.before} /><p>{step.state}</p></dd>
-          </dl> : <dl><dt>Request / complete input</dt><dd><ViewLinks ids={step.input} /></dd>
-            <dt>Response / complete output</dt><dd><ViewLinks ids={step.output} /></dd>
-            <dt>State before</dt><dd><ViewLinks ids={[step.before]} /></dd>
-            <dt>State after</dt><dd><ViewLinks ids={[step.after]} />{step.state}</dd></dl>}
+          <dl>
+            <dt>Input</dt><dd>{objects.input.map(item => <InlineDataView key={item.id} occurrence={item} open={step.id === 'login-submit' && item.viewId === 'form'} />)}</dd>
+            <dt>Output</dt><dd>{objects.output.map(item => <InlineDataView key={item.id} occurrence={item} open={step.id === 'login-submit' && item.viewId === 'credentials'} />)}</dd>
+            {step.before === step.after ? <>
+              <dt>State (unchanged)</dt><dd><InlineDataView occurrence={objects.before} /><p>{step.state}</p></dd>
+            </> : <>
+              <dt>State before</dt><dd><InlineDataView occurrence={objects.before} /></dd>
+              <dt>State after</dt><dd><InlineDataView occurrence={objects.after} /><p>{step.state}</p></dd>
+            </>}
+          </dl>
+          {objects.context && <div><p><strong>Scenario context</strong></p><InlineDataView occurrence={objects.context} /></div>}
           <p>Reviewed source: {step.sources.map((id, i) => <React.Fragment key={id}>{i > 0 && ' · '}<a href={authSource(sources[id])}>{sources[id].split('/').pop()}</a></React.Fragment>)}</p>
           <a href={`#step-${step.id}`}>Permalink to step {step.number}</a>
         </details>
-      </li>)}</ol>
+      </li>;
+    })}</ol>
   </section>)}</>;
 }
 
@@ -139,22 +177,56 @@ export default function PasswordSessionWalkthrough(): React.JSX.Element {
   const [overview, setOverview] = useState(false), [zoom, setZoom] = useState(1), [pan, setPan] = useState({x: 0, y: 0});
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<{pointer: number; x: number; y: number; panX: number; panY: number} | null>(null);
+  const revealFrame = useRef<number | null>(null), restoredHash = useRef<string | null>(null);
   const step = steps.find(item => item.id === selected);
   const bounds = overview ? full : focused;
   const line = useMemo(() => step ? interaction(step) : undefined, [step]);
   const phase = step?.phase ?? 'a';
   const reset = () => {setZoom(1); setPan({x: 0, y: 0});};
+  /** Cancels an obsolete object jump when navigation changes or this walkthrough unmounts. */
+  const cancelReveal = () => {
+    if (revealFrame.current !== null) window.cancelAnimationFrame(revealFrame.current);
+    revealFrame.current = null;
+  };
+  /** Opens known ancestors before one header-offset scroll; history restoration never moves keyboard focus. */
+  const revealObject = (target: InlineOccurrence, keyboard = false) => {
+    cancelReveal();
+    revealFrame.current = window.requestAnimationFrame(() => {
+      revealFrame.current = null;
+      if (objectFragments.get(fragmentId(window.location.hash))?.id !== target.id) return;
+      const outer = document.getElementById(`step-${target.stepId}`)?.querySelector('details');
+      const object = document.getElementById(target.id);
+      if (!(outer instanceof HTMLDetailsElement) || !(object instanceof HTMLDetailsElement)) return;
+      outer.open = true; object.open = true;
+      const summary = object.firstElementChild;
+      if (keyboard && summary instanceof HTMLElement) summary.focus({preventScroll: true});
+      object.scrollIntoView({block: 'start', behavior: 'instant'});
+    });
+  };
   useEffect(() => {
     const restore = () => {
-      const hash = window.location.hash.slice(1);
+      if (restoredHash.current === window.location.hash) return;
+      restoredHash.current = window.location.hash;
+      cancelReveal();
+      const hash = fragmentId(window.location.hash), object = objectFragments.get(hash);
+      if (object) {setSelected(object.stepId); revealObject(object); return;}
       const target = steps.find(item => `step-${item.id}` === hash)
         ?? (hash.startsWith('phase-') ? steps.find(item => `phase-${item.phase}` === hash) : undefined);
       setSelected(previous => target?.id ?? (hash ? previous ?? steps[0].id : steps[0].id));
     };
     restore(); window.addEventListener('hashchange', restore); window.addEventListener('popstate', restore);
-    return () => {window.removeEventListener('hashchange', restore); window.removeEventListener('popstate', restore);};
+    return () => {window.removeEventListener('hashchange', restore); window.removeEventListener('popstate', restore); cancelReveal(); restoredHash.current = null;};
   }, []);
+  /** Explicit links also reveal an unchanged hash after a reader has manually collapsed its target. */
+  const openObject: ObjectNavigation = (target, keyboard) => {
+    setSelected(target.stepId);
+    const hash = `#${target.id}`;
+    if (window.location.hash !== hash) window.history.pushState(window.history.state, '', hash);
+    restoredHash.current = hash;
+    revealObject(target, keyboard);
+  };
   const choose = (id: string) => {
+    cancelReveal(); restoredHash.current = `#step-${id}`;
     setSelected(id);
     if (window.location.hash !== `#step-${id}`) window.history.pushState(window.history.state, '', `#step-${id}`);
   };
@@ -222,9 +294,9 @@ export default function PasswordSessionWalkthrough(): React.JSX.Element {
       {step ? <><p className={styles.position}>Phase {phase.toUpperCase()} · {step.kind} · {step.from} → {step.to}</p>
         <h3>{step.number}. {step.title}</h3><p>{step.description}</p>
         <dl><dt>Producer → consumer</dt><dd>{step.producer} → {step.consumer}</dd>
-          <dt>Complete input / request views</dt><dd><ViewLinks ids={step.input} /></dd>
-          <dt>Complete output / response views</dt><dd><ViewLinks ids={step.output} /></dd>
-          <dt>State before → after</dt><dd><a href={`#data-${step.before}`}>{step.before}</a> → <a href={`#data-${step.after}`}>{step.after}</a>. {step.state}</dd></dl>
+          <dt>Complete input / request views</dt><dd><ViewLinks items={stepOccurrences.get(step.id)!.input} onNavigate={openObject} /></dd>
+          <dt>Complete output / response views</dt><dd><ViewLinks items={stepOccurrences.get(step.id)!.output} onNavigate={openObject} /></dd>
+          <dt>State before → after</dt><dd><ObjectLink target={stepOccurrences.get(step.id)!.before} onNavigate={openObject}>{step.before}</ObjectLink> → <ObjectLink target={stepOccurrences.get(step.id)!.after} onNavigate={openObject}>{step.after}</ObjectLink>. {step.state}</dd></dl>
         <p>{step.sources.map((id, i) => <React.Fragment key={id}>{i > 0 && ' · '}<a href={authSource(sources[id])}>{sources[id].split('/').pop()}</a></React.Fragment>)} · <a href={`#step-${step.id}`}>Step permalink / full narrative</a></p>
       </> : <p>Select an interaction. The canonical image, complete numbered narrative and all data views below are already server-rendered.</p>}
     </div>

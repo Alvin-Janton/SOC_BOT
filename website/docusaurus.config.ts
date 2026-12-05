@@ -11,6 +11,7 @@ const config: Config = {
   organizationName: 'Alvin-Janton', projectName: 'SOC_BOT',
   onBrokenLinks: 'throw', markdown: {hooks: {onBrokenMarkdownLinks: 'throw'}},
   i18n: {defaultLocale: 'en', locales: ['en']},
+  plugins: ['./plugins/safe-fragments/index.cjs'],
   presets: [['classic', {
     docs: {routeBasePath: '/', sidebarPath: './sidebars.ts', showLastUpdateAuthor: false, showLastUpdateTime: false},
     blog: false, pages: false,

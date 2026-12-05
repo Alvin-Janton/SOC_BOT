@@ -53,6 +53,12 @@ npm --prefix website run start -- --port 3188
 
 `start` also binds to loopback. Its search dialog explicitly says the index is unavailable, even if an earlier production build exists. Pagefind does not index live MDX. Do not use application Vite, credentials, session files or AWS configuration to review this site.
 
+### Malformed fragment navigation
+
+The pinned Docusaurus 3.10.2 anchor-scrolling code throws on invalid percent-encoded URL fragments, such as `#%E0%A4%A`, during client navigation and history changes. `plugins/safe-fragments/` uses the supported [`configureWebpack` hook](https://docusaurus.io/docs/api/plugin-methods/lifecycle-apis#configurewebpackconfig-isserver-utils-content) to guard that one decode operation in the generated bundle. A `URIError` skips anchor scrolling while route callbacks continue; valid anchors, URLs, history entries and page-specific navigation are unchanged. Installed dependencies are never edited, and no global decoder or browser-history override is installed.
+
+The loader requires exactly one match for the affected upstream statement and fails the build if it changes. Review and remove or adapt this workaround when upgrading Docusaurus; it deliberately depends on that internal statement rather than copying the whole framework component. Existing offline typechecking/build checks plus manual W01 and Architecture navigation review verify the integration; no permanent tests are added.
+
 ### Base path
 
 `DOCS_BASE_PATH` in `docusaurus.config.ts` is the sole input, default **`/SOC_BOT/`**. All internal navigation, assets, downloads and search use Docusaurus's resolved base. `trailingSlash: true` is consistent across routes. The future Pages hostname is metadata, not publication authorization.
