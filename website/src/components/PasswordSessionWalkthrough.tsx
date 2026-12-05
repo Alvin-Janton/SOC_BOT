@@ -96,6 +96,17 @@ export function PasswordSessionDownloads(): React.JSX.Element {
   return <p data-pagefind-ignore>Unannotated originals: <a href={native} download>Editable draw.io</a> · <a href={svg} download>SVG</a> · <a href={png} download>PNG</a>.</p>;
 }
 
+/** Step 1-only inline copy of a complete canonical view; native toggles never navigate or select diagram steps. */
+function InlineStepOneView({id, open = false}: {id: string; open?: boolean}): React.JSX.Element {
+  const view = views[id];
+  return <details className={styles.object} open={open} data-pagefind-ignore>
+    <summary>{view.title}</summary><p>{view.boundary}</p>
+    <p className={styles.format}>{view.format === 'json' ? 'Complete JSON value' : view.format === 'typescript'
+      ? 'Complete display-only TypeScript representation; not executed or serialized as JSON' : 'Complete text value'} · Documentation-owned fictional data</p>
+    <pre tabIndex={0} aria-label={`${view.title}: full ${view.format} value`}><code>{view.text}</code></pre>
+  </details>;
+}
+
 /** Native numbered narrative is independent of the interactive diagram and remains usable without JavaScript. */
 export function PasswordSessionNarrative(): React.JSX.Element {
   return <>{phases.map(phase => <section id={`phase-${phase.id}`} key={phase.id} className={styles.phase}>
@@ -105,10 +116,14 @@ export function PasswordSessionNarrative(): React.JSX.Element {
         <details><summary>Step {step.number}: {step.title}</summary>
           <p>{step.description}</p><p><strong>{step.kind === 'logical' ? 'Logical processing' : step.kind === 'request' ? 'Request direction' : 'Return direction'}:</strong> <code>{step.from}</code> → <code>{step.to}</code>.</p>
           <p><strong>Producer:</strong> {step.producer}<br /><strong>Consumer:</strong> {step.consumer}</p>
-          <dl><dt>Request / complete input</dt><dd><ViewLinks ids={step.input} /></dd>
+          {step.id === 'login-submit' ? <dl>
+            <dt>Input</dt><dd>{step.input.map(id => <InlineStepOneView key={id} id={id} open={id === 'form'} />)}</dd>
+            <dt>Output</dt><dd>{step.output.map(id => <InlineStepOneView key={id} id={id} open={id === 'credentials'} />)}</dd>
+            <dt>State (unchanged)</dt><dd><InlineStepOneView id={step.before} /><p>{step.state}</p></dd>
+          </dl> : <dl><dt>Request / complete input</dt><dd><ViewLinks ids={step.input} /></dd>
             <dt>Response / complete output</dt><dd><ViewLinks ids={step.output} /></dd>
             <dt>State before</dt><dd><ViewLinks ids={[step.before]} /></dd>
-            <dt>State after</dt><dd><ViewLinks ids={[step.after]} />{step.state}</dd></dl>
+            <dt>State after</dt><dd><ViewLinks ids={[step.after]} />{step.state}</dd></dl>}
           <p>Reviewed source: {step.sources.map((id, i) => <React.Fragment key={id}>{i > 0 && ' · '}<a href={authSource(sources[id])}>{sources[id].split('/').pop()}</a></React.Fragment>)}</p>
           <a href={`#step-${step.id}`}>Permalink to step {step.number}</a>
         </details>
