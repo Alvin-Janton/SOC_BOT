@@ -1,0 +1,84 @@
+---
+title: Google Return
+description: Follow Cognito-mediated Google login and independent direct-Google account linking through complete fictional proof, storage and browser-return boundaries.
+slug: /walkthroughs/google-return/
+sidebar_label: Google Return
+toc_max_heading_level: 2
+---
+
+import GoogleReturnWalkthrough, {GoogleReturnNarrative, GoogleReturnDownloads} from '@site/src/components/GoogleReturnWalkthrough';
+
+Two separate journeys share one return page: **a signed-out Google login creates an application session; explicit linking proves a native password account, then revokes its existing session versions after confirmed completion.** The linking account is a different fictional person, not a continuation or merge of the Google-first account.
+
+<div className="review-note">
+**W02 · Locally implemented, pending user review · Not published**<br />
+Source review: **2026-12-05**, clean checkout `314a2fd76db4637d29fac4d814e386b2d4301ae7`.
+All 40 cited source files were compared locally with previously reachable `aebde9509cc65dacce1dbf486d07347b1ebd4acf` and match after line-ending normalization; no new remote verification is claimed. The unchanged official-icon image retains its independent `b12d3ab31197/export-2026-11-27-v1` provenance. Everything shown is documentation-owned fiction. No sign-in, token verification, SDK call, credential/session read, account mutation or fresh deployed-state/security validation occurs here.
+</div>
+
+## Choose a journey
+
+| Journey | Begin | Proof and durable boundary | Return |
+| --- | --- | --- | --- |
+| Google login | <a href="#w02-step-login-depart">Signed out</a>, already-provisioned eligible federated profile | <a href="#w02-step-login-consume">Consume once</a> → Cognito proof → <a href="#w02-step-login-session">original-version session insert</a> | <a href="#w02-step-login-hint">Hint then fresh `/me`</a>; only confirmed login opens workspace |
+| Explicit linking | <a href="#w02-step-link-submit">Different native account</a>, original valid app session and current application password | <a href="#w02-step-direct-verify">Direct Google proof</a> → <a href="#w02-step-link-prepare">durable fence</a> → <a href="#w02-step-link-associate">one association</a> → <a href="#w02-step-link-finish">version increment</a> | <a href="#w02-step-link-result">Clear app/link cookies</a>; fresh discovery and deliberate sign-in |
+
+The optional Google feature is explicitly enabled only in the **illustrative dev configuration**. This page does not enable it. Demo and disconnected local Vite are different surfaces. Full-page departure loses memory-only drafts; saved conversations and their owners remain unchanged.
+
+## Numbered diagram and inspector
+
+<GoogleReturnWalkthrough />
+
+The canonical image and downloads are unchanged. Google, JWKS, Secrets Manager and the conditional pre-signup trigger use a **separate page-local external lane**, rather than fabricated canonical AWS nodes or a Cognito self-arrow. Canonical rings identify the real participants; logical processing has no fictitious network arrow. Select a branch/phase or numbered interaction, then use its exact Input/Output/state links. Ordinary object navigation preserves camera position; native disclosures never navigate.
+
+<GoogleReturnDownloads />
+
+## Four destinations, four jobs
+
+| Destination | Role | Important distinction |
+| --- | --- | --- |
+| Cognito domain `/oauth2/idpresponse` | Google returns to Cognito during login federation | Not the application's callback and not the direct linking callback |
+| Application `/api/auth/google/callback` | Consume login proof, verify dedicated-client Cognito token and create app session | Does not accept the direct-Google `iss` query parameter |
+| Application `/api/auth/link/google/callback` | Consume independent linking proof and verify direct Google identity | Different client, original-session proof, binding cookie and provider verifier |
+| Static `/auth/result` | Snapshot one fixed hint, remove query and discover the current app session | A hint is not identity, association or revocation proof |
+
+Full fictional configuration, all four complete URI strings, clocks and distinct proof values are in the collapsed **Scenario context** of each branch's first step, outside its Input/Output/state. Provider URLs are inert code text, never sign-in links. The chosen provider responses contain complete three-segment tokens with intentionally invalid signatures; real verifiers would reject them. Authored verified-success return shapes illustrate the source contract independently of those fixtures.
+
+## Chronological inline narrative
+
+Every chosen object is complete at its named boundary. A consumed application envelope or selected service payload is explicitly narrower than a universal browser/AWS/SDK capture. Optional absent fields remain absent; void, Symbols, signals and functions use labeled display-only representations rather than fabricated JSON nulls.
+
+All outer and nested native disclosures start collapsed. The complete values are already server-rendered, including repeated role copies, full URLs/forms/JWTs/transactions and selected state ledgers. Payloads, boundary labels and repeated inspector/context content are excluded from Pagefind. Without JavaScript, manually open the step and object; automatic fragment opening is not promised in every browser. Long code scrolls horizontally inside its block without height clipping. There is no separate data appendix.
+
+<GoogleReturnNarrative />
+
+## Decision points and limits
+
+| Stop or alternative | Relevant steps | What the source establishes |
+| --- | --- | --- |
+| New external profile | <a href="#w02-step-new-profile">Creation-only collision gate</a> | Definitive absence permits creation; native collision, wrong identity or uncertainty denies. It is not a trigger invented on every ordinary return. Email alone never merges accounts. |
+| Invalid login binding/query or unknown consume | <a href="#w02-step-login-read">Read</a>, <a href="#w02-step-login-consume">consume</a>, <a href="#w02-step-login-stops">stops</a> | Missing/expired/foreign/replayed proof, duplicate/contradictory maps or unconfirmed deletion cannot authorize exchange. Owned `access_denied` counts only after consume and signed-out check. |
+| New session appears during departure | <a href="#w02-step-login-race">Second signed-out check</a> | Do not silently replace it. Invalid cookies/backend failure do not prove sign-out. |
+| Lost/late success delivery or failed discovery | <a href="#w02-step-login-result">Cookie response</a>, <a href="#w02-step-login-discover">discovery</a> | Persistence, browser receipt and UI adoption differ. Unknown discovery stays unavailable; a successful-looking hint with signed-out discovery does not confirm login. |
+| Wrong/replaced original linking session or rotating configuration | <a href="#w02-step-link-recheck">Recheck</a>, <a href="#w02-step-link-consume">consume</a>, <a href="#w02-step-link-original">original proof</a> | Original key/sub/version/creation/expiry and bounded proof clock must still match. Credential/client rotation can invalidate an attempt. No replacement session or renewed deadline. |
+| Existing provider/owner conflict | <a href="#w02-step-link-owner">Fresh ownership</a>, <a href="#w02-step-standalone-absence">standalone absence</a> | No automatic replacement or merge. No manual/historical links under the recorded prerequisite; reconcile future out-of-band changes. Standalone lookup is not a universal reverse lookup for old native associations. |
+| Already linked | <a href="#w02-step-link-noop">Independent no-op</a> | The callback reports an already-linked/no-op outcome. On the source-confirmed backend no-op path, only matching PENDING cleanup and owned link-cookie clearing occur; no association dispatch, version increment or app-cookie clearing. Cleanup may remain pending if best-effort release fails. Fresh `/me` confirms only a current session, not the untrusted result hint, provider association, revocation or whether this attempt made a change. |
+| Prepare/association unknown | <a href="#w02-step-link-prepare">Fence</a>, <a href="#w02-step-link-unknown">retained state</a> | DISPATCHED/provider reservations have no TTL. Keep uncertain state; no automatic retry, release, rollback or browser repair. Administrator review is a separate boundary. |
+| Association known, revocation unknown | <a href="#w02-step-link-partial">Partial outcome</a> | Clear owned app/link cookies, retain reconciliation state. Other sessions may remain usable; a later version does not establish this operation's completion. |
+| Completion known, cleanup pending | <a href="#w02-step-link-cleanup-pending">Cleanup alternative</a> | Confirmed version increment and COMPLETED/LINKED records remain success. Do not increment again or erase another attempt. |
+| Forged, malformed or contradictory result hint | <a href="#w02-step-login-hint">Login return</a>, <a href="#w02-step-link-discover">link discovery</a> | Unknown, duplicate, encoded, extra or fragment-bearing hints are neutral. Only `login_complete` plus confirmed signed-in discovery auto-opens workspace. A forged hint cannot create identity, although an independently valid session might exist. `link_complete` with an active discovered session is an explicit contradiction. |
+
+App suppresses ordinary initial restore on `/auth/result`; the result page explicitly calls `oauthRestore`. That invalidates old local account scope, coalesces fresh `/me` discovery and fences stale generations. Reconciliation broadcasts follow fresh confirmed identity/signed-out results, not the hint. `/me` does not refresh provider tokens, renew app expiry, verify provider association or independently prove this operation's revocation.
+
+The login OAuth lifetime is ten minutes. Linking expires at the earlier of password-proof start plus five minutes or original session expiry; cookie remaining Max-Age follows that deadline. Application sessions are fixed twelve hours, independent of provider expiry. Version revocation leaves old session records physically present but unusable on later admission; native subject, disablement and conversation ownership are preserved. Already-admitted investigations are not cancelled.
+
+Browser Back/bfcache can unlock departure and request rediscovery. That is different from provider cancellation and does not restore unsaved memory-only drafts. The retained **2026-11-24** operator observation records a Google return, while cancellation was **not exercised**. This source walkthrough adds no live race, cancellation, signature or recovery verification and provides no executable repair procedure.
+
+## Continue reading
+
+- [W01 Password and Session](/walkthroughs/password-session/) contrasts the pre-password version snapshot with Google's post-provider snapshot.
+- [Google Login](/guides/authentication/google-login/) explains optional activation, collision checks and browser outcomes.
+- [Google Linking](/guides/authentication/google-linking/) owns two-proof mechanisms and administrator-reconciliation limits.
+- [Authentication](/guides/authentication/) and [Account Isolation](/guides/frontend/account-isolation/) explain shared admission, cookie discovery and generation fencing.
+
+W03–W10 and exhaustive API/symbol/security/operations references remain planned. Local documentation review is not publication authorization.
