@@ -1,0 +1,39 @@
+---
+title: Account Switch
+description: Read a two-tab account lifetime timeline through routine verification, confirmed logout, separate B login and stale-work boundaries.
+slug: /walkthroughs/account-switch/
+sidebar_label: Account Switch
+toc_max_heading_level: 2
+---
+
+import AccountSwitchWalkthrough, {AccountSwitchNarrative} from '@site/src/components/AccountSwitchWalkthrough';
+
+**Tabs share cookies, not account lifetimes.** Routine verification retains A's hidden private tree; a real invalidation discards it before a fresh account can adopt a new tree.
+
+<div className="review-note">
+**W03 · Locally implemented, pending user review · Not published**<br/>
+Source review: **2026-12-06**, clean checkout `cbce5c3df811d45959f380d6005963b9e1c15522`. Cited files were compared locally with previously reachable `aebde9509cc65dacce1dbf486d07347b1ebd4acf`; matching bytes after line-ending normalization support those citations, not a new remote check. All objects are invented and inert. This is not a live account/race test or a simulator.
+</div>
+
+<AccountSwitchWalkthrough />
+
+## Read the transitions
+
+The first three ticks are the routine-check contrast. Ticks 4–9 show confirmed logout, then a separate confirmed login. Tick 10 is an independent cookie-mismatch race, not an event required after every successful account switch. Expand any step and its complete objects manually. Selected observer ledgers explicitly label runtime references; they are not invented `AuthState` or HTTP contracts.
+
+<AccountSwitchNarrative />
+
+## What this does not guarantee
+
+A notification is an invalidation hint, never an identity assertion. Unsupported/missed delivery falls back to later focus/visibility/persisted-pageshow discovery. There is no localStorage fallback, interval polling, atomic cookie-to-business admission guarantee or universal instant sign-out. Service uncertainty stays gated. Browser cookie processing cannot be undone by ignoring a late JavaScript result.
+
+Invalidating a browser lifetime, logging out, closing a view or losing the transport does not retroactively cancel server-admitted work. Stop is a separate attempt-scoped operation. Clearing local caches does not delete saved conversations.
+
+The **2026-11-24** operator observations retain their narrow scope; saved-retry timing was inconclusive. Active-stream, missed-channel and delayed-response race coverage is not newly proven here. No accounts, real sessions or application channels were opened for this walkthrough.
+
+## Continue reading
+
+- [Account Isolation](/guides/frontend/account-isolation/) owns the generation and discovery rules.
+- [Chat and History](/guides/frontend/chat-history/) explains account-scoped caches and transcript reconciliation.
+- [Password and Session](/walkthroughs/password-session/) and [Google Return](/walkthroughs/google-return/) explain the separate authentication transitions.
+- [Chat Turn](/walkthroughs/chat-turn/) follows one admitted investigation. W05–W10 remain planned.

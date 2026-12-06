@@ -1,0 +1,14 @@
+.timeline {margin: 1rem 0; padding: .8rem; border: 1px solid var(--docs-line); border-radius: 6px; background: var(--docs-surface); font-size: .85rem;}
+.timeline ol {padding-left: 1.5rem; margin-bottom: 0;}
+.timeline li {padding: .6rem 0; border-top: 1px solid var(--docs-line);}
+.timeline a {display: inline-block; min-height: 44px; padding: .5rem 0;}
+.timeline dl {display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; margin: 0;}
+.timeline dl div {background: var(--docs-soft); padding: .6rem; border: 1px solid var(--docs-line); border-radius: 4px; overflow-wrap: anywhere;}
+.timeline dt {font-weight: 700; font-size: .75rem;}
+.timeline dd {margin: .3rem 0 0;}
+.narrative > li, .object {scroll-margin-top: 5rem; border-bottom: 1px solid var(--docs-line); padding: .5rem 0;}
+.narrative summary {min-height: 44px; cursor: pointer; padding: .6rem 0; font-weight: 600;}
+.narrative p {margin: .6rem 0;}
+.object pre {max-width: 100%; overflow-x: auto; white-space: pre; padding: 1rem; background: var(--docs-soft); border: 1px solid var(--docs-line); border-radius: 4px; font-size: .8rem; line-height: 1.6;}
+.object pre code {white-space: pre; overflow-wrap: normal; background: transparent; padding: 0;}
+@media (max-width: 650px) {.timeline dl {grid-template-columns: 1fr;} .timeline {padding: .6rem;} .narrative {padding-left: 1.4rem;}}
