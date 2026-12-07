@@ -1,0 +1,42 @@
+---
+title: Stop
+description: Stop is an attempt-specific request, not instantaneous remote termination.
+slug: /walkthroughs/stop/
+sidebar_label: Stop
+toc_max_heading_level: 2
+---
+
+import StopWalkthrough, {StopNarrative, StopDownloads} from '@site/src/components/StopWalkthrough';
+
+**Stop is an attempt-specific request, not instantaneous remote termination.**
+
+<div className="review-note">
+**W08 · Locally implemented, pending user review · Not published**<br/>
+Source review: **2026-12-07**, clean starting checkout `5e527a8c1a34d6d616e04e523ffd9d7c7df7543b`. Cited source files match local previously reachable `aebde9509cc65dacce1dbf486d07347b1ebd4acf` after newline normalization; no fresh remote verification is claimed. Canonical image provenance remains `b12d3ab31197/export-2026-11-27-v1`. All examples are new inert fiction, not captures, real reference keys or live execution.
+</div>
+
+Follow the admitted attempt through a separate protected Stop POST, a marker-only transaction, cooperative observation and normal cancelled-outcome persistence. The chosen Athena lookup already observes CANCELLED; this is not a claim that the browser caused that remote transition. [Retry and Stop](/guides/orchestrator/retry-stop/) owns the complete policy.
+
+## Follow the numbered handoffs
+
+<StopWalkthrough />
+
+<StopDownloads />
+
+Select a numbered interaction, then its exact input/output/state link. Each complete object already exists in its owning native disclosure; scenario context is separate. Known fragment navigation, keyboard focus, Back/Forward and diagram camera state are independent of manual reading. Logical work has no network arrow.
+
+## Complete inline execution
+
+<StopNarrative />
+
+## Keep the three outcomes separate
+
+| Boundary | What this trace establishes |
+| --- | --- |
+| 202 / stopping receipt | Same-attempt intent is durable. No final outcome or event was appended by the intent transaction. |
+| Query cleanup observation | The chosen known execution is already CANCELLED; cancellation_requested is false and no StopQueryExecution is needed. The independent acknowledged RUNNING response is not cancellation evidence. |
+| Cancelled turn outcome | The marker-fenced application outcome is durable and nonretryable. It does not guarantee that all remote operations or costs stopped. |
+
+Sending Stop leaves chat connected and does not yet suppress deltas. Only a validated current stopping receipt enables suppression; a newer completion/revision or changed scope wins over a stale receipt. Partial text is not silently saved as an assistant. Disconnect and logout are not Stop.
+
+The full intent transaction shows the chosen null marker; its independent absent-marker branch has a different condition. At most six reads/two transaction builds bound reconciliation; unknown commits are not blindly retokened. Monitor shutdown, timeouts, storage/control uncertainty and failed remote observation remain uncertainty, not invented success. See [Query](/walkthroughs/query/) for remote lifecycle/bounds and [Retry](/walkthroughs/retry/) for deliberate retry versus replay.
