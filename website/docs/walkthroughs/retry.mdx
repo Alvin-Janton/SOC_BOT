@@ -1,0 +1,50 @@
+---
+title: Retry
+description: One deliberate Saved Retry click, a fresh attempt, the original question and evidence.
+slug: /walkthroughs/retry/
+sidebar_label: Retry
+toc_max_heading_level: 2
+---
+
+import RetryWalkthrough, {RetryNarrative, RetryDownloads} from '@site/src/components/RetryWalkthrough';
+
+**One deliberate Saved Retry click, a fresh attempt, the original question and evidence.**
+
+<div className="review-note">
+**W07 · Locally implemented, pending user review · Not published**<br/>
+Source review: **2026-12-06**, clean starting checkout `b681b9679caf4051339a3677553b32b822408469`. Cited source files match local previously reachable `aebde9509cc65dacce1dbf486d07347b1ebd4acf` after newline normalization; no new remote reachability check is claimed. Canonical image provenance remains `b12d3ab31197/export-2026-11-27-v1`. All objects, clocks, identifiers and service/model results are invented, inert documentation data, not live captures.
+</div>
+
+Begin with one owned latest turn that saved a successful query result, then a confirmed retryable model error and released its lease. Every record is authored fiction; no fault helper was activated. A history page is not a retained local request. [Retry and Stop](/guides/orchestrator/retry-stop/) owns the complete policy; browser Stop is planned W08.
+
+## Follow preparation, admission and recovery
+
+<RetryWalkthrough />
+
+<RetryDownloads />
+
+The numbered path separates a read-only GET from an attempted POST. Select an interaction and its exact Input/Output/state copy; diagram navigation is independent of native reading disclosures. Same-hash reopening, Back/Forward and direct object refresh use this page's known occurrence map.
+
+## Complete inline execution
+
+<RetryNarrative />
+
+## Three meanings of retry
+
+| Boundary | What actually happens |
+| --- | --- |
+| Saved Retry | A deliberate click holds one lock, prepares the exact request with GET, rechecks currentness and directly transfers the lock to POST `/api/chat`. No `/retry` POST or second confirmation. |
+| Retained local retry | A previously dispatched in-memory request retains exact text/turn and original presence or omission of conversationId. It is distinct from synthesizing a new request from history. |
+| Completed replay | An exact matching request validates owned requested TURN/audit and returns saved text read-only on the ordinary completed path. No new lease/revision/model/tool; replay conversation has no attemptId. Complete turns do not enable the saved Retry button, and truncated replay never continues text. |
+
+Preparation's four strong reads are **META → TURN → META → TURN**. Their complete commands/projection maps and repeated consumed results are shown. Retry-relevant metadata must agree, exact TURN must be unchanged and audit sequence cannot regress; unrelated audit movement need not invalidate it. These reconciled reads are not a transactional snapshot. GET reserves/writes/acquires/invokes nothing.
+
+The six-field response is bounded at 40,960 compact UTF-8 bytes; its canonical unchanged request must fit 32,768. Returned revision can advance but cannot regress from observed history. Scope/account/request generation, selected ID/path/query, exact observed status identity and dispatch readiness are checked again after GET. Interrupted same-account verification requires another deliberate click after verification. Malformed/oversized/unavailable/regressing/stale preparations create neither retained turn nor POST. Once POST is attempted, a network error cannot promise that no retry was submitted. Stale authentication errors remain scope-bound; no focus resend, renewal or cross-account adoption.
+
+Chat admission independently checks trusted identity, exact original question, TURN-to-audit consistency, latest-turn policy, cancellation, lease and eligibility. The shown META/TURN transaction acquires new attempt/version 2 and revision 3 without duplicating USER_MESSAGE/HIST. Only definite conditional failures can rebuild; unknown acknowledgment can already hold a lease. This is not a universal exactly-once guarantee.
+
+Recovery counts the old query once toward eight and borrows its terminal result without copying or starting Athena. Fresh retry context uses labeled evidence references, never the previous attempt's native/signed prefix. The final response commits private 6 / public 7 / HIST 7, META 7 and TURN revision 4 together; best-effort release is separate. Public text may precede that final write; only confirmed completion/history/replay proves the saved answer. Old failure 5 stays immutable but is no longer current status; user 1 appears once.
+
+Complete/truncated/abandoned/cancelled terminal precedence comes before latest-turn checks. The independent status/reason view distinguishes live-running, not-latest, busy, cancellation intent, incomplete/unconfirmed, not-retryable and oversized cases. Completed-between-GET-and-POST can replay instead of acquiring a new attempt. Ordinary completed replay revalidates the requested turn independently of unrelated conversation activity, with bounded requested-turn checks and exact original-message matching; it does not simply bypass validation.
+
+The narrow dated November observations in [Retry and Stop](/guides/orchestrator/retry-stop/) remain historical: saved-retry timing was inconclusive, not proof of every race. The retained dev helper stays disconnected; this page supplies no activation recipe or new QA claim. Disconnect/logout/Stop are separate from retry and do not retroactively cancel admitted work. See [Account Switch](/walkthroughs/account-switch/) and [Chat and History](/guides/frontend/chat-history/). Synthetic local documentation is not deployed parity, an authentic transcript, exhaustive security/race certification or publication approval.

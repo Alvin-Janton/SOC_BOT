@@ -32,6 +32,6 @@ const sidebars: SidebarsConfig = {documentation: [
     {type: 'category', label: 'Evaluation', collapsed: false,
       link: {type: 'doc', id: 'guides/evaluation'}, items: ['guides/evaluation/evidence-judgment']},
   ]},
-  {type: 'category', label: sectionMap[3], collapsed: false, items: ['walkthroughs/password-session', 'walkthroughs/google-return', 'walkthroughs/account-switch', 'walkthroughs/chat-turn']},
+  {type: 'category', label: sectionMap[3], collapsed: false, items: ['walkthroughs/password-session', 'walkthroughs/google-return', 'walkthroughs/account-switch', 'walkthroughs/chat-turn', 'walkthroughs/query', 'walkthroughs/playbook-retrieval', 'walkthroughs/retry']},
 ]};
 export default sidebars;

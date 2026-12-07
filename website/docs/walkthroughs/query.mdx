@@ -1,0 +1,40 @@
+---
+title: Query
+description: One durably prepared query, one saved execution ID, one bounded result.
+slug: /walkthroughs/query/
+sidebar_label: Query
+toc_max_heading_level: 2
+---
+
+import QueryWalkthrough, {QueryNarrative, QueryDownloads} from '@site/src/components/QueryWalkthrough';
+
+**One durably prepared query, one saved execution ID, one bounded result.**
+
+<div className="review-note">
+**W05 · Locally implemented, pending user review · Not published**<br/>
+Source review: **2026-12-06**, clean starting checkout `b681b9679caf4051339a3677553b32b822408469`. Cited source files match local previously reachable `aebde9509cc65dacce1dbf486d07347b1ebd4acf` after newline normalization; no new remote reachability check is claimed. Canonical image provenance remains `b12d3ab31197/export-2026-11-27-v1`. All objects, clocks, identifiers and service/model results are invented, inert documentation data, not live captures.
+</div>
+
+Start at the approved private proposal under an acquired attempt. [Chat Turn](/walkthroughs/chat-turn/) owns the preceding browser/admission story. The model supplies typed values; the compiler supplies SQL. Nothing here runs a query.
+
+## Follow the numbered query
+
+<QueryWalkthrough />
+
+<QueryDownloads />
+
+The frozen image carries only this page's numbered overlay. Select a phase/interaction, then an exact Input/Output/state link. Logical computation has no network arrow; catalog/governance/result-bucket permissions are context, not invented SDK calls.
+
+## Complete inline execution
+
+<QueryNarrative />
+
+## Read the bounds at their owning boundary
+
+- **Input versus configuration:** allowlisted source/columns, at most eight AND filters, ten IN values and twenty projected fields; default result limit 25, maximum 100. Provenance is added even when not requested. A configurable 30-day window and daily UTC partitions are separate from the half-open timestamp predicate. String apostrophes are escaped; null operators omit value and `ne` excludes SQL NULL. Bigint/decimal result values stay strings. [Query Tool](/guides/investigation/query-tool/) owns aggregate/grouping contrasts.
+- **Three independent result bounds:** compiler SQL uses limit+1; the service page request uses limit+2 (including the header); the complete response envelope must fit 65,536 compact UTF-8 bytes. The independent two-row/NextToken example shows every row and the final one-row output. `response_size` removes whole rows rather than shortening a cell. Zero admitted rows may still be truncated. A complete scoped result is not proof all incident evidence was examined.
+- **Four clocks/controls:** original pre-invocation `submitted_at_ms` anchors the orchestrator's 180-second query budget; query Lambda SDK sends have 10-second signals; the Lambda runtime and enforced 128 MiB workgroup scan cutoff are separate. Polls, SDK retries, model rounds and individual logical requests are different counters. An SDK abort says nothing certain about remote termination.
+- **Unknown versus confirmed:** the independent errors live beside the successful boundary, not later steps in its story. An unconfirmed submission never authorizes blind resubmission. A saved checkpoint resumes the same execution and original clock. Status requires exact SQL/database/catalog/workgroup identity; cancel checks workgroup/state without the whole original query. Stop acknowledgment is not a terminal observation. A verified FAILED/CANCELLED result is saved before queued calls become NOT_EXECUTED and the model finalizes with tools disabled. Unavailable status, unconfirmed cancellation and persistence failures remain fatal. Browser Stop belongs to planned W08, not a link to an unbuilt page.
+- **Reuse:** only a saved terminal result reaches the model, under the original tool-use ID. SUBMITTED/result_count0/truncated=false is not zero-match evidence. The complete selected `ModelRunner.respond` boundary names non-JSON bindings separately; it is not an abbreviated full SDK command. Public activity excludes rows/SQL/context; BLOCK is a control outcome, not proof of an attack or compromise.
+
+[Agent Loop](/guides/orchestrator/agent-loop/), [Private Response Groups](/guides/orchestrator/private-responses/) and [Query Tool](/guides/investigation/query-tool/) explain broader mechanics. This is local synthetic documentation review, not live service parity, an authentic transcript or publication approval.
