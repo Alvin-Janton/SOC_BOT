@@ -1,0 +1,19 @@
+.root { min-width: 0; margin-top: 1.5rem; }
+.operationNav { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem; }
+.operationNav a { padding: .45rem .7rem; border: 1px solid var(--ifm-color-emphasis-300); border-radius: .4rem; font-size: .88rem; white-space: nowrap; }
+.operation { margin-block: 2rem; padding-top: .75rem; scroll-margin-top: 5rem; }
+.method { display: inline-block; color: var(--ifm-color-primary); font-weight: 800; }
+.root pre { max-height: none; overflow-x: auto; white-space: pre; font-size: .85rem; }
+.root details { margin-block: .8rem; padding: .6rem; border: 1px solid var(--ifm-color-emphasis-300); border-radius: .4rem; min-width: 0; }
+.root summary { cursor: pointer; font-weight: 650; }
+.root button { font: inherit; padding: .35rem .65rem; color: var(--ifm-font-color-base); background: var(--ifm-background-surface-color); border: 1px solid var(--ifm-color-emphasis-400); border-radius: .3rem; cursor: pointer; }
+.root :focus-visible { outline: 3px solid var(--ifm-color-primary); outline-offset: 3px; }
+.scroll { overflow-x: auto; max-width: 100%; }
+.scroll table { display: table; width: 100%; }
+.notice { padding: .75rem; border-left: 3px solid var(--ifm-color-primary); margin-top: 1rem; }
+:global(.h01-reference-page) { max-width: none !important; }
+.root :global(.h01-scalar-scope) { min-width: 0; width: 100%; --scalar-header-height: 70px; }
+.root :global(.h01-scalar-scope [id]) { scroll-margin-top: 5rem; }
+.root :global(.scalar-api-reference) { --scalar-content-max-width: 100%; --scalar-custom-header-height: 70px; }
+@media (max-width: 600px) { .operationNav { flex-direction: column; align-items: flex-start; } .operationNav a { max-width: 100%; overflow-x: auto; } .operation h2 { font-size: 1.1rem; overflow-wrap: anywhere; } }
+

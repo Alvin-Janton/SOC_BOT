@@ -1,0 +1,50 @@
+---
+title: API Overview and Conventions
+description: Frontend HTTP groups, cookie identity, ingress rules and an intentionally partial source-reviewed OpenAPI contract.
+slug: /api/
+sidebar_label: Overview and Conventions
+---
+
+import {ApiInventory, ApiSources} from '@site/src/components/ApiReference';
+
+**H00 · Locally implemented, pending review · Not published.** Reviewed 2026-12-07 at `7bec38bd4d5070ed24fb842c01a5261f1b3044b9`. This is a hand-authored source reference, not generated parity or proof of deployed behavior. The documentation route `/api/` is not an application endpoint.
+
+## Find an operation
+
+Only **three of nineteen mapped method/path entries** have formal OpenAPI contracts in [Authentication and Sessions](/api/authentication-sessions/). The remaining sixteen entries below are implemented application routes whose formal reference groups H02–H07 remain planned. Optional Google routes are enabled only in the configured dev environment; they are not universally available.
+
+<ApiInventory />
+
+## Address the first-party surface
+
+Application paths start with `/api/` at the deployment's CloudFront HTTPS origin. Never add this documentation site's `/SOC_BOT/` prefix. Dev and demo have separate distributions, identities and resources. Local Vite is disconnected, not the AWS dev environment.
+
+The description uses `https://soc-bot-api.invalid` exclusively: an explicit non-routable documentation placeholder, **not** a valid deployed CloudFront configuration. Complete examples are invented, including identity, request IDs, passwords and cookies. They are not values for an authorization control. This reference sends no requests, offers no credential input and imports no application runtime.
+
+## Separate ingress, browser and identity proof
+
+CloudFront adds distribution-owned origin verification to the API origin; clients never supply that secret. The exact-route authorizer verifies it. Auth routes use that origin-only branch and independently validate their own credentials/session; protected chat/history routes additionally resolve the session at admission. See [Request Boundaries](/architecture/request-boundaries/) and [Authentication](/guides/authentication/).
+
+Ordinary POST mutations require an `Origin` exactly equal to the configured browser origin. Ordinary GET can omit it; a supplied mismatch still fails. Supplied `Sec-Fetch-Site` must be acceptable. Duplicate/conflicting critical-header values fail closed. These checks are separate from cookie identity and do not imply that a missing GET Origin bypasses CloudFront.
+
+Identity is the opaque HttpOnly `__Host-soc_bot_session` cookie, backed by server-side session/user state. It is not a browser Cognito bearer token. `X-Soc-Bot-Expected-User`, where supported, is a comparison hint against an independently authenticated principal; it never grants identity. Account changes and failures are explained in [Account Isolation](/guides/frontend/account-isolation/) and [W03 Account Switch](/walkthroughs/account-switch/).
+
+## Read responses by their boundary
+
+| Producer | Shape / interpretation |
+| --- | --- |
+| Auth Lambda | Exactly `error: {code, message}` plus `requestId`, using authored uppercase codes and safe fixed messages. Success session JSON has exactly `userId` and absolute `expiresAt`. Authored responses use `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. |
+| Configured API Gateway defaults | Separate message-only JSON: `message: "Request could not be authorized or processed."`; no promised BFF request ID or code. |
+| WAF, CloudFront, integration/transport outage | Status/body/headers may differ, may not be JSON, or may not arrive. Do not promise an authored envelope or cache behavior here. |
+
+`/auth/me` 401 `AUTHENTICATION_REQUIRED` can open login; login 401 `AUTHENTICATION_FAILED` means invalid credentials. A generic 403, origin/WAF denial, malformed response or service outage does not prove expiry and must not trigger an automatic login/retry. Unknown mutation outcomes need deliberate reconciliation. Frontend-friendly messages are not server wire messages.
+
+The formal schemas describe JSON shapes; source-owned descriptions also specify UTF-8 byte limits, JavaScript UTF-16 lengths, email normalization, header reconciliation, absent bodies and conditional cookie effects. Browser JavaScript cannot manually set Cookie/Origin or read HttpOnly/Set-Cookie. The Python clients use an origin-bound cookie jar and explicit session-file lifecycle; their stricter local preflight does not redefine the backend contract. See [Developer Scripts](/guides/developer-scripts/).
+
+## Keep other contracts in their owning guides
+
+Chat uses NDJSON, not a single JSON response or SSE; [Request and Streaming](/guides/orchestrator/request-streaming/) owns it until H04 is formalized. Google returns involve redirects and bound state; [Google Login](/guides/authentication/google-login/) and [Google Linking](/guides/authentication/google-linking/) own those flows. The [Password and Session walkthrough](/walkthroughs/password-session/) explains execution order rather than duplicating the operation explorer.
+
+Query and RAG Lambda invocations are private tool contracts, not REST paths: [Query Tool](/guides/investigation/query-tool/) and [Playbook Retrieval](/guides/investigation/playbooks/). Current AI stack composition creates no separate legacy AI HTTP API; active ingress is Frontend's authenticated integration. Historical AI HTTP shapes are not interchangeable with this surface.
+
+<ApiSources />
