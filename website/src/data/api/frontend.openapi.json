@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "SOC Bot frontend API — partial local reference",
-    "version": "0.1.0-local-review",
-    "description": "H00–H01, reviewed 2026-12-07, pending local review and not published. Exactly three of nineteen mapped frontend operations are formalized. Hand-authored from source, not generated-source parity or deployed validation. All examples are newly invented inert documentation; cookie strings and passwords are not usable credentials. Only local component references. Requests are disabled in the documentation adapter."
+    "version": "0.2.0-local-review",
+    "description": "H00–H01, reviewed 2026-12-07, pending local review and not published. Exactly three of nineteen mapped frontend operations are formalized. Hand-authored from source, not generated-source parity or deployed validation. All examples are newly invented inert documentation; cookie strings and passwords are not usable credentials. Only local component references. Requests are disabled in the documentation adapter. Gateway alternatives corrected and login presentation reviewed 2026-12-08; runtime review provenance remains 2026-12-07."
   },
   "servers": [
     {
@@ -105,7 +105,7 @@
             }
           },
           "400": {
-            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection.",
+            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection. Configured gateway alternative: message-only JSON at this same HTTP status, without BFF error/requestId or any cookie effect; authored bodies use application/json; charset=utf-8, configured gateway JSON uses application/json. Other intermediary responses are not guaranteed to match.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -120,6 +120,9 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/INVALID_INPUT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
                     }
                   ]
                 },
@@ -132,6 +135,24 @@
                         "message": "Invalid authentication request."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection; not an authored authentication error.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -139,7 +160,7 @@
             }
           },
           "401": {
-            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection.",
+            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection. Configured gateway alternative: message-only JSON at this same HTTP status, without BFF error/requestId or any cookie effect; authored bodies use application/json; charset=utf-8, configured gateway JSON uses application/json. Other intermediary responses are not guaranteed to match.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -157,6 +178,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/AUTHENTICATION_CHALLENGE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
                     }
                   ]
                 },
@@ -169,6 +193,12 @@
                         "message": "Email or password is incorrect."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
                     }
                   },
                   "AUTHENTICATION_CHALLENGE": {
@@ -179,6 +209,24 @@
                         "message": "Additional authentication is not supported by this endpoint."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection; not an authored authentication error.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -186,7 +234,7 @@
             }
           },
           "403": {
-            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection.",
+            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection. Configured gateway alternative: message-only JSON at this same HTTP status, without BFF error/requestId or any cookie effect; authored bodies use application/json; charset=utf-8, configured gateway JSON uses application/json. Other intermediary responses are not guaranteed to match.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -204,6 +252,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ACCOUNT_NOT_CONFIRMED"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
                     }
                   ]
                 },
@@ -216,6 +267,12 @@
                         "message": "Request origin is not allowed."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
                     }
                   },
                   "ACCOUNT_NOT_CONFIRMED": {
@@ -226,6 +283,24 @@
                         "message": "Account confirmation is required."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection; not an authored authentication error.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -233,7 +308,7 @@
             }
           },
           "413": {
-            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection.",
+            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection. Configured gateway alternative: message-only JSON at this same HTTP status, without BFF error/requestId or any cookie effect; authored bodies use application/json; charset=utf-8, configured gateway JSON uses application/json. Other intermediary responses are not guaranteed to match.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -248,6 +323,9 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/BODY_TOO_LARGE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
                     }
                   ]
                 },
@@ -260,6 +338,24 @@
                         "message": "Request body is too large."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection; not an authored authentication error.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -267,7 +363,7 @@
             }
           },
           "415": {
-            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection.",
+            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection. Configured gateway alternative: message-only JSON at this same HTTP status, without BFF error/requestId or any cookie effect; authored bodies use application/json; charset=utf-8, configured gateway JSON uses application/json. Other intermediary responses are not guaranteed to match.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -282,6 +378,9 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/UNSUPPORTED_MEDIA_TYPE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
                     }
                   ]
                 },
@@ -294,6 +393,24 @@
                         "message": "Content-Type must be application/json."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection; not an authored authentication error.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -301,7 +418,7 @@
             }
           },
           "429": {
-            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection.",
+            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection. Configured gateway alternative: message-only JSON at this same HTTP status, without BFF error/requestId or any cookie effect; authored bodies use application/json; charset=utf-8, configured gateway JSON uses application/json. Other intermediary responses are not guaranteed to match.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -316,6 +433,9 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/THROTTLED"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
                     }
                   ]
                 },
@@ -328,6 +448,24 @@
                         "message": "Too many authentication requests. Try again later."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection; not an authored authentication error.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -335,7 +473,7 @@
             }
           },
           "503": {
-            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection.",
+            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection. Configured gateway alternative: message-only JSON at this same HTTP status, without BFF error/requestId or any cookie effect; authored bodies use application/json; charset=utf-8, configured gateway JSON uses application/json. Other intermediary responses are not guaranteed to match.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -353,6 +491,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/SESSION_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
                     }
                   ]
                 },
@@ -365,6 +506,12 @@
                         "message": "Authentication is not configured."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
                     }
                   },
                   "SESSION_UNAVAILABLE": {
@@ -375,6 +522,24 @@
                         "message": "Authentication is temporarily unavailable."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection; not an authored authentication error.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -382,7 +547,7 @@
             }
           },
           "default": {
-            "description": "Gateway/authorizer default 4xx or 5xx may use this configured message-only JSON, separate from BFF errors. WAF, CloudFront, integration timeouts and transport failures can differ or have no JSON body. Status and content must be checked; arbitrary 403/503 is not session expiry.",
+            "description": "Unlisted configured gateway 4xx/5xx statuses only. Explicit status entries take precedence and include their own configured gateway alternatives. WAF, CloudFront, integration/transport failures may differ or have no JSON body; no universal intermediary envelope is promised.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -400,6 +565,12 @@
                   "gatewayDenial": {
                     "value": {
                       "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -478,7 +649,7 @@
             }
           },
           "400": {
-            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection.",
+            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection. Configured gateway alternative: message-only JSON at this same HTTP status, without BFF error/requestId or any cookie effect; authored bodies use application/json; charset=utf-8, configured gateway JSON uses application/json. Other intermediary responses are not guaranteed to match.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -493,6 +664,9 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/INVALID_INPUT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
                     }
                   ]
                 },
@@ -505,6 +679,24 @@
                         "message": "Invalid authentication request."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection; not an authored authentication error.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -512,7 +704,7 @@
             }
           },
           "401": {
-            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. Only AUTHENTICATION_REQUIRED with a presented invalid/ambiguous cookie may include a clearing Set-Cookie; a missing cookie alone is not cleared.",
+            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. Only AUTHENTICATION_REQUIRED with a presented invalid/ambiguous cookie may include a clearing Set-Cookie; a missing cookie alone is not cleared. Configured gateway alternative: message-only JSON at this same HTTP status, without BFF error/requestId or any cookie effect; authored bodies use application/json; charset=utf-8, configured gateway JSON uses application/json. Other intermediary responses are not guaranteed to match.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -521,7 +713,10 @@
                 "$ref": "#/components/headers/NoSniff"
               },
               "Set-Cookie": {
-                "$ref": "#/components/headers/SessionCookie"
+                "description": "Optional only for the authored AUTHENTICATION_REQUIRED response with a presented invalid/ambiguous cookie. Never sent by the configured gateway alternative; a missing cookie alone does not cause clearing.",
+                "schema": {
+                  "type": "string"
+                }
               }
             },
             "content": {
@@ -530,6 +725,9 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/AUTHENTICATION_REQUIRED"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
                     }
                   ]
                 },
@@ -542,6 +740,24 @@
                         "message": "Authentication required."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection; not an authored authentication error.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -549,7 +765,7 @@
             }
           },
           "403": {
-            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection.",
+            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection. Configured gateway alternative: message-only JSON at this same HTTP status, without BFF error/requestId or any cookie effect; authored bodies use application/json; charset=utf-8, configured gateway JSON uses application/json. Other intermediary responses are not guaranteed to match.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -564,6 +780,9 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/INVALID_ORIGIN"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
                     }
                   ]
                 },
@@ -576,6 +795,24 @@
                         "message": "Request origin is not allowed."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection; not an authored authentication error.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -583,7 +820,7 @@
             }
           },
           "413": {
-            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection.",
+            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection. Configured gateway alternative: message-only JSON at this same HTTP status, without BFF error/requestId or any cookie effect; authored bodies use application/json; charset=utf-8, configured gateway JSON uses application/json. Other intermediary responses are not guaranteed to match.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -598,6 +835,9 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/BODY_TOO_LARGE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
                     }
                   ]
                 },
@@ -610,6 +850,24 @@
                         "message": "Request body is too large."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection; not an authored authentication error.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -617,7 +875,7 @@
             }
           },
           "429": {
-            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection.",
+            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection. Configured gateway alternative: message-only JSON at this same HTTP status, without BFF error/requestId or any cookie effect; authored bodies use application/json; charset=utf-8, configured gateway JSON uses application/json. Other intermediary responses are not guaranteed to match.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -632,6 +890,9 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/THROTTLED"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
                     }
                   ]
                 },
@@ -644,6 +905,24 @@
                         "message": "Too many authentication requests. Try again later."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection; not an authored authentication error.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -651,7 +930,7 @@
             }
           },
           "503": {
-            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection.",
+            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection. Configured gateway alternative: message-only JSON at this same HTTP status, without BFF error/requestId or any cookie effect; authored bodies use application/json; charset=utf-8, configured gateway JSON uses application/json. Other intermediary responses are not guaranteed to match.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -669,6 +948,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/SESSION_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
                     }
                   ]
                 },
@@ -681,6 +963,12 @@
                         "message": "Authentication is not configured."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
                     }
                   },
                   "SESSION_UNAVAILABLE": {
@@ -691,6 +979,24 @@
                         "message": "Authentication is temporarily unavailable."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection; not an authored authentication error.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -698,7 +1004,7 @@
             }
           },
           "default": {
-            "description": "Gateway/authorizer default 4xx or 5xx may use this configured message-only JSON, separate from BFF errors. WAF, CloudFront, integration timeouts and transport failures can differ or have no JSON body. Status and content must be checked; arbitrary 403/503 is not session expiry.",
+            "description": "Unlisted configured gateway 4xx/5xx statuses only. Explicit status entries take precedence and include their own configured gateway alternatives. WAF, CloudFront, integration/transport failures may differ or have no JSON body; no universal intermediary envelope is promised.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -716,6 +1022,12 @@
                   "gatewayDenial": {
                     "value": {
                       "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -808,7 +1120,7 @@
             }
           },
           "400": {
-            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection.",
+            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection. Configured gateway alternative: message-only JSON at this same HTTP status, without BFF error/requestId or any cookie effect; authored bodies use application/json; charset=utf-8, configured gateway JSON uses application/json. Other intermediary responses are not guaranteed to match.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -823,6 +1135,9 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/INVALID_INPUT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
                     }
                   ]
                 },
@@ -835,6 +1150,24 @@
                         "message": "Invalid authentication request."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection; not an authored authentication error.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -842,7 +1175,7 @@
             }
           },
           "403": {
-            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection.",
+            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection. Configured gateway alternative: message-only JSON at this same HTTP status, without BFF error/requestId or any cookie effect; authored bodies use application/json; charset=utf-8, configured gateway JSON uses application/json. Other intermediary responses are not guaranteed to match.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -857,6 +1190,9 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/INVALID_ORIGIN"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
                     }
                   ]
                 },
@@ -869,6 +1205,24 @@
                         "message": "Request origin is not allowed."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection; not an authored authentication error.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -876,7 +1230,7 @@
             }
           },
           "409": {
-            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection.",
+            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection. Configured gateway alternative: message-only JSON at this same HTTP status, without BFF error/requestId or any cookie effect; authored bodies use application/json; charset=utf-8, configured gateway JSON uses application/json. Other intermediary responses are not guaranteed to match.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -891,6 +1245,9 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/ACCOUNT_CONTEXT_CHANGED"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
                     }
                   ]
                 },
@@ -903,6 +1260,24 @@
                         "message": "The browser account context changed. Check your session before continuing."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection; not an authored authentication error.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -910,7 +1285,7 @@
             }
           },
           "413": {
-            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection.",
+            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection. Configured gateway alternative: message-only JSON at this same HTTP status, without BFF error/requestId or any cookie effect; authored bodies use application/json; charset=utf-8, configured gateway JSON uses application/json. Other intermediary responses are not guaranteed to match.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -925,6 +1300,9 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/BODY_TOO_LARGE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
                     }
                   ]
                 },
@@ -937,6 +1315,24 @@
                         "message": "Request body is too large."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection; not an authored authentication error.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -944,7 +1340,7 @@
             }
           },
           "415": {
-            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection.",
+            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection. Configured gateway alternative: message-only JSON at this same HTTP status, without BFF error/requestId or any cookie effect; authored bodies use application/json; charset=utf-8, configured gateway JSON uses application/json. Other intermediary responses are not guaranteed to match.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -959,6 +1355,9 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/UNSUPPORTED_MEDIA_TYPE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
                     }
                   ]
                 },
@@ -971,6 +1370,24 @@
                         "message": "Content-Type must be application/json."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection; not an authored authentication error.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -978,7 +1395,7 @@
             }
           },
           "429": {
-            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection.",
+            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection. Configured gateway alternative: message-only JSON at this same HTTP status, without BFF error/requestId or any cookie effect; authored bodies use application/json; charset=utf-8, configured gateway JSON uses application/json. Other intermediary responses are not guaranteed to match.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -993,6 +1410,9 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/THROTTLED"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
                     }
                   ]
                 },
@@ -1005,6 +1425,24 @@
                         "message": "Too many authentication requests. Try again later."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection; not an authored authentication error.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -1012,7 +1450,7 @@
             }
           },
           "503": {
-            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection.",
+            "description": "Auth-Lambda authored rejection. Codes at this status are distinct; see each example. No cookie is issued or cleared by this rejection. Configured gateway alternative: message-only JSON at this same HTTP status, without BFF error/requestId or any cookie effect; authored bodies use application/json; charset=utf-8, configured gateway JSON uses application/json. Other intermediary responses are not guaranteed to match.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -1030,6 +1468,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/SESSION_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
                     }
                   ]
                 },
@@ -1042,6 +1483,12 @@
                         "message": "Authentication is not configured."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
                     }
                   },
                   "SESSION_UNAVAILABLE": {
@@ -1052,6 +1499,24 @@
                         "message": "Authentication is temporarily unavailable."
                       },
                       "requestId": "H01_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection; not an authored authentication error.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -1059,7 +1524,7 @@
             }
           },
           "default": {
-            "description": "Gateway/authorizer default 4xx or 5xx may use this configured message-only JSON, separate from BFF errors. WAF, CloudFront, integration timeouts and transport failures can differ or have no JSON body. Status and content must be checked; arbitrary 403/503 is not session expiry.",
+            "description": "Unlisted configured gateway 4xx/5xx statuses only. Explicit status entries take precedence and include their own configured gateway alternatives. WAF, CloudFront, integration/transport failures may differ or have no JSON body; no universal intermediary envelope is promised.",
             "headers": {
               "Cache-Control": {
                 "$ref": "#/components/headers/NoStore"
@@ -1077,6 +1542,55 @@
                   "gatewayDenial": {
                     "value": {
                       "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Gateway/authorizer only: request rejected before the logout handler. No BFF AUTHENTICATION_REQUIRED variant and no clearing cookie. Configured gateway alternative: message-only JSON at this same HTTP status, without BFF error/requestId or any cookie effect; authored bodies use application/json; charset=utf-8, configured gateway JSON uses application/json. Other intermediary responses are not guaranteed to match.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayDenial": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection; not an authored authentication error.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
                     }
                   }
                 }
@@ -1853,6 +2367,161 @@
         }
       },
       "note": "Selected configured gateway message-only response, before auth Lambda; not its requestId envelope. WAF/transport alternatives may not be JSON or carry these headers."
+    },
+    {
+      "name": "Email normalization",
+      "operationId": "passwordLogin",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/auth/login",
+        "headers": {
+          "Origin": "https://soc-bot-api.invalid",
+          "Accept": "application/json",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "email": "  Reader@EXAMPLE.COM  ",
+          "password": "DOCUMENTATION-ONLY-PASSWORD"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+          "Content-Type": "application/json; charset=utf-8",
+          "Set-Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=43200; Expires=Tue, 08 Dec 2026 00:00:00 GMT"
+        },
+        "body": {
+          "userId": "h01_documentation_user",
+          "expiresAt": "2026-12-08T00:00:00.000Z"
+        }
+      },
+      "note": "Raw email is trimmed and lowercased; the password is preserved. The fixed session timeline is the same illustrative issuance, not a second real session."
+    },
+    {
+      "name": "Login gateway denial",
+      "operationId": "passwordLogin",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/auth/login",
+        "headers": {
+          "Origin": "https://soc-bot-api.invalid",
+          "Accept": "application/json",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "email": "reader@example.com",
+          "password": "DOCUMENTATION-ONLY-PASSWORD"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "message": "Request could not be authorized or processed."
+        }
+      },
+      "note": "Illustrative configured gateway rejection before BFF login; no credential validation, session identity, cookie issuance or clearing is implied. Origin proof is internal, never supplied as a viewer header."
     }
-  ]
+  ],
+  "x-gateway-status-matrix": {
+    "source": "infra/lib/stacks/frontend/frontend-api.ts: DEFAULT_4XX / DEFAULT_5XX retain the error type status, with the configured application/json template and no-store/nosniff headers.",
+    "interpretation": "At the explicit error statuses below the configured gateway alternative is modeled alongside any BFF envelope. This describes the configured error-class boundary, not a guarantee every intermediary or gateway failure emits this JSON or that each status has a distinct trigger. Unlisted configured errors use default; success is never widened.",
+    "operations": {
+      "passwordLogin": {
+        "400": [
+          "Auth Lambda",
+          "API Gateway"
+        ],
+        "401": [
+          "Auth Lambda",
+          "API Gateway"
+        ],
+        "403": [
+          "Auth Lambda",
+          "API Gateway"
+        ],
+        "413": [
+          "Auth Lambda",
+          "API Gateway"
+        ],
+        "415": [
+          "Auth Lambda",
+          "API Gateway"
+        ],
+        "429": [
+          "Auth Lambda",
+          "API Gateway"
+        ],
+        "503": [
+          "Auth Lambda",
+          "API Gateway"
+        ]
+      },
+      "getCurrentSession": {
+        "400": [
+          "Auth Lambda",
+          "API Gateway"
+        ],
+        "401": [
+          "Auth Lambda",
+          "API Gateway"
+        ],
+        "403": [
+          "Auth Lambda",
+          "API Gateway"
+        ],
+        "413": [
+          "Auth Lambda",
+          "API Gateway"
+        ],
+        "429": [
+          "Auth Lambda",
+          "API Gateway"
+        ],
+        "503": [
+          "Auth Lambda",
+          "API Gateway"
+        ]
+      },
+      "logoutCurrentSession": {
+        "400": [
+          "Auth Lambda",
+          "API Gateway"
+        ],
+        "403": [
+          "Auth Lambda",
+          "API Gateway"
+        ],
+        "409": [
+          "Auth Lambda",
+          "API Gateway"
+        ],
+        "413": [
+          "Auth Lambda",
+          "API Gateway"
+        ],
+        "415": [
+          "Auth Lambda",
+          "API Gateway"
+        ],
+        "429": [
+          "Auth Lambda",
+          "API Gateway"
+        ],
+        "503": [
+          "Auth Lambda",
+          "API Gateway"
+        ],
+        "401": [
+          "API Gateway"
+        ]
+      }
+    }
+  }
 }

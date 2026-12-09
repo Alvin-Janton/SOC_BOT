@@ -17,3 +17,7 @@
 .root :global(.scalar-api-reference) { --scalar-content-max-width: 100%; --scalar-custom-header-height: 70px; }
 @media (max-width: 600px) { .operationNav { flex-direction: column; align-items: flex-start; } .operationNav a { max-width: 100%; overflow-x: auto; } .operation h2 { font-size: 1.1rem; overflow-wrap: anywhere; } }
 
+
+.operationNav a[aria-current="page"] { color: var(--ifm-color-primary); border-color: var(--ifm-color-primary); font-weight: 650; }
+
+.root [data-reference-compatibility] { scroll-margin-top: calc(var(--ifm-navbar-height) + 1rem); }

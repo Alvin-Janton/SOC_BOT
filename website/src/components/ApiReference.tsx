@@ -1,10 +1,13 @@
-import React, {lazy, Suspense, useState} from 'react';
+import React, {lazy, Suspense, useEffect, useRef, useState} from 'react';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import useBrokenLinks from '@docusaurus/useBrokenLinks';
 import Link from '@docusaurus/Link';
+import {useLocation} from '@docusaurus/router';
 import spec from '../data/api/frontend.openapi.json';
 import coverage from '../data/api/coverage.json';
 import styles from './ApiReference.module.css';
+import LoginOperationReference from './LoginOperationReference';
+import {Download} from 'lucide-react';
 
 export const document = spec;
 type Node = Record<string, unknown>;
@@ -15,7 +18,7 @@ export interface Operation {operationId: string; summary: string; description: s
 export const operations = Object.entries(spec.paths).flatMap(([path, methods]) =>
   Object.entries(methods).map(([method, operation]) => ({path, method, operation: operation as Operation})));
 /** Matches the pinned renderer's document/tag/custom-operation slug construction. */
-export const operationAnchor = (id: string): string => `h01/tag/sessions/${id}`;
+export function operationAnchor(id: string): string {return `h01/tag/sessions/${id}`;}
 const Client = lazy(() => import('./ApiReferenceClient'));
 /** Resolves only canonical local components; there is no network resolver. */
 export function resolved(value: unknown): Node {
@@ -33,10 +36,10 @@ export function CopyText({text, label}: {text: string; label: string}): React.JS
   return <><button type="button" onClick={() => {void navigator.clipboard.writeText(text).then(() => setStatus('Copied'), () => setStatus('Copy unavailable; select the text.'));}}>{label}</button><span role="status"> {status}</span></>;
 }
 /** Shows the selected native HTTP boundaries from the canonical description, without proxy wrappers. */
-export function HttpExamples(): React.JSX.Element {
+export function HttpExamples({excludeLogin = false}: {excludeLogin?: boolean}): React.JSX.Element {
   return <section data-pagefind-ignore><h2>Complete fictional HTTP boundaries</h2>
     <p>{spec['x-example-boundary']}</p>
-    {spec['x-http-exchanges'].map(example => <details key={example.name}><summary>{example.name}</summary>
+    {spec['x-http-exchanges'].filter(example => !excludeLogin || example.operationId !== 'passwordLogin').map(example => <details key={example.name}><summary>{example.name}</summary>
       <p>{example.note}</p><h3>Request</h3><JsonValue value={example.request}/>
       <CopyText text={JSON.stringify(example.request, null, 2)} label="Copy request observation"/>
       <h3>Response</h3><JsonValue value={example.response}/>
@@ -71,7 +74,7 @@ export function StaticReference({message}: {message?: string}): React.JSX.Elemen
       <details data-pagefind-ignore><summary>Copyable fictional request sample</summary><p>POSIX shell cURL, not browser JavaScript or PowerShell; .invalid is non-routable and every credential is documentation-only. There is no run button.</p>
         {operation['x-codeSamples'].map(sample => <div key={sample.label}><pre tabIndex={0}><code>{sample.source}</code></pre><CopyText text={sample.source} label="Copy fictional cURL"/></div>)}
       </details>
-      <h3>Responses</h3>{Object.entries(operation.responses).map(([status, response]) => <details key={status}><summary><strong>{status}</strong> — {status === 'default' ? 'Gateway / intermediary alternatives' : 'Authored response'}</summary>
+      <h3>Responses</h3>{Object.entries(operation.responses).map(([status, response]) => <details key={status}><summary><strong>{status}</strong> — {status === 'default' ? 'Unlisted configured gateway statuses' : 'Status-selected response variants'}</summary>
         <p>{String(response.description)}</p><h4>Application response headers</h4>
         {Object.entries((response.headers ?? {}) as Node).map(([name, definition]) => <div key={name}><strong>{name}</strong><JsonValue value={resolved(definition)}/></div>)}
         {response.content ? Object.entries(response.content as Node).map(([media, details]) => <section key={media}><h4>{media}</h4><Schema value={(details as Node).schema}/><h4>Each distinct complete body example</h4><JsonValue value={(details as Node).examples}/></section>)
@@ -79,6 +82,8 @@ export function StaticReference({message}: {message?: string}): React.JSX.Elemen
       </details>)}
     </section>)}
     <details><summary>Reusable schemas and cookie security definition</summary><JsonValue value={spec.components}/></details>
+    <details><summary>Field and schema link definitions</summary>{Array.from(targetDefinitions.entries()).map(([id, value]) => <section key={id} id={id} tabIndex={-1} className={styles.operation}>
+      <h3><code>{id}</code></h3><JsonValue value={value}/></section>)}</details>
     <HttpExamples/>
   </section>;
 }
@@ -98,16 +103,118 @@ export function ApiInventory(): React.JSX.Element {
 }
 /** Links the actual reviewed owners and records local equivalence rather than claiming fresh remote validation. */
 export function ApiSources(): React.JSX.Element {
-  return <details><summary>Source ownership and review provenance</summary><p>Reviewed {coverage.reviewDate} at <code>{coverage.reviewRevision}</code>. {coverage.citationNote}</p><ul>
+  return <details><summary>Source ownership and review provenance</summary><p>Login presentation and gateway correction reviewed {coverage.presentationReview.date} at <code>{coverage.presentationReview.revision}</code>. Runtime source review remains below.</p><p>Reviewed {coverage.reviewDate} at <code>{coverage.reviewRevision}</code>. {coverage.citationNote}</p><ul>
     {coverage.sources.map(source => <li key={source.path}><a href={`https://github.com/Alvin-Janton/SOC_BOT/blob/${coverage.citationRevision}/${source.path}`}>{source.path}</a></li>)}
   </ul></details>;
 }
-/** Mounts the client-only renderer behind the canonical server/loading/error contract; no runtime imports. */
-export default function ApiReference(): React.JSX.Element {
+/** Finite canonical destinations; arbitrary hash text never becomes a selector or operation name. */
+export const referenceTargets = new Map<string, string>();
+export const targetDefinitions = new Map<string, unknown>();
+/** Enumerates only finite, documented object properties, including composed error envelopes. */
+function schemaFields(value: unknown, prefix = ''): [string, unknown][] {
+  const schema = resolved(value);
+  if (!schema) return [];
+  const own = Object.entries((schema.properties ?? {}) as Node).flatMap(([name, field]) => {
+    const path = prefix ? `${prefix}.${name}` : name;
+    return [[path, field] as [string, unknown], ...schemaFields(field, path)];
+  });
+  return [...own, ...(['allOf', 'oneOf'] as const).flatMap(key => ((schema[key] ?? []) as unknown[]).flatMap(child => schemaFields(child, prefix)))];
+}
+for (const {operation} of operations) {
+  const base = operationAnchor(operation.operationId);
+  referenceTargets.set(base, operation.operationId);
+  for (const parameter of operation.parameters) {
+    for (const kind of ['headers', 'header']) {
+      const id = `${base}.${kind}.${parameter.name}`;
+      referenceTargets.set(id, operation.operationId); targetDefinitions.set(id, parameter);
+    }
+  }
+  if (operation.requestBody) {
+    const body = resolved((operation.requestBody.content['application/json'] as Node).schema);
+    for (const [name, value] of schemaFields(body)) {const id = `${base}.body.${name}`; referenceTargets.set(id, operation.operationId); targetDefinitions.set(id, value);}
+  }
+  for (const [status, response] of Object.entries(operation.responses)) {
+    const schema = resolved(((response.content as Node | undefined)?.['application/json'] as Node | undefined)?.schema);
+    const responseId = `${base}.responses.${status}`;
+    referenceTargets.set(responseId, operation.operationId); targetDefinitions.set(responseId, response);
+    for (const [name, value] of schemaFields(schema)) {const id = `${responseId}.${name}`; referenceTargets.set(id, operation.operationId); targetDefinitions.set(id, value);}
+  }
+}
+for (const [name, schema] of Object.entries(spec.components.schemas)) {
+  const base = `h01/models/${name.replaceAll('_', '-')}`;
+  const owner = name === 'PasswordLogin' ? 'passwordLogin' : 'getCurrentSession';
+  referenceTargets.set(base, owner); targetDefinitions.set(base, schema);
+  for (const [key, value] of schemaFields(schema)) {referenceTargets.set(`${base}.${key}`, owner); targetDefinitions.set(`${base}.${key}`, value);}
+}
+referenceTargets.set('h01/models', 'getCurrentSession');
+referenceTargets.set('h01/description/introduction', 'getCurrentSession');
+referenceTargets.set('h01/tag/sessions', 'passwordLogin');
+targetDefinitions.set('h01/models', spec.components.schemas);
+targetDefinitions.set('h01/description/introduction', spec.info);
+targetDefinitions.set('h01/tag/sessions', spec.tags);
+/** Decodes only known fragments; malformed and unknown values leave the current selection intact. */
+export function requestedTarget(): string | undefined {
+  try {const id = decodeURIComponent(window.location.hash.slice(1)); return referenceTargets.has(id) ? id : undefined;}
+  catch {return undefined;}
+}
+/** Opens containing native disclosures and focuses an exact ID inside this reference only. */
+export function revealTarget(root: HTMLDivElement | null): void {
+  const id = requestedTarget();
+  const target = id ? window.document.getElementById(id) : null;
+  if (!target || !root?.contains(target)) return;
+  if (target instanceof HTMLDetailsElement) target.open = true;
+  for (let parent = target.parentElement; parent && parent !== root; parent = parent.parentElement) {
+    if (parent instanceof HTMLDetailsElement) parent.open = true;
+  }
+  target.tabIndex = -1; target.scrollIntoView({block: 'start'}); target.focus({preventScroll: true});
+}
+/** Owns operation selection and native history; only intentional anchor navigation adds history. */
+function InteractiveReference(): React.JSX.Element {
+  const routeLocation = useLocation();
+  const [selected, setSelected] = useState('passwordLogin');
   const [staticMode, setStaticMode] = useState(false);
-  return <div className={styles.root}><nav aria-label="Authentication operations" className={styles.operationNav}>
-    {operations.map(({method, path, operation}) => <a key={operation.operationId} href={`#${operationAnchor(operation.operationId)}`}>{method.toUpperCase()} {path}</a>)}
-  </nav><button type="button" onClick={() => setStaticMode(value => !value)}>{staticMode ? 'Open visual reference' : 'Read static contract'}</button>
-    <BrowserOnly fallback={<StaticReference message="Complete static contract; the optional visual explorer loads locally with JavaScript."/>}>{() => staticMode ? <StaticReference/> : <ReferenceBoundary><Suspense fallback={<StaticReference message="Loading the locally bundled explorer; complete contracts remain readable."/>}><Client/></Suspense></ReferenceBoundary>}</BrowserOnly>
+  const [navigation, setNavigation] = useState(0);
+  const root = useRef<HTMLDivElement>(null);
+  const brokenLinks = useBrokenLinks();
+  for (const id of Array.from(referenceTargets.keys())) brokenLinks.collectAnchor(id);
+  useEffect(() => {
+    const sync = (): void => {
+      const target = requestedTarget();
+      if (window.location.hash === '') setSelected('passwordLogin');
+      else if (target) setSelected(referenceTargets.get(target)!);
+      setNavigation(value => value + 1);
+    };
+    sync(); window.addEventListener('hashchange', sync); window.addEventListener('popstate', sync);
+    return () => {window.removeEventListener('hashchange', sync); window.removeEventListener('popstate', sync);};
+  // Same-page Docusaurus links can remove the fragment without a native hashchange.
+  }, [routeLocation]);
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => revealTarget(root.current));
+    return () => window.cancelAnimationFrame(frame);
+  }, [selected, staticMode, navigation]);
+  return <div ref={root} className={styles.root}><nav aria-label="Authentication operations" className={styles.operationNav}>
+    {operations.map(({method, path, operation}) => <a key={operation.operationId} href={`#${operationAnchor(operation.operationId)}`}
+      aria-current={selected === operation.operationId ? 'page' : undefined} onClick={event => {
+        if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        setStaticMode(false); setSelected(operation.operationId);
+        if (window.location.hash === `#${operationAnchor(operation.operationId)}`) {event.preventDefault(); setNavigation(value => value + 1);}
+      }}>{method.toUpperCase()} {path}</a>)}
+  </nav>
+    {staticMode ? <StaticReference/> : selected === 'passwordLogin' ? <ReferenceBoundary key="login"><LoginOperationReference/></ReferenceBoundary> : <ReferenceBoundary key="scalar">
+      <Suspense fallback={<StaticReference message="Loading the locally bundled explorer; complete contracts remain readable."/>}>
+        <Client onReady={() => {if (referenceTargets.get(requestedTarget() ?? '') !== 'passwordLogin') revealTarget(root.current);}}/>
+      </Suspense></ReferenceBoundary>}
+    <details data-pagefind-ignore><summary>Complete contract and local download</summary>
+      <p>Canonical OpenAPI {spec.info.version}. All three operations and complete examples; non-routable documentation only.</p>
+      <a download="soc-bot-frontend-partial-local-review.openapi.json" href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(spec, null, 2))}`} title="Download complete canonical OpenAPI JSON"><Download size={16} aria-hidden="true"/> Download OpenAPI JSON</a>{' '}
+      <CopyText text={JSON.stringify(spec, null, 2)} label="Copy OpenAPI JSON"/>{' '}
+      <button type="button" onClick={() => setStaticMode(value => !value)}>{staticMode ? 'Open visual reference' : 'Read static contract'}</button>
+    </details>
   </div>;
+}
+/** Keeps complete canonical-data SSR/no-JavaScript coverage without competing with the interactive pilot. */
+export default function ApiReference(): React.JSX.Element {
+  const brokenLinks = useBrokenLinks();
+  for (const id of Array.from(referenceTargets.keys())) brokenLinks.collectAnchor(id);
+  return <BrowserOnly fallback={<div className={styles.root}><StaticReference message="Complete static contract; the optional login pilot loads locally with JavaScript."/></div>}>{() => <InteractiveReference/>}</BrowserOnly>;
 }

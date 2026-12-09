@@ -185,5 +185,18 @@
       "sha256NormalizedLf": "63c60b1d83b7947a06c9d331f66cc544ad06266d4a8369464f995481856e0823"
     }
   ],
-  "legacyBoundary": "Current AiStack/ChatOrchestrator constructs create no separate AI HTTP API. Frontend owns active authenticated ingress. Private query/RAG Lambda operations are not REST routes."
+  "legacyBoundary": "Current AiStack/ChatOrchestrator constructs create no separate AI HTTP API. Frontend owns active authenticated ingress. Private query/RAG Lambda operations are not REST routes.",
+  "presentationReview": {
+    "date": "2026-12-08",
+    "revision": "baa6a8c4da600f8d6e26d42edd7bfc95e37ba701",
+    "scope": "Login-only custom React pilot and three-operation gateway-response correction; unchanged 2026-12-07 runtime source provenance, local review only.",
+    "followUp": {
+      "date": "2026-12-08",
+      "scope": "Fragment-free navigation, anchor clearance, separate highlighted login panels and three canonical request formats; canonical wire contract unchanged."
+    },
+    "pairedLayout": {
+      "date": "2026-12-09",
+      "scope": "Login-only section-aligned prose and complete JSON, concise header/producer guidance; canonical data, targets and request controls unchanged."
+    }
+  }
 }

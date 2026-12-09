@@ -9,15 +9,11 @@ wrapperClassName: h01-reference-page
 
 import ApiReference, {ApiSources} from '@site/src/components/ApiReference';
 
-**H01 · Locally implemented, pending review · Not published.** Reviewed 2026-12-07 at `7bec38bd4d5070ed24fb842c01a5261f1b3044b9`. Only these three operations are formalized. The canonical OpenAPI 3.1.0 description is hand-authored from the current source, not generated parity or deployed validation.
+**H01 · Local login pilot, pending visual review · Not published.** Password login, session discovery and current-session logout; three of nineteen operations formalized.
 
-Explore each method/path, requirement, schema, status and example below. **Live requests, client/auth consoles, cloud integrations and telemetry are disabled.** Operation links are owned by this page adapter, including guarded decoding and native hash history; Scalar's internal URL routing is disabled by the approved narrow amendment.
+Complete fictional examples, non-routable host and **requests disabled**. Select an operation below; discovery/logout retain their protected Scalar presentation.
 
-All examples are complete selected HTTP application observations, with transport-generated headers excluded. They are not Lambda proxy events. Cookies, identities, request IDs and the documentation-only password are inert fiction; the `.invalid` host is not valid deployed configuration. A missing response body means **zero bytes**. Examples remain public HTML/JavaScript but are excluded from search payloads.
-
-The authored cURL sample includes the required Origin/media type and applicable fictional cookie. Alternate automatically generated client snippets can omit required Origin, cookie handling or the empty-body logout media type; they are illustrative and are not ready-to-run browser requests. Use the complete HTTP boundaries to check every requirement.
-
-[Overview and conventions](/api/) · [Authentication implementation](/guides/authentication/) · [Account isolation](/guides/frontend/account-isolation/) · [Password/session flow](/walkthroughs/password-session/)
+[Overview](/api/) · [Authentication guide](/guides/authentication/) · [Password/session walkthrough](/walkthroughs/password-session/)
 
 <ApiReference />
 

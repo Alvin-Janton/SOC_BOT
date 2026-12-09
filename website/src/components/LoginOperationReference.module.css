@@ -1,0 +1,60 @@
+.pilot { margin-top: 2rem; min-width: 0; scroll-margin-top: 5rem; }
+.paired { display: grid; grid-template-columns: minmax(0, .46fr) minmax(0, .54fr); gap: clamp(1.5rem, 2.5vw, 2.5rem); align-items: start; }
+.prose, .referenceObject { min-width: 0; }
+.pilot .referenceSection { margin-top: 2rem; }
+.referenceSection > summary { font-size: 1rem; }
+.referenceSection .paired { margin-top: 1.5rem; }
+.pilot .prose h3 { margin-top: 0; }
+.objectLabel { font-size: .8rem; font-weight: 650; margin-bottom: .65rem; }
+.responseIntroduction { max-width: 74ch; margin-block: 1.5rem; }
+.pilot .responseContract { margin-top: 1rem; }
+.pilot .fieldDefinitions { margin-top: 1.5rem; }
+.header { margin-block: 1.3rem; }
+.contract, .example { min-width: 0; }
+.pilot h2 { font-size: 1.65rem; line-height: 1.25; margin: .7rem 0 1rem; }
+.pilot h3 { font-size: 1.05rem; margin-top: 1.7rem; }
+.pilot h4 { font-size: .95rem; margin: 0 0 .5rem; }
+.endpoint { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; font-size: .9rem; margin: 0; }
+.endpoint span { color: var(--ifm-color-primary); font-weight: 800; font-size: .8rem; }
+.endpoint code { background: none; padding: 0; }
+.field { padding: 1rem 0 .5rem; border-top: 1px solid var(--ifm-color-emphasis-200); scroll-margin-top: 5rem; }
+.field p { font-size: .92rem; }.field small { font-size: .78rem; font-weight: 400; color: var(--ifm-color-emphasis-700); margin-left: .5rem; }
+.pilot.pilot details { border: 0; border-top: 1px solid var(--ifm-color-emphasis-200); border-radius: 0; padding: .8rem 0; font-size: .9rem; }
+.pilot [id] { scroll-margin-top: calc(var(--ifm-navbar-height) + 1rem); }
+.example label { display: block; font-size: .8rem; font-weight: 650; margin-bottom: .5rem; }
+.example select { width: 100%; max-width: 100%; font: inherit; font-size: .85rem; padding: .65rem .5rem; background: var(--ifm-background-color); color: var(--ifm-font-color-base); border: 1px solid var(--ifm-color-emphasis-300); border-radius: .3rem; }
+.status { font-size: .8rem; color: var(--ifm-color-emphasis-700); margin: .8rem 0; }.status strong { color: var(--ifm-color-primary); }
+.context { font-size: .88rem; line-height: 1.6; }
+.panel { min-width: 0; margin-top: 1.2rem; border: 1px solid var(--ifm-color-emphasis-300); border-radius: .4rem; background: var(--ifm-background-surface-color); overflow: hidden; }
+.panelHeading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: 1rem 1.2rem; border-bottom: 1px solid var(--ifm-color-emphasis-300); }
+.pilot .panelHeading h3 { margin: 0; font-size: 1rem; }
+.panelHeading > span { font-family: var(--ifm-font-family-monospace); font-size: .8rem; overflow-wrap: anywhere; }
+.panelHeading strong { color: var(--ifm-color-primary); }
+.panelControls { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: 1rem 1.2rem .5rem; }
+.panelControls label { margin: 0; font-size: .8rem; }
+.panelControls select { width: auto; min-width: 0; flex: 1; font-size: .85rem; }
+.panelControls select:disabled { opacity: .65; cursor: not-allowed; }
+.detailLabel { display: flex; justify-content: space-between; align-items: center; gap: .5rem; font-size: .8rem; padding: .8rem 1.2rem; }
+.formatNote, .unpaired { padding: .4rem 1.2rem; font-size: .82rem; line-height: 1.6; }
+.unpaired { padding-bottom: 1.2rem; }
+.pilot .panel details { margin: 0; padding: 1rem 1.2rem; }
+.pilot .panel details .detailLabel { padding: .7rem 0; }
+.highlighted { min-width: 0; max-width: 100%; }
+.pilot .highlighted pre { max-height: none; overflow-x: auto; white-space: pre; margin: 0; padding: 0; font-size: 14px; line-height: 1.7; border-radius: 0; }
+.pilot .highlighted pre code { font: inherit; }
+.pilot .highlighted :global(.theme-code-block) { border-radius: 0; margin: 0; box-shadow: none; }
+/* JSON wraps visually without changing its source text. Constrain the theme's
+   floated, intrinsically sized code wrapper here; shell blocks never use this class. */
+.pilot .highlighted.jsonCode pre { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; }
+.pilot .jsonCode pre > code { display: block; float: none; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; white-space: inherit; overflow-wrap: inherit; word-break: inherit; }
+.jsonCode :global(.token-line) { min-width: 0; max-width: 100%; white-space: inherit; overflow-wrap: inherit; word-break: inherit; }
+/* These login blocks have explicit, direction-specific Lucide copy actions. Remove
+   only the duplicate theme toolbar here; other pages and shared JsonValue are untouched. */
+.highlighted :global(.theme-code-block) button { display: none; }
+.pilot .highlighted .shellCode { padding: 1.2rem; }
+.copy { display: inline-flex; align-items: center; gap: .4rem; font-size: .75rem; }
+.pilot .copy button { display: inline-flex; padding: .4rem; border: 0; background: none; }
+.footnote { font-size: .78rem; color: var(--ifm-color-emphasis-700); margin-top: 1.2rem; }
+@media (max-width: 1199px) { .paired { grid-template-columns: minmax(0, 1fr); gap: 1rem; }.example { border-top: 1px solid var(--ifm-color-emphasis-300); padding-top: 1.5rem; } }
+
+@media (max-width: 500px) { .panelHeading, .panelControls { padding-inline: .85rem; }.pilot .panel details { padding-inline: .85rem; }.panelControls label { flex-basis: 100%; } }
