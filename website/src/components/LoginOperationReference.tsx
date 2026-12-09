@@ -1,13 +1,10 @@
 import React, {useState} from 'react';
-import {Copy} from 'lucide-react';
 import Link from '@docusaurus/Link';
 import spec from '../data/api/frontend.openapi.json';
 import {operationAnchor, targetDefinitions} from './ApiReference';
 import styles from './LoginOperationReference.module.css';
-import LoginCode from './LoginExampleCode';
+import {Example, LoginJson, type Scenario} from './OperationExamplePanels';
 
-type HttpObservation = {status?: number; method?: string; url?: string; headers: Record<string, string | undefined>; body?: unknown};
-type Scenario = {id: string; label: string; producer: string; note: string; response: HttpObservation; request?: HttpObservation};
 const login = spec.paths['/api/auth/login'].post;
 const base = operationAnchor('passwordLogin');
 /** Uses canonical exchanges first, then distinctly labeled response-only variants; no invented trigger request. */
@@ -29,67 +26,6 @@ function scenarios(): Scenario[] {
     }
   }
   return paired;
-}
-/** Copies exactly the labeled inert value, without executing a request or saving preferences. */
-function CopyValue({value, label}: {value: string; label: string}): React.JSX.Element {
-  const [feedback, setFeedback] = useState('');
-  return <span className={styles.copy}><button type="button" title={label} aria-label={label} onClick={() => {
-    void navigator.clipboard.writeText(value).then(() => setFeedback('Copied'), () => setFeedback('Copy unavailable; select the text.'));
-  }}><Copy size={16} aria-hidden="true"/></button><span role="status">{feedback}</span></span>;
-}
-type RequestFormat = 'curl' | 'json-body' | 'http-observation';
-/** Quotes each complete argument for POSIX shells, including embedded apostrophes. */
-function shellQuote(value: string): string {return "'" + value.replaceAll("'", "'\"'\"'") + "'";}
-/** Builds an inert command from this scenario's exact request; it is never executed. */
-function requestCurl(request: HttpObservation): string {
-  const lines = [`curl --request ${request.method} ${shellQuote(request.url!)}`];
-  for (const [name, value] of Object.entries(request.headers)) {
-    if (value !== undefined) lines.push(`  --header ${shellQuote(`${name}: ${value}`)}`);
-  }
-  if (Object.hasOwn(request, 'body')) lines.push(`  --data ${shellQuote(typeof request.body === 'string' ? request.body : JSON.stringify(request.body))}`);
-  return lines.join(' \\\n');
-}
-/** Highlights complete canonical JSON locally; shared discovery/logout JsonValue is unchanged. */
-function LoginJson({value}: {value: unknown}): React.JSX.Element {
-  return <LoginCode text={JSON.stringify(value, null, 2)} language="json"/>;
-}
-/** Separates the body/headers/full observation, with one explicit copy action for each representation. */
-function ObservationDetails({observation, direction}: {observation: HttpObservation; direction: 'request' | 'response'}): React.JSX.Element {
-  const title = direction === 'request' ? 'Request' : 'Response';
-  return <>
-    <details><summary>{title} headers</summary><div className={styles.detailLabel}><span>{title} headers only</span>
-      <CopyValue value={JSON.stringify(observation.headers, null, 2)} label={`Copy ${direction} headers`}/></div><LoginJson value={observation.headers}/></details>
-    {direction === 'response' && <details><summary>Full response HTTP observation</summary><p>Complete selected status/headers/body observation, excluding transport-generated headers.</p>
-      <CopyValue value={JSON.stringify(observation, null, 2)} label="Copy full response HTTP observation"/><LoginJson value={observation}/></details>}
-  </>;
-}
-/** Shows two simultaneous, complete code tools with one shared scenario and no executable controls. */
-function Example({scenario}: {scenario: Scenario}): React.JSX.Element {
-  const [format, setFormat] = useState<RequestFormat>('curl');
-  const request = scenario.request;
-  const requestText = request ? format === 'curl' ? requestCurl(request) : JSON.stringify(format === 'json-body' ? request.body : request, null, 2) : undefined;
-  const formatLabel = format === 'curl' ? 'cURL' : format === 'json-body' ? 'JSON body' : 'full request HTTP observation';
-  return <>
-    <section className={styles.panel} aria-labelledby="login-request-heading" data-pagefind-ignore>
-      <div className={styles.panelHeading}><h3 id="login-request-heading">Request</h3><span><strong>POST</strong> /api/auth/login</span></div>
-      <div className={styles.panelControls}><label htmlFor="login-request-format">Request format</label>
-        <select id="login-request-format" value={format} disabled={!request} onChange={event => setFormat(event.target.value as RequestFormat)}>
-          <option value="curl">cURL</option><option value="json-body">JSON Body</option><option value="http-observation">Full HTTP Observation</option>
-        </select>
-        {requestText !== undefined && <CopyValue key={`${scenario.id}-${format}`} value={requestText} label={`Copy ${formatLabel}`}/>}
-      </div>
-      {requestText === undefined ? <p className={styles.unpaired}>No paired request for this response-only example. The disabled format selector does not imply an empty request body.</p> : <>
-        <p className={styles.formatNote}>{format === 'curl' ? 'Complete POSIX-shell sample; not PowerShell or browser fetch. Never executed here.' : format === 'json-body' ? 'Only the JSON body sent with this request; headers are separate below.' : 'Complete method/URL/headers/body documentation observation; this outer object is not the JSON body sent to the API.'}</p>
-        <LoginCode text={requestText} language={format === 'curl' ? 'bash' : 'json'}/>
-        <ObservationDetails observation={request!} direction="request"/>
-      </>}
-    </section>
-    <section className={styles.panel} aria-labelledby="login-response-heading" data-pagefind-ignore>
-      <div className={styles.panelHeading}><h3 id="login-response-heading">Response</h3><span><strong>{scenario.response.status}</strong> · {scenario.producer}</span></div>
-      <div className={styles.detailLabel}><span>JSON response body</span><CopyValue key={scenario.id} value={JSON.stringify(scenario.response.body, null, 2)} label="Copy response body"/></div>
-      <LoginJson value={scenario.response.body}/><ObservationDetails observation={scenario.response} direction="response"/>
-    </section>
-  </>;
 }
 /** Gives each status its distinct meaning; complete canonical descriptions remain in the paired JSON. */
 const responseNotes: Record<string, {title: string; text: string}> = {

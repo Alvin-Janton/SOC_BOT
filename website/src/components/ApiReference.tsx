@@ -1,4 +1,4 @@
-import React, {lazy, Suspense, useEffect, useRef, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import useBrokenLinks from '@docusaurus/useBrokenLinks';
 import Link from '@docusaurus/Link';
@@ -7,6 +7,7 @@ import spec from '../data/api/frontend.openapi.json';
 import coverage from '../data/api/coverage.json';
 import styles from './ApiReference.module.css';
 import LoginOperationReference from './LoginOperationReference';
+import SessionOperationReference from './SessionOperationReference';
 import {Download} from 'lucide-react';
 
 export const document = spec;
@@ -19,7 +20,6 @@ export const operations = Object.entries(spec.paths).flatMap(([path, methods]) =
   Object.entries(methods).map(([method, operation]) => ({path, method, operation: operation as Operation})));
 /** Matches the pinned renderer's document/tag/custom-operation slug construction. */
 export function operationAnchor(id: string): string {return `h01/tag/sessions/${id}`;}
-const Client = lazy(() => import('./ApiReferenceClient'));
 /** Resolves only canonical local components; there is no network resolver. */
 export function resolved(value: unknown): Node {
   const node = value as Node;
@@ -87,7 +87,7 @@ export function StaticReference({message}: {message?: string}): React.JSX.Elemen
     <HttpExamples/>
   </section>;
 }
-/** Keeps a failed lazy import/render readable without falling back to a remote renderer or request service. */
+/** Keeps a failed local render readable without falling back to a remote renderer or request service. */
 class ReferenceBoundary extends React.Component<{children: React.ReactNode}, {failed: boolean}> {
   state = {failed: false};
   static getDerivedStateFromError(): {failed: boolean} {return {failed: true};}
@@ -103,7 +103,7 @@ export function ApiInventory(): React.JSX.Element {
 }
 /** Links the actual reviewed owners and records local equivalence rather than claiming fresh remote validation. */
 export function ApiSources(): React.JSX.Element {
-  return <details><summary>Source ownership and review provenance</summary><p>Login presentation and gateway correction reviewed {coverage.presentationReview.date} at <code>{coverage.presentationReview.revision}</code>. Runtime source review remains below.</p><p>Reviewed {coverage.reviewDate} at <code>{coverage.reviewRevision}</code>. {coverage.citationNote}</p><ul>
+  return <details><summary>Source ownership and review provenance</summary><p>Initial login presentation and gateway correction reviewed {coverage.presentationReview.date} at <code>{coverage.presentationReview.revision}</code>. Session/logout presentation reviewed {coverage.presentationReview.sessionLogout.date} at <code>{coverage.presentationReview.sessionLogout.revision}</code>; canonical contracts unchanged. Runtime source review remains below.</p><p>Reviewed {coverage.reviewDate} at <code>{coverage.reviewRevision}</code>. {coverage.citationNote}</p><ul>
     {coverage.sources.map(source => <li key={source.path}><a href={`https://github.com/Alvin-Janton/SOC_BOT/blob/${coverage.citationRevision}/${source.path}`}>{source.path}</a></li>)}
   </ul></details>;
 }
@@ -200,10 +200,9 @@ function InteractiveReference(): React.JSX.Element {
         if (window.location.hash === `#${operationAnchor(operation.operationId)}`) {event.preventDefault(); setNavigation(value => value + 1);}
       }}>{method.toUpperCase()} {path}</a>)}
   </nav>
-    {staticMode ? <StaticReference/> : selected === 'passwordLogin' ? <ReferenceBoundary key="login"><LoginOperationReference/></ReferenceBoundary> : <ReferenceBoundary key="scalar">
-      <Suspense fallback={<StaticReference message="Loading the locally bundled explorer; complete contracts remain readable."/>}>
-        <Client onReady={() => {if (referenceTargets.get(requestedTarget() ?? '') !== 'passwordLogin') revealTarget(root.current);}}/>
-      </Suspense></ReferenceBoundary>}
+    {staticMode ? <StaticReference/> : <ReferenceBoundary key={selected}>
+      {selected === 'passwordLogin' ? <LoginOperationReference/> : <SessionOperationReference key={selected} operationId={selected as 'getCurrentSession' | 'logoutCurrentSession'}/>}
+    </ReferenceBoundary>}
     <details data-pagefind-ignore><summary>Complete contract and local download</summary>
       <p>Canonical OpenAPI {spec.info.version}. All three operations and complete examples; non-routable documentation only.</p>
       <a download="soc-bot-frontend-partial-local-review.openapi.json" href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(spec, null, 2))}`} title="Download complete canonical OpenAPI JSON"><Download size={16} aria-hidden="true"/> Download OpenAPI JSON</a>{' '}
@@ -216,5 +215,5 @@ function InteractiveReference(): React.JSX.Element {
 export default function ApiReference(): React.JSX.Element {
   const brokenLinks = useBrokenLinks();
   for (const id of Array.from(referenceTargets.keys())) brokenLinks.collectAnchor(id);
-  return <BrowserOnly fallback={<div className={styles.root}><StaticReference message="Complete static contract; the optional login pilot loads locally with JavaScript."/></div>}>{() => <InteractiveReference/>}</BrowserOnly>;
+  return <BrowserOnly fallback={<div className={styles.root}><StaticReference message="Complete static contract; the optional operation views load locally with JavaScript."/></div>}>{() => <InteractiveReference/>}</BrowserOnly>;
 }

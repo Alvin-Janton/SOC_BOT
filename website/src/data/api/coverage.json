@@ -197,6 +197,11 @@
     "pairedLayout": {
       "date": "2026-12-09",
       "scope": "Login-only section-aligned prose and complete JSON, concise header/producer guidance; canonical data, targets and request controls unchanged."
+    },
+    "sessionLogout": {
+      "date": "2026-12-09",
+      "revision": "2f314027a97f55b59c15fcca25901408912806eb",
+      "scope": "Session discovery and current-session logout adopt the approved paired presentation; canonical contracts and original runtime review provenance unchanged. Local-only, pending visual review."
     }
   }
 }
