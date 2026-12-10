@@ -1,6 +1,6 @@
 # Documentation
 
-Start with the [project README](../README.md), then choose a practical guide below. Repository Markdown remains useful independently of the local visual website. This documentation describes source and explicitly dated observations, not a production sign-off. For local O01–O03 Project Overview, A01–A07 Architecture and G01–G21 Infrastructure/Authentication/Frontend/Orchestrator pages and W01–W10 execution walkthroughs plus H00–H05 API Reference, see the [website review commands](../website/README.md). O01–O03, A02–A07 and G01–G21 await user review; A01 has been reviewed locally. Nothing is published.
+Start with the [project README](../README.md), then choose a practical guide below. Repository Markdown remains useful independently of the local visual website. This documentation describes source and explicitly dated observations, not a production sign-off. For local O01–O03 Project Overview, A01–A07 Architecture and G01–G21 Infrastructure/Authentication/Frontend/Orchestrator pages and W01–W10 execution walkthroughs plus H00–H07 API Reference, see the [website review commands](../website/README.md). O01–O03, A02–A07 and G01–G21 await user review; A01 has been reviewed locally. Nothing is published.
 
 ## Project Guides
 
@@ -122,3 +122,13 @@ H04 (`/api/chat-streaming/`) is locally implemented, pending visual review and n
 ### 2026-12-10 — H05 conversations and messages API reference
 
 H05 (`/api/conversations-messages/`) locally documents the two existing authenticated read-only GET routes. OpenAPI `0.6.0-local-review` now covers sixteen of nineteen operations, with 47 authored/indexed articles; H06 retry preparation/Stop and H07 health remain planned for formal reference. Complete synthetic list/message/cursor/status examples preserve body absence, owner checks, distinct opaque pagination, fixed HIST bounds versus current TURN/lease reconciliation, advisory retry/cancel metadata and producer-specific safe failures. Existing H01–H04 contracts and page registries remain isolated while full downloads expand. Source/documentation checks only; no browser QA, live calls, deployed parity, publication or deployment is claimed. Pending user review.
+
+
+### 2026-12-10 — H06 retry and cancellation API reference
+
+H06 (`/api/retry-cancellation/`) locally documents read-only exact-original retry preparation and exact-attempt Stop. OpenAPI `0.7.0-local-review` now covers eighteen of nineteen operations, with 48 authored/indexed articles; only H07 health remains planned. Complete synthetic preparations, retained-marker receipts, conflict branches and uncertain acceptance distinguish advisory state, independent H04 admission, intent versus terminal persistence, bounded reconciliation and source-specific safe errors. H01–H05 contracts and page registries remain scoped; full downloads expand. Written source/offline checks only, with no browser QA, live calls, deployed parity, publication or deployment claim. Pending user review.
+
+
+### 2026-12-10 — H07 health API reference and mapped inventory completion
+
+H07 (`/api/health/`) documents the existing origin-protected API Gateway mock: fixed status:ok, no BFF session or dependency/readiness probe. OpenAPI `0.8.0-local-review` covers nineteen of nineteen currently mapped frontend operations, including optional enabled-dev-only Google routes, with 49 authored/indexed articles. The approved paired layout retains complete inert bodyless success, response-only configured gateway/media-error alternatives, separate headers, finite local navigation and static/download fallback. Zero authorizer-result caching, five-minute origin-token caching, source-supported media mapping and unconfigured success headers remain distinct from session proof and CloudFront caching. H01–H06 objects/registries and prior provenance remain unchanged. This completes the hand-authored mapped inventory, not generated-source extraction, exhaustive intermediary/private-provider coverage, remote citation availability or deployed validation. Source/offline checks only; no browser QA or publication. Pending user review; dated historical counts and planned-state descriptions above remain historical.

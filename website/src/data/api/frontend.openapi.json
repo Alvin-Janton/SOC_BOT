@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "SOC Bot frontend API — partial local reference",
-    "version": "0.6.0-local-review",
-    "description": "H00–H05 partial source-reviewed reference: sixteen of nineteen mapped operations. Local review only, not published or deployed validation. Complete inert JSON/NDJSON examples and local refs; requests disabled."
+    "title": "SOC Bot frontend API — mapped local reference",
+    "version": "0.8.0-local-review",
+    "description": "H00–H07 hand-authored source-reviewed reference: nineteen of nineteen mapped frontend operations, including optional enabled-dev-only Google routes. Local documentation only, pending review; not generated-source parity, exhaustive intermediary coverage or deployed validation. Requests disabled."
   },
   "servers": [
     {
@@ -31,6 +31,14 @@
     {
       "name": "Conversations and messages",
       "description": "Two authenticated read-only GET routes; owner metadata listing and fixed-bound HIST messages with independently current status. Cursor positions are not authority."
+    },
+    {
+      "name": "Retry and cancellation",
+      "description": "Read-only exact-original retry preparation and exact-attempt Stop intent, with independent admission, bounded reconciliation and terminal persistence."
+    },
+    {
+      "name": "Health",
+      "description": "Origin-protected fixed API Gateway mock response; no BFF session or dependency-readiness check."
     }
   ],
   "paths": {
@@ -11228,6 +11236,2061 @@
           "encoded": "eyJ2ZXJzaW9uIjoxLCJxdWVyeSI6ImNvbnZlcnNhdGlvbi1tZXNzYWdlcy1ISVNULWRlc2MiLCJlbnZpcm9ubWVudCI6ImRldiIsImFjY291bnQiOiIwMDAwMDAwMDAwMDUiLCJvd25lciI6ImgwNV9kb2N1bWVudGF0aW9uX3VzZXIiLCJjb252ZXJzYXRpb25JZCI6ImgwNV9kb2N1bWVudGF0aW9uX2NvbnZlcnNhdGlvbiIsInNuYXBzaG90U2VxdWVuY2UiOjI0LCJrZXkiOnsiUEsiOiJDT05WI2gwNV9kb2N1bWVudGF0aW9uX2NvbnZlcnNhdGlvbiIsIlNLIjoiSElTVCMwMDAwMDAwMDA1In19"
         }
       }
+    },
+    "/api/conversations/{conversationId}/turns/{turnId}/retry": {
+      "get": {
+        "operationId": "prepareConversationRetry",
+        "tags": [
+          "Retry and cancellation"
+        ],
+        "summary": "Prepare an exact saved-turn retry",
+        "description": "Read-only preparation of the original request after bounded consistency checks; subsequent deliberate H04 submission independently revalidates admission.",
+        "security": [
+          {
+            "ApplicationSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "description": "Exactly one path field matching the concrete route, 1–128 safe ASCII characters. Session/META establishes ownership, not this ID.",
+            "schema": {
+              "$ref": "#/components/schemas/HistoryConversationId"
+            }
+          },
+          {
+            "name": "turnId",
+            "in": "path",
+            "required": true,
+            "description": "Exactly one stored 36-character hex UUID-shaped turn identifier. No version/variant rule added to path validation; not an ownership capability.",
+            "schema": {
+              "$ref": "#/components/schemas/HistoryIdentifier"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": false,
+            "description": "Configured browser Origin may be absent for GET; a supplied mismatch fails. Distribution proof is independently inserted by CloudFront, never a browser-supplied secret.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Cookie",
+            "in": "header",
+            "required": true,
+            "description": "Browser-managed opaque session. Exact route authorizer resolves current session/user state; caller IDs and cursors never grant ownership.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Soc-Bot-Expected-User",
+            "in": "header",
+            "required": false,
+            "description": "Optional independently authenticated subject comparison; malformed/duplicate/conflicting value is INVALID_INPUT; mismatch ACCOUNT_CONTEXT_CHANGED, without cookie effects.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "not": {
+                "pattern": "[^A-Za-z0-9_-]"
+              }
+            }
+          },
+          {
+            "name": "Sec-Fetch-Site",
+            "in": "header",
+            "required": false,
+            "description": "When supplied, case-insensitive same-origin, same-site or none. Critical single/multivalue headers must agree.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Sec-Fetch-Mode",
+            "in": "header",
+            "required": false,
+            "description": "When supplied, exactly cors or same-origin.",
+            "schema": {
+              "enum": [
+                "cors",
+                "same-origin"
+              ]
+            }
+          },
+          {
+            "name": "Sec-Fetch-Dest",
+            "in": "header",
+            "required": false,
+            "description": "When supplied, exactly empty.",
+            "schema": {
+              "const": "empty"
+            }
+          },
+          {
+            "name": "Accept",
+            "in": "header",
+            "required": false,
+            "description": "First-party client asks for JSON. Handler does not independently enforce Accept; response envelopes remain producer-specific.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read-only advisory preparation; unavailable remains HTTP200 with request:null. No lease/reservation/write/execution.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationRetryPreparation"
+                },
+                "examples": {
+                  "H06 Eligible failed preparation": {
+                    "value": {
+                      "conversationId": "h06_documentation_conversation",
+                      "turnId": "a06a0000-0000-4000-8000-000000000001",
+                      "revision": 2,
+                      "status": "failed",
+                      "retry": {
+                        "available": true,
+                        "reason": null
+                      },
+                      "request": {
+                        "conversationId": "h06_documentation_conversation",
+                        "turnId": "a06a0000-0000-4000-8000-000000000001",
+                        "message": "  Review the synthetic WAF window.\nPreserve this exact text.  "
+                      }
+                    },
+                    "summary": "Four matching reads observe a latest retryable failure with no live lease/intent; returned original text includes leading/trailing spaces and an embedded newline. No chat execution occurs. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "H06 Eligible timed-out preparation": {
+                    "value": {
+                      "conversationId": "h06_documentation_conversation",
+                      "turnId": "a06a0000-0000-4000-8000-000000000002",
+                      "revision": 2,
+                      "status": "timed_out",
+                      "retry": {
+                        "available": true,
+                        "reason": null
+                      },
+                      "request": {
+                        "conversationId": "h06_documentation_conversation",
+                        "turnId": "a06a0000-0000-4000-8000-000000000002",
+                        "message": "  Review the synthetic WAF window.\nPreserve this exact text.  "
+                      }
+                    },
+                    "summary": "Independent retryable timeout; same source grammar and original text, with a distinct logical turn. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "H06 Unavailable NOT_LATEST_TURN": {
+                    "value": {
+                      "conversationId": "h06_documentation_conversation",
+                      "turnId": "a06a0000-0000-4000-8000-000000000003",
+                      "revision": 2,
+                      "status": "failed",
+                      "retry": {
+                        "available": false,
+                        "reason": "NOT_LATEST_TURN"
+                      },
+                      "request": null
+                    },
+                    "summary": "A newer admitted turn takes precedence over failure eligibility. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "H06 Unavailable TURN_IN_PROGRESS": {
+                    "value": {
+                      "conversationId": "h06_documentation_conversation",
+                      "turnId": "a06a0000-0000-4000-8000-000000000004",
+                      "revision": 1,
+                      "status": "running",
+                      "retry": {
+                        "available": false,
+                        "reason": "TURN_IN_PROGRESS"
+                      },
+                      "request": null
+                    },
+                    "summary": "Latest current work remains running; no retry request. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "H06 Unavailable CONVERSATION_BUSY": {
+                    "value": {
+                      "conversationId": "h06_documentation_conversation",
+                      "turnId": "a06a0000-0000-4000-8000-000000000005",
+                      "revision": 2,
+                      "status": "failed",
+                      "retry": {
+                        "available": false,
+                        "reason": "CONVERSATION_BUSY"
+                      },
+                      "request": null
+                    },
+                    "summary": "A live conversation lease blocks another attempt. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "H06 Unavailable ALREADY_COMPLETE": {
+                    "value": {
+                      "conversationId": "h06_documentation_conversation",
+                      "turnId": "a06a0000-0000-4000-8000-000000000006",
+                      "revision": 2,
+                      "status": "complete",
+                      "retry": {
+                        "available": false,
+                        "reason": "ALREADY_COMPLETE"
+                      },
+                      "request": null
+                    },
+                    "summary": "Saved answer exists; preparation does not initiate replay. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "H06 Unavailable TRUNCATED_RESPONSE": {
+                    "value": {
+                      "conversationId": "h06_documentation_conversation",
+                      "turnId": "a06a0000-0000-4000-8000-000000000007",
+                      "revision": 2,
+                      "status": "truncated",
+                      "retry": {
+                        "available": false,
+                        "reason": "TRUNCATED_RESPONSE"
+                      },
+                      "request": null
+                    },
+                    "summary": "Saved partial answer is terminal for durable retry; replay will not continue it. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "H06 Unavailable TURN_ABANDONED": {
+                    "value": {
+                      "conversationId": "h06_documentation_conversation",
+                      "turnId": "a06a0000-0000-4000-8000-000000000008",
+                      "revision": 2,
+                      "status": "abandoned",
+                      "retry": {
+                        "available": false,
+                        "reason": "TURN_ABANDONED"
+                      },
+                      "request": null
+                    },
+                    "summary": "Explicit abandonment prevents another attempt. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "H06 Unavailable TURN_CANCELLED": {
+                    "value": {
+                      "conversationId": "h06_documentation_conversation",
+                      "turnId": "a06a0000-0000-4000-8000-000000000009",
+                      "revision": 2,
+                      "status": "cancelled",
+                      "retry": {
+                        "available": false,
+                        "reason": "TURN_CANCELLED"
+                      },
+                      "request": null
+                    },
+                    "summary": "Cancelled turn is terminal here. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "H06 Unavailable OUTCOME_UNCONFIRMED": {
+                    "value": {
+                      "conversationId": "h06_documentation_conversation",
+                      "turnId": "a06a0000-0000-4000-8000-000000000010",
+                      "revision": 1,
+                      "status": "incomplete",
+                      "retry": {
+                        "available": false,
+                        "reason": "OUTCOME_UNCONFIRMED"
+                      },
+                      "request": null
+                    },
+                    "summary": "Effective status is unknown; not evidence the worker stopped. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "H06 Unavailable NOT_RETRYABLE": {
+                    "value": {
+                      "conversationId": "h06_documentation_conversation",
+                      "turnId": "a06a0000-0000-4000-8000-000000000011",
+                      "revision": 2,
+                      "status": "failed",
+                      "retry": {
+                        "available": false,
+                        "reason": "NOT_RETRYABLE"
+                      },
+                      "request": null
+                    },
+                    "summary": "Recorded failure does not authorize another attempt. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "H06 Unavailable REQUEST_TOO_LARGE": {
+                    "value": {
+                      "conversationId": "h05_documentation_conversation",
+                      "turnId": "a05a0000-0000-4000-8000-000000000020",
+                      "revision": 2,
+                      "status": "failed",
+                      "retry": {
+                        "available": false,
+                        "reason": "REQUEST_TOO_LARGE"
+                      },
+                      "request": null
+                    },
+                    "summary": "Canonical explicit-conversation request exceeds 32,768 bytes. The complete original is the existing H05 encoded-size example; no shortened original is asserted here. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/RetryPreparationError"
+                        },
+                        {
+                          "properties": {
+                            "error": {
+                              "properties": {
+                                "code": {
+                                  "enum": [
+                                    "INVALID_INPUT"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "INVALID_INPUT": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_INPUT",
+                        "message": "Invalid retry-preparation request."
+                      },
+                      "requestId": "H06_documentation_request_01"
+                    },
+                    "summary": "Fixed handler-authored rejection. No cookie mutation or chat correlationId/retryable.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/RetryPreparationError"
+                        },
+                        {
+                          "properties": {
+                            "error": {
+                              "properties": {
+                                "code": {
+                                  "enum": [
+                                    "AUTHENTICATION_REQUIRED"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTHENTICATION_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "AUTHENTICATION_REQUIRED",
+                        "message": "Authentication required."
+                      },
+                      "requestId": "H06_documentation_request_01"
+                    },
+                    "summary": "Fixed handler-authored rejection. No cookie mutation or chat correlationId/retryable.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/RetryPreparationError"
+                        },
+                        {
+                          "properties": {
+                            "error": {
+                              "properties": {
+                                "code": {
+                                  "enum": [
+                                    "CONVERSATION_UNAVAILABLE"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "CONVERSATION_UNAVAILABLE": {
+                    "value": {
+                      "error": {
+                        "code": "CONVERSATION_UNAVAILABLE",
+                        "message": "Conversation is unavailable."
+                      },
+                      "requestId": "H06_documentation_request_01"
+                    },
+                    "summary": "Fixed handler-authored rejection. No cookie mutation or chat correlationId/retryable.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/RetryPreparationError"
+                        },
+                        {
+                          "properties": {
+                            "error": {
+                              "properties": {
+                                "code": {
+                                  "enum": [
+                                    "ACCOUNT_CONTEXT_CHANGED"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "ACCOUNT_CONTEXT_CHANGED": {
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_CONTEXT_CHANGED",
+                        "message": "The browser account context changed. Check your session before continuing."
+                      },
+                      "requestId": "H06_documentation_request_01"
+                    },
+                    "summary": "Fixed handler-authored rejection. No cookie mutation or chat correlationId/retryable.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/RetryPreparationError"
+                        },
+                        {
+                          "properties": {
+                            "error": {
+                              "properties": {
+                                "code": {
+                                  "enum": [
+                                    "SERVICE_UNAVAILABLE"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "SERVICE_UNAVAILABLE": {
+                    "value": {
+                      "error": {
+                        "code": "SERVICE_UNAVAILABLE",
+                        "message": "Conversation history is temporarily unavailable."
+                      },
+                      "requestId": "H06_documentation_request_01"
+                    },
+                    "summary": "Response-only racing-read alternative: retry-relevant META or full TURN changed between the four strong reads, so no coherent preparation is returned. The same safe failure also covers storage, unsupported state or deadline errors; no chat was dispatched.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unlisted configured DEFAULT_4XX/DEFAULT_5XX gateway errors preserve actual status; no claim of an authored envelope, cookie effect, successful preparation or accepted cancellation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "Shell",
+            "label": "Inert documentation cURL",
+            "source": "curl --request GET 'https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000001/retry' \\\n  --header 'Accept: application/json' \\\n  --header 'Cookie: __Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD' \\\n  --header 'X-Soc-Bot-Expected-User: h06_documentation_user' \\\n  --header 'Sec-Fetch-Site: same-origin' \\\n  --header 'Sec-Fetch-Mode: cors' \\\n  --header 'Sec-Fetch-Dest: empty'"
+          }
+        ],
+        "x-reference": {
+          "proof": "Exact concrete path, CloudFront origin proof, current opaque BFF session and independently validated trusted context; optional expected-user comparison never grants identity. No query controls.",
+          "returns": "Six fields; unavailable is HTTP200/request:null. Four strong META/TURN/META/TURN point reads; total response <=40,960 UTF-8 bytes; available exact original request <=32,768 UTF-8 bytes."
+        },
+        "x-request-body": "Exactly zero wire bytes. Internal REST envelope body absent/null/empty accepted; no base64 true and no query controls."
+      }
+    },
+    "/api/conversations/{conversationId}/turns/{turnId}/cancel": {
+      "post": {
+        "operationId": "requestTurnCancellation",
+        "tags": [
+          "Retry and cancellation"
+        ],
+        "summary": "Request cancellation of one exact attempt",
+        "description": "Record durable intent for a captured attempt; completion/idempotency/lease races are classified without retargeting. Worker observation and terminal persistence are separate.",
+        "security": [
+          {
+            "ApplicationSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "description": "Exactly one path field matching the concrete route, 1–128 safe ASCII characters. Session/META establishes ownership, not this ID.",
+            "schema": {
+              "$ref": "#/components/schemas/HistoryConversationId"
+            }
+          },
+          {
+            "name": "turnId",
+            "in": "path",
+            "required": true,
+            "description": "Exactly one stored 36-character hex UUID-shaped turn identifier. No version/variant rule added to path validation; not an ownership capability.",
+            "schema": {
+              "$ref": "#/components/schemas/HistoryIdentifier"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "description": "Configured browser Origin is mandatory for POST; exact match required. Distribution proof is independently inserted by CloudFront, never a browser-supplied secret.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Cookie",
+            "in": "header",
+            "required": true,
+            "description": "Browser-managed opaque session. Exact route authorizer resolves current session/user state; caller IDs and cursors never grant ownership.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Soc-Bot-Expected-User",
+            "in": "header",
+            "required": false,
+            "description": "Optional independently authenticated subject comparison; malformed/duplicate/conflicting value is INVALID_INPUT; mismatch ACCOUNT_CONTEXT_CHANGED, without cookie effects.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "not": {
+                "pattern": "[^A-Za-z0-9_-]"
+              }
+            }
+          },
+          {
+            "name": "Sec-Fetch-Site",
+            "in": "header",
+            "required": false,
+            "description": "When supplied, case-insensitive same-origin, same-site or none. Critical single/multivalue headers must agree.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Sec-Fetch-Mode",
+            "in": "header",
+            "required": false,
+            "description": "When supplied, exactly cors or same-origin.",
+            "schema": {
+              "enum": [
+                "cors",
+                "same-origin"
+              ]
+            }
+          },
+          {
+            "name": "Sec-Fetch-Dest",
+            "in": "header",
+            "required": false,
+            "description": "When supplied, exactly empty.",
+            "schema": {
+              "const": "empty"
+            }
+          },
+          {
+            "name": "Accept",
+            "in": "header",
+            "required": false,
+            "description": "First-party client asks for JSON. Handler does not independently enforce Accept; response envelopes remain producer-specific.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Content-Type",
+            "in": "header",
+            "required": true,
+            "description": "Reconciled header; compare trimmed/lowercased prefix before first semicolon to application/json. Suffix parameters are not parsed into an auth-style charset allowlist. Duplicates/conflicts still fail.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching retained-marker cancelled receipt; terminal outcome was persisted separately.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TurnCancellationConfirmedReceipt"
+                },
+                "examples": {
+                  "H06 Later confirmed cancellation": {
+                    "value": {
+                      "conversationId": "h06_documentation_conversation",
+                      "turnId": "a06a0000-0000-4000-8000-000000000001",
+                      "attemptId": "b06a0000-0000-4000-8000-000000000001",
+                      "revision": 3,
+                      "state": "cancelled"
+                    },
+                    "summary": "Same target after separate worker/recovery terminal persistence; matching retained marker and cancelled state return HTTP200. This request did not synchronously stop Athena. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Durable accepted intent only, including repeated matching marker+running requests; not terminal cancellation or immediate remote termination.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TurnCancellationStoppingReceipt"
+                },
+                "examples": {
+                  "H06 Fresh intent accepted": {
+                    "value": {
+                      "conversationId": "h06_documentation_conversation",
+                      "turnId": "a06a0000-0000-4000-8000-000000000001",
+                      "attemptId": "b06a0000-0000-4000-8000-000000000001",
+                      "revision": 2,
+                      "state": "stopping"
+                    },
+                    "summary": "Sequential branch: running revision 1 becomes requested revision 2 through the two-item transaction. This is accepted intent only. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "H06 Repeated matching intent": {
+                    "value": {
+                      "conversationId": "h06_documentation_conversation",
+                      "turnId": "a06a0000-0000-4000-8000-000000000001",
+                      "attemptId": "b06a0000-0000-4000-8000-000000000001",
+                      "revision": 2,
+                      "state": "stopping"
+                    },
+                    "summary": "Same request after the preceding acceptance returns the retained revision 2; no second increment or new intent write. Marker+running is classified before live-lease/latest checks. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "H06 Permissive media suffix": {
+                    "value": {
+                      "conversationId": "h06_documentation_conversation",
+                      "turnId": "a06a0000-0000-4000-8000-000000000001",
+                      "attemptId": "b06a0000-0000-4000-8000-000000000001",
+                      "revision": 2,
+                      "state": "stopping"
+                    },
+                    "summary": "Independent fresh-intent alternative. The handler accepts the application/json prefix after trimming/case folding; it does not enforce the auth routes charset/parameter allowlist. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/TurnCancellationError"
+                        },
+                        {
+                          "properties": {
+                            "error": {
+                              "properties": {
+                                "code": {
+                                  "enum": [
+                                    "INVALID_INPUT"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "INVALID_INPUT": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_INPUT",
+                        "message": "Invalid cancellation request."
+                      },
+                      "requestId": "H06_documentation_request_01"
+                    },
+                    "summary": "Fixed handler-authored rejection. No cookie mutation or chat correlationId/retryable.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/TurnCancellationError"
+                        },
+                        {
+                          "properties": {
+                            "error": {
+                              "properties": {
+                                "code": {
+                                  "enum": [
+                                    "AUTHENTICATION_REQUIRED"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTHENTICATION_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "AUTHENTICATION_REQUIRED",
+                        "message": "Authentication required."
+                      },
+                      "requestId": "H06_documentation_request_01"
+                    },
+                    "summary": "Fixed handler-authored rejection. No cookie mutation or chat correlationId/retryable.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/TurnCancellationError"
+                        },
+                        {
+                          "properties": {
+                            "error": {
+                              "properties": {
+                                "code": {
+                                  "enum": [
+                                    "CONVERSATION_UNAVAILABLE"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "CONVERSATION_UNAVAILABLE": {
+                    "value": {
+                      "error": {
+                        "code": "CONVERSATION_UNAVAILABLE",
+                        "message": "Conversation is unavailable."
+                      },
+                      "requestId": "H06_documentation_request_01"
+                    },
+                    "summary": "Fixed handler-authored rejection. No cookie mutation or chat correlationId/retryable.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/TurnCancellationError"
+                        },
+                        {
+                          "properties": {
+                            "error": {
+                              "properties": {
+                                "code": {
+                                  "enum": [
+                                    "ACCOUNT_CONTEXT_CHANGED",
+                                    "ATTEMPT_CHANGED",
+                                    "TURN_ALREADY_COMPLETED",
+                                    "TURN_NOT_CANCELLABLE"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "ACCOUNT_CONTEXT_CHANGED": {
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_CONTEXT_CHANGED",
+                        "message": "The browser account context changed. Check your session before continuing."
+                      },
+                      "requestId": "H06_documentation_request_01"
+                    },
+                    "summary": "Fixed handler-authored rejection. No cookie mutation or chat correlationId/retryable.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "ATTEMPT_CHANGED": {
+                    "value": {
+                      "error": {
+                        "code": "ATTEMPT_CHANGED",
+                        "message": "This attempt is no longer current."
+                      },
+                      "requestId": "H06_documentation_request_01"
+                    },
+                    "summary": "Fixed handler-authored rejection. No cookie mutation or chat correlationId/retryable.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "TURN_ALREADY_COMPLETED": {
+                    "value": {
+                      "error": {
+                        "code": "TURN_ALREADY_COMPLETED",
+                        "message": "This turn already completed."
+                      },
+                      "requestId": "H06_documentation_request_01"
+                    },
+                    "summary": "Fixed handler-authored rejection. No cookie mutation or chat correlationId/retryable.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "TURN_NOT_CANCELLABLE": {
+                    "value": {
+                      "error": {
+                        "code": "TURN_NOT_CANCELLABLE",
+                        "message": "This turn cannot be cancelled in its current state."
+                      },
+                      "requestId": "H06_documentation_request_01"
+                    },
+                    "summary": "Fixed handler-authored rejection. No cookie mutation or chat correlationId/retryable.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/TurnCancellationError"
+                        },
+                        {
+                          "properties": {
+                            "error": {
+                              "properties": {
+                                "code": {
+                                  "enum": [
+                                    "SERVICE_UNAVAILABLE"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "SERVICE_UNAVAILABLE": {
+                    "value": {
+                      "error": {
+                        "code": "SERVICE_UNAVAILABLE",
+                        "message": "Cancellation acceptance could not be confirmed. Refresh messages before deliberately trying the same attempt again."
+                      },
+                      "requestId": "H06_documentation_request_01"
+                    },
+                    "summary": "Acceptance is unknown; reread messages before deliberate same-attempt action.",
+                    "x-producer": "Conversation history Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  },
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Source-reachable handler failures at this status are separately constrained from configured gateway message-only errors. Invalid dynamic paths/queries may fail before the handler; intermediary envelopes are not guaranteed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway error at its actual status, separately from handler results; no receipt/lease/intent guarantee.",
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unlisted configured DEFAULT_4XX/DEFAULT_5XX gateway errors preserve actual status; no claim of an authored envelope, cookie effect, successful preparation or accepted cancellation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "Shell",
+            "label": "Inert documentation cURL",
+            "source": "curl --request POST 'https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000001/cancel' \\\n  --header 'Accept: application/json' \\\n  --header 'Cookie: __Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD' \\\n  --header 'X-Soc-Bot-Expected-User: h06_documentation_user' \\\n  --header 'Sec-Fetch-Site: same-origin' \\\n  --header 'Sec-Fetch-Mode: cors' \\\n  --header 'Sec-Fetch-Dest: empty' \\\n  --header 'Origin: https://soc-bot-api.invalid' \\\n  --header 'Content-Type: application/json' \\\n  --data '{\"attemptId\":\"b06a0000-0000-4000-8000-000000000001\"}'"
+          }
+        ],
+        "x-reference": {
+          "proof": "Exact concrete path, CloudFront origin proof, current opaque BFF session and independently validated trusted context; optional expected-user comparison never grants identity. No query controls.",
+          "returns": "Five-field receipt <=8,192 UTF-8 bytes. HTTP202/stopping is accepted intent; HTTP200/cancelled is an already-confirmed matching marker. At most six point reads and two transaction builds; conditional reconciliation differs from unknown commit."
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Raw string JSON body, at most 1024 UTF-8 bytes; base64 must be absent/false. Exactly one literal attemptId property token and one colon; duplicates, extra keys, escaped property spelling and malformed bodies fail. Media prefix rules differ from auth routes.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TurnCancellationInput"
+              },
+              "examples": {
+                "matchingAttempt": {
+                  "value": {
+                    "attemptId": "b06a0000-0000-4000-8000-000000000001"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "getHealth",
+        "tags": [
+          "Health"
+        ],
+        "summary": "Read generic health",
+        "description": "Origin-protected GET returns the fixed mock JSON {\"status\":\"ok\"}. CloudFront supplies independent distribution proof; callers never provide an origin secret. No dedicated health Lambda, BFF session resolution or dependency probes. A 200 does not establish application readiness.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "Accept",
+            "in": "header",
+            "required": false,
+            "description": "The inert intended request asks for application/json. No independent health parser enforces Accept, and this is not a promise for every negotiation combination.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "application/json"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fixed complete application/json response template. No success response headers are explicitly configured; service-added Content-Type and other transport fields are not application-authored guarantees. API caching disabled at CloudFront is separate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                },
+                "examples": {
+                  "fixed": {
+                    "value": {
+                      "status": "ok"
+                    },
+                    "summary": "Complete fixed mock body. Header object contains only explicitly configured headers (none).",
+                    "x-producer": "API Gateway mock integration",
+                    "x-response-headers": {}
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Configured client-error alternative; a status is not a unique guaranteed trigger. DEFAULT_4XX/DEFAULT_5XX retains the actual error-type status and uses message-only JSON when that configured gateway response applies.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Configured gateway response caching restriction.",
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Configured gateway content sniffing restriction.",
+                "schema": {
+                  "type": "string",
+                  "const": "nosniff"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured client-error alternative; a status is not a unique guaranteed trigger. Response only; no triggering request asserted.",
+                    "x-producer": "API Gateway configured default",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized authorizer/configuration branch may reach gateway rejection; not BFF session expiry. DEFAULT_4XX/DEFAULT_5XX retains the actual error-type status and uses message-only JSON when that configured gateway response applies.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Configured gateway response caching restriction.",
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Configured gateway content sniffing restriction.",
+                "schema": {
+                  "type": "string",
+                  "const": "nosniff"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Unauthorized authorizer/configuration branch may reach gateway rejection; not BFF session expiry. Response only; no triggering request asserted.",
+                    "x-producer": "API Gateway configured default",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin proof denial can reach gateway rejection; edge/WAF 403 may have a different representation. DEFAULT_4XX/DEFAULT_5XX retains the actual error-type status and uses message-only JSON when that configured gateway response applies.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Configured gateway response caching restriction.",
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Configured gateway content sniffing restriction.",
+                "schema": {
+                  "type": "string",
+                  "const": "nosniff"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Origin proof denial can reach gateway rejection; edge/WAF 403 may have a different representation. Response only; no triggering request asserted.",
+                    "x-producer": "API Gateway configured default",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Installed CDK PassthroughBehavior.NEVER documents HTTP 415 for unmapped content types. No exact bodyless-media trigger is asserted. DEFAULT_4XX/DEFAULT_5XX retains the actual error-type status and uses message-only JSON when that configured gateway response applies.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Configured gateway response caching restriction.",
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Configured gateway content sniffing restriction.",
+                "schema": {
+                  "type": "string",
+                  "const": "nosniff"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Installed CDK PassthroughBehavior.NEVER documents HTTP 415 for unmapped content types. No exact bodyless-media trigger is asserted. Response only; no triggering request asserted.",
+                    "x-producer": "API Gateway configured default",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Configured gateway throttling alternative, separate from edge behavior. DEFAULT_4XX/DEFAULT_5XX retains the actual error-type status and uses message-only JSON when that configured gateway response applies.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Configured gateway response caching restriction.",
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Configured gateway content sniffing restriction.",
+                "schema": {
+                  "type": "string",
+                  "const": "nosniff"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured gateway throttling alternative, separate from edge behavior. Response only; no triggering request asserted.",
+                    "x-producer": "API Gateway configured default",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Configured server-error alternative; do not infer a unique cause or expose provider diagnostics. DEFAULT_4XX/DEFAULT_5XX retains the actual error-type status and uses message-only JSON when that configured gateway response applies.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Configured gateway response caching restriction.",
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Configured gateway content sniffing restriction.",
+                "schema": {
+                  "type": "string",
+                  "const": "nosniff"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured server-error alternative; do not infer a unique cause or expose provider diagnostics. Response only; no triggering request asserted.",
+                    "x-producer": "API Gateway configured default",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Configured server-error alternative; intermediary failures may differ. DEFAULT_4XX/DEFAULT_5XX retains the actual error-type status and uses message-only JSON when that configured gateway response applies.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Configured gateway response caching restriction.",
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Configured gateway content sniffing restriction.",
+                "schema": {
+                  "type": "string",
+                  "const": "nosniff"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured server-error alternative; intermediary failures may differ. Response only; no triggering request asserted.",
+                    "x-producer": "API Gateway configured default",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configured server-error alternative, not a guaranteed secret-read failure status. DEFAULT_4XX/DEFAULT_5XX retains the actual error-type status and uses message-only JSON when that configured gateway response applies.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Configured gateway response caching restriction.",
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Configured gateway content sniffing restriction.",
+                "schema": {
+                  "type": "string",
+                  "const": "nosniff"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured server-error alternative, not a guaranteed secret-read failure status. Response only; no triggering request asserted.",
+                    "x-producer": "API Gateway configured default",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Configured server-error alternative; absence of a response is separate. DEFAULT_4XX/DEFAULT_5XX retains the actual error-type status and uses message-only JSON when that configured gateway response applies.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Configured gateway response caching restriction.",
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Configured gateway content sniffing restriction.",
+                "schema": {
+                  "type": "string",
+                  "const": "nosniff"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "summary": "Configured server-error alternative; absence of a response is separate. Response only; no triggering request asserted.",
+                    "x-producer": "API Gateway configured default",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Other actual configured DEFAULT_4XX/DEFAULT_5XX error-type statuses can use this message-only JSON. Not exhaustive WAF/CloudFront/transport behavior and no universal status or envelope promise.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "Shell",
+            "label": "Bodyless fictional GET",
+            "source": "curl --request GET 'https://soc-bot-api.invalid/api/health' \\\n  --header 'Accept: application/json'"
+          }
+        ],
+        "x-reference": {
+          "proof": "Exact-route REQUEST authorizer checks distribution proof after method/account/API/stage validation. Health is origin-only, not a protected session route. Zero authorizer-result cache is distinct from the guard’s five-minute token cache.",
+          "returns": "Only the fixed status:ok body. Success configures no no-store, nosniff or cookie response headers. Configured gateway errors are message-only; edge and transport errors can differ."
+        },
+        "x-origin-only": true
+      }
     }
   },
   "components": {
@@ -15327,6 +17390,1003 @@
           }
         ],
         "description": "Authored history envelope, no correlationId/retryable/cookie fields. requestId is invocation-safe ASCII or generated UUID; provider details are excluded."
+      },
+      "CanonicalConversationRetryRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ChatTurnRequest"
+          },
+          {
+            "required": [
+              "conversationId"
+            ]
+          }
+        ],
+        "description": "Exactly the shared chat grammar with explicit conversationId required; original turnId/message and text whitespace are preserved. Stored path UUID shape is broader than the shared chat UUID validator; malformed canonical construction fails safely rather than dispatching.",
+        "x-maxUtf8Bytes": 32768
+      },
+      "ConversationRetryPreparation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "conversationId",
+          "turnId",
+          "revision",
+          "status",
+          "retry",
+          "request"
+        ],
+        "properties": {
+          "conversationId": {
+            "$ref": "#/components/schemas/HistoryConversationId"
+          },
+          "turnId": {
+            "$ref": "#/components/schemas/HistoryIdentifier"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "status": {
+            "enum": [
+              "running",
+              "complete",
+              "truncated",
+              "failed",
+              "timed_out",
+              "cancelled",
+              "abandoned",
+              "incomplete"
+            ]
+          },
+          "retry": {
+            "$ref": "#/components/schemas/HistoryRetry"
+          },
+          "request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CanonicalConversationRetryRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "description": "Six-field read-only advisory preparation. No lease, execution or reservation. Available request IDs must equal outer IDs; unavailable always request:null. Revision is observed, not an accepted chat proof field.",
+        "x-maxUtf8Bytes": 40960,
+        "x-strongPointReadOrder": [
+          "META",
+          "TURN",
+          "META",
+          "TURN"
+        ],
+        "x-consistency": "Retry-relevant metadata and complete TURN agree; unrelated event-sequence growth can be accepted, but regression cannot. Separate strong reads are not a global transactional snapshot.",
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "running"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "retry": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "available",
+                        "reason"
+                      ],
+                      "properties": {
+                        "available": {
+                          "const": false
+                        },
+                        "reason": {
+                          "enum": [
+                            "NOT_LATEST_TURN",
+                            "TURN_IN_PROGRESS"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "complete"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "retry": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "available",
+                        "reason"
+                      ],
+                      "properties": {
+                        "available": {
+                          "const": false
+                        },
+                        "reason": {
+                          "const": "ALREADY_COMPLETE"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "truncated"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "retry": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "available",
+                        "reason"
+                      ],
+                      "properties": {
+                        "available": {
+                          "const": false
+                        },
+                        "reason": {
+                          "const": "TRUNCATED_RESPONSE"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "failed"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "retry": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "available",
+                        "reason"
+                      ],
+                      "properties": {
+                        "available": {
+                          "const": false
+                        },
+                        "reason": {
+                          "enum": [
+                            "NOT_LATEST_TURN",
+                            "CONVERSATION_BUSY",
+                            "NOT_RETRYABLE",
+                            "REQUEST_TOO_LARGE"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "available",
+                        "reason"
+                      ],
+                      "properties": {
+                        "available": {
+                          "const": true
+                        },
+                        "reason": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "timed_out"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "retry": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "available",
+                        "reason"
+                      ],
+                      "properties": {
+                        "available": {
+                          "const": false
+                        },
+                        "reason": {
+                          "enum": [
+                            "NOT_LATEST_TURN",
+                            "CONVERSATION_BUSY",
+                            "NOT_RETRYABLE",
+                            "REQUEST_TOO_LARGE"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "available",
+                        "reason"
+                      ],
+                      "properties": {
+                        "available": {
+                          "const": true
+                        },
+                        "reason": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "cancelled"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "retry": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "available",
+                        "reason"
+                      ],
+                      "properties": {
+                        "available": {
+                          "const": false
+                        },
+                        "reason": {
+                          "const": "TURN_CANCELLED"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "abandoned"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "retry": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "available",
+                        "reason"
+                      ],
+                      "properties": {
+                        "available": {
+                          "const": false
+                        },
+                        "reason": {
+                          "const": "TURN_ABANDONED"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "incomplete"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "properties": {
+                "retry": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "available",
+                        "reason"
+                      ],
+                      "properties": {
+                        "available": {
+                          "const": false
+                        },
+                        "reason": {
+                          "enum": [
+                            "NOT_LATEST_TURN",
+                            "OUTCOME_UNCONFIRMED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "retry": {
+                  "properties": {
+                    "available": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "available"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "request": {
+                  "$ref": "#/components/schemas/CanonicalConversationRetryRequest"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "request": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "TurnCancellationInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "attemptId"
+        ],
+        "properties": {
+          "attemptId": {
+            "$ref": "#/components/schemas/HistoryIdentifier"
+          }
+        },
+        "description": "Only one stored UUID-shaped attemptId. Raw request body <=1024 UTF-8 bytes, valid JSON object; parser requires one literal \"attemptId\" property token and one colon. Duplicate keys and escaped spellings of that property are rejected even if JSON.parse would normalize them.",
+        "x-maxRawBodyUtf8Bytes": 1024,
+        "x-contentTypeRule": "Reconciled Content-Type before first semicolon, trimmed/lowercased, must equal application/json. No auth-route charset/parameter allowlist is imposed."
+      },
+      "TurnCancellationStoppingReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "conversationId",
+          "turnId",
+          "attemptId",
+          "revision",
+          "state"
+        ],
+        "properties": {
+          "conversationId": {
+            "$ref": "#/components/schemas/HistoryConversationId"
+          },
+          "turnId": {
+            "$ref": "#/components/schemas/HistoryIdentifier"
+          },
+          "attemptId": {
+            "$ref": "#/components/schemas/HistoryIdentifier"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "state": {
+            "const": "stopping"
+          }
+        },
+        "description": "Exact matching target receipt, not an execution/ownership token. HTTP202: durable accepted intent, not confirmed terminal cancellation or immediate remote termination.",
+        "x-maxUtf8Bytes": 8192
+      },
+      "TurnCancellationConfirmedReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "conversationId",
+          "turnId",
+          "attemptId",
+          "revision",
+          "state"
+        ],
+        "properties": {
+          "conversationId": {
+            "$ref": "#/components/schemas/HistoryConversationId"
+          },
+          "turnId": {
+            "$ref": "#/components/schemas/HistoryIdentifier"
+          },
+          "attemptId": {
+            "$ref": "#/components/schemas/HistoryIdentifier"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "state": {
+            "const": "cancelled"
+          }
+        },
+        "description": "Exact matching target receipt, not an execution/ownership token. HTTP200: matching already-cancelled TURN with retained accepted marker.",
+        "x-maxUtf8Bytes": 8192
+      },
+      "TurnCancellationReceipt": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/TurnCancellationStoppingReceipt"
+          },
+          {
+            "$ref": "#/components/schemas/TurnCancellationConfirmedReceipt"
+          }
+        ],
+        "description": "HTTP status selects one exact receipt state; no other cross-status combination is emitted."
+      },
+      "RetryPreparationError": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "requestId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "const": "INVALID_INPUT"
+                  },
+                  "message": {
+                    "const": "Invalid retry-preparation request."
+                  }
+                }
+              },
+              "requestId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "not": {
+                  "pattern": "[^A-Za-z0-9_-]"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "requestId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "const": "AUTHENTICATION_REQUIRED"
+                  },
+                  "message": {
+                    "const": "Authentication required."
+                  }
+                }
+              },
+              "requestId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "not": {
+                  "pattern": "[^A-Za-z0-9_-]"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "requestId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "const": "CONVERSATION_UNAVAILABLE"
+                  },
+                  "message": {
+                    "const": "Conversation is unavailable."
+                  }
+                }
+              },
+              "requestId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "not": {
+                  "pattern": "[^A-Za-z0-9_-]"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "requestId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "const": "ACCOUNT_CONTEXT_CHANGED"
+                  },
+                  "message": {
+                    "const": "The browser account context changed. Check your session before continuing."
+                  }
+                }
+              },
+              "requestId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "not": {
+                  "pattern": "[^A-Za-z0-9_-]"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "requestId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "const": "SERVICE_UNAVAILABLE"
+                  },
+                  "message": {
+                    "const": "Conversation history is temporarily unavailable."
+                  }
+                }
+              },
+              "requestId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "not": {
+                  "pattern": "[^A-Za-z0-9_-]"
+                }
+              }
+            }
+          }
+        ],
+        "description": "Fixed handler-authored JSON with requestId. No chat correlationId, retryable flag, provider details or cookie effects."
+      },
+      "TurnCancellationError": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "requestId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "const": "INVALID_INPUT"
+                  },
+                  "message": {
+                    "const": "Invalid cancellation request."
+                  }
+                }
+              },
+              "requestId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "not": {
+                  "pattern": "[^A-Za-z0-9_-]"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "requestId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "const": "AUTHENTICATION_REQUIRED"
+                  },
+                  "message": {
+                    "const": "Authentication required."
+                  }
+                }
+              },
+              "requestId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "not": {
+                  "pattern": "[^A-Za-z0-9_-]"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "requestId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "const": "CONVERSATION_UNAVAILABLE"
+                  },
+                  "message": {
+                    "const": "Conversation is unavailable."
+                  }
+                }
+              },
+              "requestId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "not": {
+                  "pattern": "[^A-Za-z0-9_-]"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "requestId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "const": "ACCOUNT_CONTEXT_CHANGED"
+                  },
+                  "message": {
+                    "const": "The browser account context changed. Check your session before continuing."
+                  }
+                }
+              },
+              "requestId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "not": {
+                  "pattern": "[^A-Za-z0-9_-]"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "requestId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "const": "ATTEMPT_CHANGED"
+                  },
+                  "message": {
+                    "const": "This attempt is no longer current."
+                  }
+                }
+              },
+              "requestId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "not": {
+                  "pattern": "[^A-Za-z0-9_-]"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "requestId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "const": "TURN_ALREADY_COMPLETED"
+                  },
+                  "message": {
+                    "const": "This turn already completed."
+                  }
+                }
+              },
+              "requestId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "not": {
+                  "pattern": "[^A-Za-z0-9_-]"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "requestId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "const": "TURN_NOT_CANCELLABLE"
+                  },
+                  "message": {
+                    "const": "This turn cannot be cancelled in its current state."
+                  }
+                }
+              },
+              "requestId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "not": {
+                  "pattern": "[^A-Za-z0-9_-]"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "requestId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "const": "SERVICE_UNAVAILABLE"
+                  },
+                  "message": {
+                    "const": "Cancellation acceptance could not be confirmed. Refresh messages before deliberately trying the same attempt again."
+                  }
+                }
+              },
+              "requestId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "not": {
+                  "pattern": "[^A-Za-z0-9_-]"
+                }
+              }
+            }
+          }
+        ],
+        "description": "Fixed handler-authored JSON with requestId. No chat correlationId, retryable flag, provider details or cookie effects."
+      },
+      "HealthResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "description": "Fixed mock value. Confirms only this route/integration completed; not sign-in or dependency readiness."
+          }
+        }
       }
     },
     "headers": {
@@ -18880,6 +21940,1059 @@
           "requestId": "H05_documentation_request_01"
         }
       }
+    },
+    {
+      "name": "H06 Eligible failed preparation",
+      "operationId": "prepareConversationRetry",
+      "x-producer": "Conversation history Lambda",
+      "note": "Four matching reads observe a latest retryable failure with no live lease/intent; returned original text includes leading/trailing spaces and an embedded newline. No chat execution occurs. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000001/retry",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "conversationId": "h06_documentation_conversation",
+          "turnId": "a06a0000-0000-4000-8000-000000000001",
+          "revision": 2,
+          "status": "failed",
+          "retry": {
+            "available": true,
+            "reason": null
+          },
+          "request": {
+            "conversationId": "h06_documentation_conversation",
+            "turnId": "a06a0000-0000-4000-8000-000000000001",
+            "message": "  Review the synthetic WAF window.\nPreserve this exact text.  "
+          }
+        }
+      }
+    },
+    {
+      "name": "H06 Eligible timed-out preparation",
+      "operationId": "prepareConversationRetry",
+      "x-producer": "Conversation history Lambda",
+      "note": "Independent retryable timeout; same source grammar and original text, with a distinct logical turn. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000002/retry",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "conversationId": "h06_documentation_conversation",
+          "turnId": "a06a0000-0000-4000-8000-000000000002",
+          "revision": 2,
+          "status": "timed_out",
+          "retry": {
+            "available": true,
+            "reason": null
+          },
+          "request": {
+            "conversationId": "h06_documentation_conversation",
+            "turnId": "a06a0000-0000-4000-8000-000000000002",
+            "message": "  Review the synthetic WAF window.\nPreserve this exact text.  "
+          }
+        }
+      }
+    },
+    {
+      "name": "H06 Unavailable NOT_LATEST_TURN",
+      "operationId": "prepareConversationRetry",
+      "x-producer": "Conversation history Lambda",
+      "note": "A newer admitted turn takes precedence over failure eligibility. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000003/retry",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "conversationId": "h06_documentation_conversation",
+          "turnId": "a06a0000-0000-4000-8000-000000000003",
+          "revision": 2,
+          "status": "failed",
+          "retry": {
+            "available": false,
+            "reason": "NOT_LATEST_TURN"
+          },
+          "request": null
+        }
+      }
+    },
+    {
+      "name": "H06 Unavailable TURN_IN_PROGRESS",
+      "operationId": "prepareConversationRetry",
+      "x-producer": "Conversation history Lambda",
+      "note": "Latest current work remains running; no retry request. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000004/retry",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "conversationId": "h06_documentation_conversation",
+          "turnId": "a06a0000-0000-4000-8000-000000000004",
+          "revision": 1,
+          "status": "running",
+          "retry": {
+            "available": false,
+            "reason": "TURN_IN_PROGRESS"
+          },
+          "request": null
+        }
+      }
+    },
+    {
+      "name": "H06 Unavailable CONVERSATION_BUSY",
+      "operationId": "prepareConversationRetry",
+      "x-producer": "Conversation history Lambda",
+      "note": "A live conversation lease blocks another attempt. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000005/retry",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "conversationId": "h06_documentation_conversation",
+          "turnId": "a06a0000-0000-4000-8000-000000000005",
+          "revision": 2,
+          "status": "failed",
+          "retry": {
+            "available": false,
+            "reason": "CONVERSATION_BUSY"
+          },
+          "request": null
+        }
+      }
+    },
+    {
+      "name": "H06 Unavailable ALREADY_COMPLETE",
+      "operationId": "prepareConversationRetry",
+      "x-producer": "Conversation history Lambda",
+      "note": "Saved answer exists; preparation does not initiate replay. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000006/retry",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "conversationId": "h06_documentation_conversation",
+          "turnId": "a06a0000-0000-4000-8000-000000000006",
+          "revision": 2,
+          "status": "complete",
+          "retry": {
+            "available": false,
+            "reason": "ALREADY_COMPLETE"
+          },
+          "request": null
+        }
+      }
+    },
+    {
+      "name": "H06 Unavailable TRUNCATED_RESPONSE",
+      "operationId": "prepareConversationRetry",
+      "x-producer": "Conversation history Lambda",
+      "note": "Saved partial answer is terminal for durable retry; replay will not continue it. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000007/retry",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "conversationId": "h06_documentation_conversation",
+          "turnId": "a06a0000-0000-4000-8000-000000000007",
+          "revision": 2,
+          "status": "truncated",
+          "retry": {
+            "available": false,
+            "reason": "TRUNCATED_RESPONSE"
+          },
+          "request": null
+        }
+      }
+    },
+    {
+      "name": "H06 Unavailable TURN_ABANDONED",
+      "operationId": "prepareConversationRetry",
+      "x-producer": "Conversation history Lambda",
+      "note": "Explicit abandonment prevents another attempt. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000008/retry",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "conversationId": "h06_documentation_conversation",
+          "turnId": "a06a0000-0000-4000-8000-000000000008",
+          "revision": 2,
+          "status": "abandoned",
+          "retry": {
+            "available": false,
+            "reason": "TURN_ABANDONED"
+          },
+          "request": null
+        }
+      }
+    },
+    {
+      "name": "H06 Unavailable TURN_CANCELLED",
+      "operationId": "prepareConversationRetry",
+      "x-producer": "Conversation history Lambda",
+      "note": "Cancelled turn is terminal here. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000009/retry",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "conversationId": "h06_documentation_conversation",
+          "turnId": "a06a0000-0000-4000-8000-000000000009",
+          "revision": 2,
+          "status": "cancelled",
+          "retry": {
+            "available": false,
+            "reason": "TURN_CANCELLED"
+          },
+          "request": null
+        }
+      }
+    },
+    {
+      "name": "H06 Unavailable OUTCOME_UNCONFIRMED",
+      "operationId": "prepareConversationRetry",
+      "x-producer": "Conversation history Lambda",
+      "note": "Effective status is unknown; not evidence the worker stopped. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000010/retry",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "conversationId": "h06_documentation_conversation",
+          "turnId": "a06a0000-0000-4000-8000-000000000010",
+          "revision": 1,
+          "status": "incomplete",
+          "retry": {
+            "available": false,
+            "reason": "OUTCOME_UNCONFIRMED"
+          },
+          "request": null
+        }
+      }
+    },
+    {
+      "name": "H06 Unavailable NOT_RETRYABLE",
+      "operationId": "prepareConversationRetry",
+      "x-producer": "Conversation history Lambda",
+      "note": "Recorded failure does not authorize another attempt. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000011/retry",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "conversationId": "h06_documentation_conversation",
+          "turnId": "a06a0000-0000-4000-8000-000000000011",
+          "revision": 2,
+          "status": "failed",
+          "retry": {
+            "available": false,
+            "reason": "NOT_RETRYABLE"
+          },
+          "request": null
+        }
+      }
+    },
+    {
+      "name": "H06 Unavailable REQUEST_TOO_LARGE",
+      "operationId": "prepareConversationRetry",
+      "x-producer": "Conversation history Lambda",
+      "note": "Canonical explicit-conversation request exceeds 32,768 bytes. The complete original is the existing H05 encoded-size example; no shortened original is asserted here. Complete fictional documentation branch, not a live request, actual stored record or real session. This cross-reference retains H05's synthetic owner/session interpretation; the header compares that independently authenticated subject.",
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/conversations/h05_documentation_conversation/turns/a05a0000-0000-4000-8000-000000000020/retry",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h05_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "conversationId": "h05_documentation_conversation",
+          "turnId": "a05a0000-0000-4000-8000-000000000020",
+          "revision": 2,
+          "status": "failed",
+          "retry": {
+            "available": false,
+            "reason": "REQUEST_TOO_LARGE"
+          },
+          "request": null
+        }
+      }
+    },
+    {
+      "name": "H06 Fresh intent accepted",
+      "operationId": "requestTurnCancellation",
+      "x-producer": "Conversation history Lambda",
+      "note": "Sequential branch: running revision 1 becomes requested revision 2 through the two-item transaction. This is accepted intent only. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000001/cancel",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty",
+          "Origin": "https://soc-bot-api.invalid",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "attemptId": "b06a0000-0000-4000-8000-000000000001"
+        }
+      },
+      "response": {
+        "status": 202,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "conversationId": "h06_documentation_conversation",
+          "turnId": "a06a0000-0000-4000-8000-000000000001",
+          "attemptId": "b06a0000-0000-4000-8000-000000000001",
+          "revision": 2,
+          "state": "stopping"
+        }
+      }
+    },
+    {
+      "name": "H06 Repeated matching intent",
+      "operationId": "requestTurnCancellation",
+      "x-producer": "Conversation history Lambda",
+      "note": "Same request after the preceding acceptance returns the retained revision 2; no second increment or new intent write. Marker+running is classified before live-lease/latest checks. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000001/cancel",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty",
+          "Origin": "https://soc-bot-api.invalid",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "attemptId": "b06a0000-0000-4000-8000-000000000001"
+        }
+      },
+      "response": {
+        "status": 202,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "conversationId": "h06_documentation_conversation",
+          "turnId": "a06a0000-0000-4000-8000-000000000001",
+          "attemptId": "b06a0000-0000-4000-8000-000000000001",
+          "revision": 2,
+          "state": "stopping"
+        }
+      }
+    },
+    {
+      "name": "H06 Later confirmed cancellation",
+      "operationId": "requestTurnCancellation",
+      "x-producer": "Conversation history Lambda",
+      "note": "Same target after separate worker/recovery terminal persistence; matching retained marker and cancelled state return HTTP200. This request did not synchronously stop Athena. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000001/cancel",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty",
+          "Origin": "https://soc-bot-api.invalid",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "attemptId": "b06a0000-0000-4000-8000-000000000001"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "conversationId": "h06_documentation_conversation",
+          "turnId": "a06a0000-0000-4000-8000-000000000001",
+          "attemptId": "b06a0000-0000-4000-8000-000000000001",
+          "revision": 3,
+          "state": "cancelled"
+        }
+      }
+    },
+    {
+      "name": "H06 TURN_ALREADY_COMPLETED",
+      "operationId": "requestTurnCancellation",
+      "x-producer": "Conversation history Lambda",
+      "note": "Alternative race: matching completion or truncation won before intent. No accepted Stop is implied. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000001/cancel",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty",
+          "Origin": "https://soc-bot-api.invalid",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "attemptId": "b06a0000-0000-4000-8000-000000000001"
+        }
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "error": {
+            "code": "TURN_ALREADY_COMPLETED",
+            "message": "This turn already completed."
+          },
+          "requestId": "H06_documentation_request_01"
+        }
+      }
+    },
+    {
+      "name": "H06 ATTEMPT_CHANGED",
+      "operationId": "requestTurnCancellation",
+      "x-producer": "Conversation history Lambda",
+      "note": "Alternative race: stored attempt differs from the captured body; attempt comparison precedes completed/idempotent classification. Never retarget. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000001/cancel",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty",
+          "Origin": "https://soc-bot-api.invalid",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "attemptId": "b06a0000-0000-4000-8000-000000000001"
+        }
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "error": {
+            "code": "ATTEMPT_CHANGED",
+            "message": "This attempt is no longer current."
+          },
+          "requestId": "H06_documentation_request_01"
+        }
+      }
+    },
+    {
+      "name": "H06 TURN_NOT_CANCELLABLE",
+      "operationId": "requestTurnCancellation",
+      "x-producer": "Conversation history Lambda",
+      "note": "Independent fresh target: matching attempt is no longer current running/latest/live work and has no accepted marker; a matching expired fresh target also reaches this conflict. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000001/cancel",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty",
+          "Origin": "https://soc-bot-api.invalid",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "attemptId": "b06a0000-0000-4000-8000-000000000001"
+        }
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "error": {
+            "code": "TURN_NOT_CANCELLABLE",
+            "message": "This turn cannot be cancelled in its current state."
+          },
+          "requestId": "H06_documentation_request_01"
+        }
+      }
+    },
+    {
+      "name": "H06 Unknown acceptance",
+      "operationId": "requestTurnCancellation",
+      "x-producer": "Conversation history Lambda",
+      "note": "Timeout/unknown transaction commit could have recorded intent. Bounded reread found no classifiable receipt; no fresh-token rebuild or automatic client resend. Refresh messages, then deliberately target the same attempt. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000001/cancel",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty",
+          "Origin": "https://soc-bot-api.invalid",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "attemptId": "b06a0000-0000-4000-8000-000000000001"
+        }
+      },
+      "response": {
+        "status": 503,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "error": {
+            "code": "SERVICE_UNAVAILABLE",
+            "message": "Cancellation acceptance could not be confirmed. Refresh messages before deliberately trying the same attempt again."
+          },
+          "requestId": "H06_documentation_request_01"
+        }
+      }
+    },
+    {
+      "name": "H06 Invalid attempt body",
+      "operationId": "requestTurnCancellation",
+      "x-producer": "Conversation history Lambda",
+      "note": "Body has an extra key; path/session can pass admission, but the strict handler rejects it without accepting intent. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000001/cancel",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty",
+          "Origin": "https://soc-bot-api.invalid",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "attemptId": "b06a0000-0000-4000-8000-000000000001",
+          "unexpected": true
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "error": {
+            "code": "INVALID_INPUT",
+            "message": "Invalid cancellation request."
+          },
+          "requestId": "H06_documentation_request_01"
+        }
+      },
+      "x-request-valid": false
+    },
+    {
+      "name": "H06 Permissive media suffix",
+      "operationId": "requestTurnCancellation",
+      "x-producer": "Conversation history Lambda",
+      "note": "Independent fresh-intent alternative. The handler accepts the application/json prefix after trimming/case folding; it does not enforce the auth routes charset/parameter allowlist. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000001/cancel",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty",
+          "Origin": "https://soc-bot-api.invalid",
+          "Content-Type": " Application/JSON ; charset=not-an-auth-allowlist; documentation=value"
+        },
+        "body": {
+          "attemptId": "b06a0000-0000-4000-8000-000000000001"
+        }
+      },
+      "response": {
+        "status": 202,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "conversationId": "h06_documentation_conversation",
+          "turnId": "a06a0000-0000-4000-8000-000000000001",
+          "attemptId": "b06a0000-0000-4000-8000-000000000001",
+          "revision": 2,
+          "state": "stopping"
+        }
+      }
+    },
+    {
+      "name": "H06 Unavailable target prepareConversationRetry",
+      "operationId": "prepareConversationRetry",
+      "x-producer": "Conversation history Lambda",
+      "note": "Missing/foreign conversation metadata or absent TURN share this exact 404; no ownership existence disclosure. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_unavailable_conversation/turns/a06a0000-0000-4000-8000-000000000001/retry",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        }
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "error": {
+            "code": "CONVERSATION_UNAVAILABLE",
+            "message": "Conversation is unavailable."
+          },
+          "requestId": "H06_documentation_request_01"
+        }
+      }
+    },
+    {
+      "name": "H06 Expected-user mismatch prepareConversationRetry",
+      "operationId": "prepareConversationRetry",
+      "x-producer": "Conversation history Lambda",
+      "note": "Comparison hint differs from the independently admitted subject. No identity change, preparation or intent acceptance is performed. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000001/retry",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_previous_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        }
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "error": {
+            "code": "ACCOUNT_CONTEXT_CHANGED",
+            "message": "The browser account context changed. Check your session before continuing."
+          },
+          "requestId": "H06_documentation_request_01"
+        }
+      }
+    },
+    {
+      "name": "H06 Rejected query prepareConversationRetry",
+      "operationId": "prepareConversationRetry",
+      "x-producer": "API Gateway",
+      "note": "Unsupported query is rejected by exact-route authorizer path validation before the handler; this is a configured gateway401, not an authored400. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000001/retry?cursor=e30",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "message": "Request could not be authorized or processed."
+        }
+      },
+      "x-request-valid": false
+    },
+    {
+      "name": "H06 Unavailable target requestTurnCancellation",
+      "operationId": "requestTurnCancellation",
+      "x-producer": "Conversation history Lambda",
+      "note": "Missing/foreign conversation metadata or absent TURN share this exact 404; no ownership existence disclosure. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_unavailable_conversation/turns/a06a0000-0000-4000-8000-000000000001/cancel",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty",
+          "Origin": "https://soc-bot-api.invalid",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "attemptId": "b06a0000-0000-4000-8000-000000000001"
+        }
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "error": {
+            "code": "CONVERSATION_UNAVAILABLE",
+            "message": "Conversation is unavailable."
+          },
+          "requestId": "H06_documentation_request_01"
+        }
+      }
+    },
+    {
+      "name": "H06 Expected-user mismatch requestTurnCancellation",
+      "operationId": "requestTurnCancellation",
+      "x-producer": "Conversation history Lambda",
+      "note": "Comparison hint differs from the independently admitted subject. No identity change, preparation or intent acceptance is performed. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000001/cancel",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_previous_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty",
+          "Origin": "https://soc-bot-api.invalid",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "attemptId": "b06a0000-0000-4000-8000-000000000001"
+        }
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": {
+          "error": {
+            "code": "ACCOUNT_CONTEXT_CHANGED",
+            "message": "The browser account context changed. Check your session before continuing."
+          },
+          "requestId": "H06_documentation_request_01"
+        }
+      }
+    },
+    {
+      "name": "H06 Rejected query requestTurnCancellation",
+      "operationId": "requestTurnCancellation",
+      "x-producer": "API Gateway",
+      "note": "Unsupported query is rejected by exact-route authorizer path validation before the handler; this is a configured gateway401, not an authored400. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/a06a0000-0000-4000-8000-000000000001/cancel?cursor=e30",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty",
+          "Origin": "https://soc-bot-api.invalid",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "attemptId": "b06a0000-0000-4000-8000-000000000001"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "message": "Request could not be authorized or processed."
+        }
+      },
+      "x-request-valid": false
+    },
+    {
+      "name": "H06 Malformed stored turn path",
+      "operationId": "prepareConversationRetry",
+      "x-producer": "API Gateway",
+      "note": "Malformed UUID-shaped turn path fails the dynamic authorizer envelope before history handling; no authored INVALID_INPUT result is asserted. Complete fictional documentation branch, not a live request, actual stored record or real session.",
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/conversations/h06_documentation_conversation/turns/not-a-stored-uuid/retry",
+        "headers": {
+          "Accept": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h06_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "message": "Request could not be authorized or processed."
+        }
+      },
+      "x-request-valid": false
+    },
+    {
+      "name": "H07 Bodyless generic health success",
+      "operationId": "getHealth",
+      "x-producer": "API Gateway mock integration",
+      "note": "Complete inert intended bodyless GET at an invented .invalid host. No session cookie or browser-supplied origin secret. Response headers show only explicitly configured health headers (none); service-added fields omitted, not claimed absent on the wire. This is source-derived fiction, not a live observation.",
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/health",
+        "headers": {
+          "Accept": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "status": "ok"
+        }
+      }
     }
   ],
   "x-gateway-status-matrix": {
@@ -19338,6 +23451,38 @@
           504
         ],
         "note": "Authored history failures separately scoped by route; gateway defaults preserve actual error-type status."
+      },
+      "prepareConversationRetry": {
+        "explicitStatuses": [
+          400,
+          401,
+          403,
+          404,
+          409,
+          413,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "note": "Handler-authored code/status pairs are route-specific; dynamic path/query rejection can precede handler; defaults preserve gateway error-type status."
+      },
+      "requestTurnCancellation": {
+        "explicitStatuses": [
+          400,
+          401,
+          403,
+          404,
+          409,
+          413,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "note": "Handler-authored code/status pairs are route-specific; dynamic path/query rejection can precede handler; defaults preserve gateway error-type status."
       }
     }
   },
@@ -19440,6 +23585,25 @@
       "reviewRevision": "940ee7feedb96607b17732f4d13f64d39c9139c9",
       "cursorNote": "Two distinct opaque consumed-position formats; no cursor grants authority or transactional snapshot. Complete decoded fiction is implementation explanation only.",
       "runtimeBoundary": "Read-only history only; retry preparation/Stop remain H06 and health H07."
+    },
+    "h06": {
+      "operationIds": [
+        "prepareConversationRetry",
+        "requestTurnCancellation"
+      ],
+      "reviewDate": "2026-12-10",
+      "reviewRevision": "432fac344889ac292f877277ce351c8ca2369ba0",
+      "scope": "Preparation is read-only; Stop records intent, not synchronous termination. H07 health alone remains planned.",
+      "sizeExample": "The complete H05 REQUEST_TOO_LARGE original remains unchanged and is linked from H06; no shortened replacement is invented."
+    },
+    "h07": {
+      "operationIds": [
+        "getHealth"
+      ],
+      "reviewDate": "2026-12-10",
+      "reviewRevision": "432fac344889ac292f877277ce351c8ca2369ba0",
+      "scope": "All nineteen mapped frontend operations now have local contracts, including optional enabled-dev-only Google. Hand-authored, not generated or deployed parity; private providers/tools and exhaustive edge behavior are outside scope.",
+      "originOnly": true
     }
   }
 }

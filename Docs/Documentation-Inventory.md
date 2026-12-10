@@ -6,7 +6,7 @@ Reviewed **2026-11-25** against source revision `f1c7220218cd3b5eafae80d0e812165
 
 - Root/folder READMEs provide purpose, setup and usage. Cross-project Markdown remains useful without a website.
 - Active `Docs/` contains seven core files, including the first-deployment runbook, five consolidated integration guides and one website content-planning map. Detailed originals remain in a dated authoring archive, not in current navigation as competing manuals.
-- The isolated local website now supplies O01–O03 Project Overview pages, A01–A07 architecture pages and G01–G21 System Guides and W01 Password and Session plus W02 Google Return, W03 Account Switch and W04 Chat Turn, W05 Query, W06 Playbook Retrieval, W07 Retry, W08 Stop, W09 Normalization and W10 Evaluation plus H00–H05 API Reference with static search. The complete interface/type/function reference remains future work; no Pages workflow or publication is included.
+- The isolated local website now supplies O01–O03 Project Overview pages, A01–A07 architecture pages and G01–G21 System Guides and W01 Password and Session plus W02 Google Return, W03 Account Switch and W04 Chat Turn, W05 Query, W06 Playbook Retrieval, W07 Retry, W08 Stop, W09 Normalization and W10 Evaluation plus H00–H07 API Reference with static search. The complete interface/type/function reference remains future work; no Pages workflow or publication is included.
 - Destructive/paid-operation, recovery, compatibility, retention and privacy warnings remain in active Markdown. Historical observations never become new verification claims.
 
 ## Current Reading Map
@@ -218,3 +218,13 @@ H04 (`/api/chat-streaming/`) is locally implemented, pending visual review and n
 ### 2026-12-10 — H05 conversations and messages API reference
 
 H05 (`/api/conversations-messages/`) locally documents the two existing authenticated read-only GET routes. OpenAPI `0.6.0-local-review` now covers sixteen of nineteen operations, with 47 authored/indexed articles; H06 retry preparation/Stop and H07 health remain planned for formal reference. Complete synthetic list/message/cursor/status examples preserve body absence, owner checks, distinct opaque pagination, fixed HIST bounds versus current TURN/lease reconciliation, advisory retry/cancel metadata and producer-specific safe failures. Existing H01–H04 contracts and page registries remain isolated while full downloads expand. Source/documentation checks only; no browser QA, live calls, deployed parity, publication or deployment is claimed. Pending user review.
+
+
+### 2026-12-10 — H06 retry and cancellation API reference
+
+H06 (`/api/retry-cancellation/`) locally documents read-only exact-original retry preparation and exact-attempt Stop. OpenAPI `0.7.0-local-review` now covers eighteen of nineteen operations, with 48 authored/indexed articles; only H07 health remains planned. Complete synthetic preparations, retained-marker receipts, conflict branches and uncertain acceptance distinguish advisory state, independent H04 admission, intent versus terminal persistence, bounded reconciliation and source-specific safe errors. H01–H05 contracts and page registries remain scoped; full downloads expand. Written source/offline checks only, with no browser QA, live calls, deployed parity, publication or deployment claim. Pending user review.
+
+
+### 2026-12-10 — H07 health API reference and mapped inventory completion
+
+H07 (`/api/health/`) documents the existing origin-protected API Gateway mock: fixed status:ok, no BFF session or dependency/readiness probe. OpenAPI `0.8.0-local-review` covers nineteen of nineteen currently mapped frontend operations, including optional enabled-dev-only Google routes, with 49 authored/indexed articles. The approved paired layout retains complete inert bodyless success, response-only configured gateway/media-error alternatives, separate headers, finite local navigation and static/download fallback. Zero authorizer-result caching, five-minute origin-token caching, source-supported media mapping and unconfigured success headers remain distinct from session proof and CloudFront caching. H01–H06 objects/registries and prior provenance remain unchanged. This completes the hand-authored mapped inventory, not generated-source extraction, exhaustive intermediary/private-provider coverage, remote citation availability or deployed validation. Source/offline checks only; no browser QA or publication. Pending user review; dated historical counts and planned-state descriptions above remain historical.

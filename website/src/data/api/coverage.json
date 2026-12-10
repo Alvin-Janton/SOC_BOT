@@ -68,7 +68,7 @@
         "GET /api/conversations/{conversationId}/turns/{turnId}/retry",
         "POST /api/conversations/{conversationId}/turns/{turnId}/cancel"
       ],
-      "formalized": false
+      "formalized": true
     },
     {
       "id": "H07",
@@ -76,7 +76,7 @@
       "operations": [
         "GET /api/health"
       ],
-      "formalized": false
+      "formalized": true
     }
   ],
   "sources": [
@@ -597,5 +597,165 @@
         "sha256NormalizedLf": "5d279464be54263a85dd009879778600764ba0e073bf7b0a0c78f4068db2e091"
       }
     ]
+  },
+  "h06SourceReview": {
+    "date": "2026-12-10",
+    "revision": "432fac344889ac292f877277ce351c8ca2369ba0",
+    "citationNote": "Current local source hashes after LF normalization; no fresh remote reachability, browser/visual QA or deployed parity claim.",
+    "sources": [
+      {
+        "path": "infra/lambdas/frontend/conversation-history/handler.ts",
+        "sha256NormalizedLf": "6caaf85e0bf183376a20cb3393693cc76b52f4823e6ee6101f86542f4139277e"
+      },
+      {
+        "path": "infra/lambdas/frontend/conversation-history/contracts.ts",
+        "sha256NormalizedLf": "cefe3c5c5a2a376f54400dc8b1c8d11601bc71848ba991c7ab7c60bf799bbc22"
+      },
+      {
+        "path": "infra/lambdas/frontend/conversation-history/retry-contracts.ts",
+        "sha256NormalizedLf": "6c6cf490cae85ee2d9834118b69bea296a160a997863898ffe40cd284aecfb09"
+      },
+      {
+        "path": "infra/lambdas/frontend/conversation-history/retry-read.ts",
+        "sha256NormalizedLf": "aa1b3092338c7aa228f512a4f16f7eafdb5dab416db13d5ec7b07873a5331b69"
+      },
+      {
+        "path": "infra/lambdas/frontend/conversation-history/cancel-contracts.ts",
+        "sha256NormalizedLf": "24165979d3d8ed2cf2a042ec993601a0773e7c8b19f4c7250591c149286a79b3"
+      },
+      {
+        "path": "infra/lambdas/frontend/conversation-history/cancel-write.ts",
+        "sha256NormalizedLf": "55ce37d59d8d1c251a85b44507d4013757b5628cc97201c19a7b121c3782e6d8"
+      },
+      {
+        "path": "infra/lambdas/frontend/conversation-history/message-contracts.ts",
+        "sha256NormalizedLf": "975a4404cf4bb84e135a7ec8aa6488e4fa8ec08786c7c01d5bd35958b2d7a89c"
+      },
+      {
+        "path": "infra/lambdas/frontend/conversation-history/message-status.ts",
+        "sha256NormalizedLf": "2c4b5965e2b9d118aafac741b3b55ed86e2262dabf16811908095ab99df969e8"
+      },
+      {
+        "path": "infra/lib/shared/chat-request.ts",
+        "sha256NormalizedLf": "b0c8e2e64a02d90e387a237b0c86cfbf32404b88bcfd8b3d08c70cd6cf9810dc"
+      },
+      {
+        "path": "infra/lib/shared/retry-policy.ts",
+        "sha256NormalizedLf": "340ba06388bf89f941f38581d71d3cfeeb30d4f67540a700d4fa309e153cac71"
+      },
+      {
+        "path": "infra/lib/shared/cancel-policy.ts",
+        "sha256NormalizedLf": "1a5778cb3d096d14b9084a705b62dd0673357071f9edb6af6b818c0d7ca90e4b"
+      },
+      {
+        "path": "infra/lambdas/frontend/shared/origin-routes.ts",
+        "sha256NormalizedLf": "7a4d7e1547e53f2e5a53b7dce58170f7948ab3939683df05a66c47fba239d0be"
+      },
+      {
+        "path": "infra/lambdas/frontend/shared/browser-request.ts",
+        "sha256NormalizedLf": "f431956d0424c210d46601c448ea28f6303e318dc9611b29e018ca2b92fffb9c"
+      },
+      {
+        "path": "infra/lambdas/frontend/shared/expected-user.ts",
+        "sha256NormalizedLf": "14e740bd00143baa76544b6e98b82dfefe6d6788fc61ad4177ef72714a4df0a7"
+      },
+      {
+        "path": "infra/lambdas/frontend/origin-authorizer/handler.ts",
+        "sha256NormalizedLf": "0a786b06db3ce36b6430dac599d9ab79e975d5800c0189bd5b6f32366a139c57"
+      },
+      {
+        "path": "infra/lib/stacks/frontend/conversation-history.ts",
+        "sha256NormalizedLf": "f9bd8e30d4304a94e8c4d247cf96066d9cd4619228e6f9cc3c31db4925e79a3d"
+      },
+      {
+        "path": "infra/lib/stacks/frontend/frontend-api.ts",
+        "sha256NormalizedLf": "1ec597c4d46accab8b72c3fd972ce3582953d55a1447b5d864d9f11e681fe58f"
+      },
+      {
+        "path": "infra/lambdas/ai/chat-orchestrator/store.ts",
+        "sha256NormalizedLf": "e90c1dbdecc547e06139796f85bea727045d76980c8ca781afa3fc4b90c0b1c9"
+      },
+      {
+        "path": "infra/lambdas/ai/chat-orchestrator/history-records.ts",
+        "sha256NormalizedLf": "5d279464be54263a85dd009879778600764ba0e073bf7b0a0c78f4068db2e091"
+      },
+      {
+        "path": "infra/lambdas/ai/chat-orchestrator/cancellation.ts",
+        "sha256NormalizedLf": "428221b18ebaf6fbbb5f1c5e1d44f5d8427622787e52ef5c6d1aae65ac6cba33"
+      },
+      {
+        "path": "infra/lambdas/ai/chat-orchestrator/handler.ts",
+        "sha256NormalizedLf": "ed5b385566b339240a0deccf80b816d9b191192ed1dd9b5809d779622e9af456"
+      },
+      {
+        "path": "frontend/src/api/retry.ts",
+        "sha256NormalizedLf": "ae2da2f0d824a31a0c35c49ccf05a9b2a069ca18018537ff70a86f1a76fcf8ee"
+      },
+      {
+        "path": "frontend/src/api/cancel.ts",
+        "sha256NormalizedLf": "c6f654db655e25aa863a556fc15a03c92f34bc65ddd0e3739b688cbc4dfd6b9d"
+      },
+      {
+        "path": "frontend/src/api/messages.ts",
+        "sha256NormalizedLf": "75592f1dd6193018f5eb2966f9b5b81afe2bcacdbe560ae1599c366dc359838a"
+      },
+      {
+        "path": "frontend/src/api/http.ts",
+        "sha256NormalizedLf": "93cc6698dc339527e354d1f7441454c798465cbf373a82bf7898637ad9ed4958"
+      },
+      {
+        "path": "frontend/src/chat/useChat.ts",
+        "sha256NormalizedLf": "32e2d9316e66301cd219ba957d876f9d7c8dbf6a75635541001a510557d6a62a"
+      }
+    ]
+  },
+  "h07SourceReview": {
+    "date": "2026-12-10",
+    "revision": "432fac344889ac292f877277ce351c8ca2369ba0",
+    "citationNote": "Local source hashes; no fresh remote citation or deployed validation. Origin-only mock contract; framework media defaults not independently exercised.",
+    "sources": [
+      {
+        "path": "infra/lib/stacks/frontend/frontend-api.ts",
+        "sha256NormalizedLf": "1ec597c4d46accab8b72c3fd972ce3582953d55a1447b5d864d9f11e681fe58f"
+      },
+      {
+        "path": "infra/lib/stacks/frontend/frontend-origin-access.ts",
+        "sha256NormalizedLf": "79d9b46543b6576267626481cdc6cf8827901f12da6ae4e127ef2b3537e5f57b"
+      },
+      {
+        "path": "infra/lib/stacks/frontend/frontend-hosting.ts",
+        "sha256NormalizedLf": "a6ab71747a045d874e3de3a89f1452cee6fd1cfb775270634c39260c97cb963e"
+      },
+      {
+        "path": "infra/lambdas/frontend/origin-authorizer/handler.ts",
+        "sha256NormalizedLf": "0a786b06db3ce36b6430dac599d9ab79e975d5800c0189bd5b6f32366a139c57"
+      },
+      {
+        "path": "infra/lambdas/frontend/shared/origin-routes.ts",
+        "sha256NormalizedLf": "7a4d7e1547e53f2e5a53b7dce58170f7948ab3939683df05a66c47fba239d0be"
+      },
+      {
+        "path": "infra/lambdas/frontend/shared/origin-guard.ts",
+        "sha256NormalizedLf": "26d47e56e89db7e86a2a8dac7004882a53157d0068018a38a8825162b8909be4"
+      },
+      {
+        "path": "scripts/api_client.py",
+        "sha256NormalizedLf": "b8e882c523b0b079a8c1e1b68bcf1bf8bcbc6e364c4138b3d54cbf7a4d05ed3e"
+      },
+      {
+        "path": "scripts/client_common.py",
+        "sha256NormalizedLf": "34def9d4526691a65fbe6d7e00a70753b1774c469f5f9955f15b1ba91ce6a797"
+      },
+      {
+        "path": "infra/lib/stacks/frontend/frontend-waf.ts",
+        "sha256NormalizedLf": "a715981f4edfae0bf82850b7a613facb3952cd789e82ac11820e1d0d94ee9eca"
+      }
+    ]
+  },
+  "currentScope": {
+    "version": "0.8.0-local-review",
+    "formalizedOperationCount": 19,
+    "indexedArticles": 49,
+    "note": "Complete mapped frontend inventory, including optional enabled-dev-only Google; hand-authored local review, not exhaustive source extraction or live validation."
   }
 }

@@ -1,0 +1,57 @@
+---
+title: Health
+description: Origin-protected fixed API Gateway mock response and producer-specific failure limits.
+slug: /api/health/
+sidebar_label: Health
+hide_table_of_contents: true
+wrapperClassName: h01-reference-page
+---
+
+import HealthApiReference, {HealthSources} from '@site/src/components/HealthApiReference';
+
+**H07 · Locally implemented, pending user review · Not published.** This completes the **nineteen of nineteen currently mapped frontend operations**, including optional enabled-dev-only Google routes. The hand-authored OpenAPI `0.8.0-local-review` is local source review, not automated source generation, exhaustive infrastructure behavior or deployed validation. Private tool/provider APIs remain outside this inventory.
+
+**Requests are disabled.** The complete success example uses a fictional `.invalid` host. No actual endpoints, origin tokens, credentials or runtime captures appear. Failure examples are response-only where source does not establish a definite triggering request. No browser or live checks were performed.
+
+[API overview](/api/) · [Request Boundaries](/architecture/request-boundaries/) · [Infrastructure](/guides/infrastructure/) · [Developer Scripts](/guides/developer-scripts/)
+
+<details>
+<summary>Origin verification is separate from sign-in</summary>
+
+`GET /api/health` is an API Gateway **MockIntegration**, not a dedicated health Lambda. Its exact-route REQUEST authorizer validates the configured method, API, account and stage, then the independent distribution origin proof. CloudFront supplies that proof to the origin; users must not obtain or send an origin secret themselves.
+
+Health belongs to the **origin-only** route list, not `FRONTEND_PROTECTED_ROUTES`. The protected branch's BFF session/user lookup, expected-user comparison and browser Origin/Fetch Metadata enforcement do not run for health. An incidental browser cookie is neither required nor validated here. These are health-specific facts, not a relaxation of auth/history/chat admission rules.
+
+The authorizer policy-result cache is **zero seconds**, while the origin guard caches a validated token for **five minutes** within its execution environment. Success therefore does not prove a fresh Secrets Manager read. Missing or invalid origin proof produces a denied policy; secret-read failures on this origin-only path also become a denied policy. Configuration or authorizer-envelope errors use the Unauthorized failure path. These source branches are distinct; do not infer one universal status for every authorizer or infrastructure failure. None proves session expiry.
+
+Dev's independent CloudFront WAF allows the configured IPv4 `/32` and blocks other viewers; dev disables IPv6. Demo has no equivalent viewer WAF and enables IPv6. Viewer filtering is not API/session authorization, and an edge denial need not use the gateway JSON below. See [Environments](/architecture/environments/).
+
+</details>
+
+<details>
+<summary>Bodyless GET, media templates and actual headers</summary>
+
+The intended same-origin GET has **zero request-body bytes**. There is no health-specific parser enforcing strict body/query rejection. The API's request validator is enabled, but health supplies no request model or required request parameter; do not borrow the auth/history limits or interpret ignored fields as security controls.
+
+The integration maps `application/json` requests to the complete internal mock selection template `{"statusCode":200}` and maps its 200 response to `{"status":"ok"}`. That selection object is internal configuration, not a body the caller sends. `PassthroughBehavior.NEVER` rejects unmapped content types: the installed CDK contract documents HTTP **415**. The 415 example is response-only; no fabricated triggering request is shown. Ordinary bodyless requests do not need a made-up JSON body. Missing-header/default media selection and every Content-Type/Accept combination were not independently exercised offline; Accept in the inert sample is a client preference, not an added validator.
+
+The success method/integration **does not explicitly configure response headers**. In particular, do not infer auth/history `Cache-Control: no-store`, `X-Content-Type-Options: nosniff` or Set-Cookie from this mock. Response `headers: {}` in the example means no explicitly configured success headers are represented, not that an actual HTTP response has no transport/service headers. The application/json template defines the documented representation; service-added Content-Type/Date/request identifiers are not asserted application-authored guarantees. CloudFront disables `/api/*` caching independently of those response headers.
+
+The manual Python client's choices do not redefine the backend: it sends a bodyless GET with Accept JSON and its configured Origin; its cookie jar may attach an incidental cookie. It expects HTTP 200, reads a bounded JSON object with a **1,024-byte** health cap, and rejects unexpected Set-Cookie. It does not independently enforce an exact `status:ok` schema. No client command was run for this reference.
+
+</details>
+
+<details>
+<summary>Read the producer before interpreting a failure</summary>
+
+Configured `DEFAULT_4XX` and `DEFAULT_5XX` gateway responses retain the **actual error type's status** and select message-only JSON: `{"message":"Request could not be authorized or processed."}`. Their configured response headers are `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. The response-only examples show those configured fields without adding service-generated headers. They contain no auth/history requestId, chat correlationId, error code, retryable flag or cookie effect.
+
+Rejection, throttling, unmapped media and server errors remain separate alternatives; a listed status does not imply a unique guaranteed trigger. The default response covers other configured error-type statuses without promising exhaustive behavior. WAF, CloudFront, transport failures or integration outages can return another representation or no response. A generic 403, service failure or malformed response must not be treated as session expiry.
+
+A **200** establishes only that this generic route, origin authorization and fixed mock integration succeeded. It does not establish valid sign-in, Cognito availability, session/chat storage, Athena/Lake Formation access, prepared data, retrieval corpus availability, Bedrock/model access or end-to-end investigation readiness. Use the owning guides for those boundaries rather than treating health as a dependency probe.
+
+</details>
+
+<HealthApiReference />
+
+<HealthSources />

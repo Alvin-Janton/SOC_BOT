@@ -1,0 +1,69 @@
+---
+title: Retry and Cancellation
+description: Read-only saved-turn preparation, exact-attempt Stop intent, idempotent receipts and uncertain outcomes.
+slug: /api/retry-cancellation/
+sidebar_label: Retry and Cancellation
+hide_table_of_contents: true
+wrapperClassName: h01-reference-page
+---
+
+import TurnControlApiReference, {TurnControlSources} from '@site/src/components/TurnControlApiReference';
+
+**H06 · Locally implemented, pending user review · Not published.** These two existing routes bring formal coverage to **eighteen of nineteen** mapped operations; [H07 Health](/api/health/) now completes the mapped inventory. Local source review is not deployed parity or visual verification.
+
+**Requests are disabled.** All selected requests, original text, session values, IDs and revisions are complete fiction. No actual stored conversation, private record, security evidence or evaluator data is used. Examples are independent alternatives except the explicitly sequential Stop receipts. No browser or live API checks were performed.
+
+[API overview](/api/) · [H04 Chat and Streaming](/api/chat-streaming/) · [H05 Conversations and Messages](/api/conversations-messages/) · [Retry and Stop guide](/guides/orchestrator/retry-stop/) · [W07 Retry](/walkthroughs/retry/) · [W08 Stop](/walkthroughs/stop/)
+
+<details>
+<summary>Exact ingress and route-specific parsing</summary>
+
+Both routes require distribution origin proof, a current opaque BFF session at the exact-route authorizer, and independently validated trusted account/API/stage/principal context. Session/META establishes ownership; IDs and optional `X-Soc-Bot-Expected-User` do not. The hint is a comparison only. A missing/foreign conversation or absent target TURN shares `CONVERSATION_UNAVAILABLE` 404; corrupt or unsupported owned state is a safe service failure.
+
+Each path has exactly conversationId (1–128 safe ASCII letters/digits/underscore/hyphen) and turnId (36-character stored hex UUID shape, case-insensitive, without an added version/variant restriction). The concrete path must match. Neither route accepts query controls, including a history cursor. Malformed dynamic paths and nonempty query maps can be rejected by the authorizer before the handler; do not assume an authored INVALID_INPUT envelope reaches the browser.
+
+Preparation GET transmits **zero body bytes**. Its internal REST envelope may have absent/null/empty body; base64 must be absent/false. GET Origin may be absent, but a supplied mismatch fails. Stop POST requires the configured browser Origin. For both, supplied Site is case-insensitive same-origin/same-site/none, Mode exactly cors/same-origin, Dest exactly empty. Critical repeated/conflicting header values fail closed; a missing GET Origin does not bypass CloudFront or identity.
+
+Stop body is a strict JSON object containing only attemptId, at most **1,024 raw UTF-8 bytes**; base64 is absent/false. The value has the stored UUID shape. The raw parser additionally requires exactly one literal `"attemptId"` property token and one colon: duplicate keys, extra fields and escaped spelling of the property name are rejected even if JSON.parse would normalize them. Whitespace around a normal JSON object is allowed within the byte cap.
+
+Content-Type handling is deliberately different from auth routes: the reconciled header portion **before the first semicolon**, trimmed and lowercased, must equal `application/json`. The suffix is not an auth-style charset/parameter allowlist. Header reconciliation/control-character checks still apply. Accept is not independently enforced by these handlers. First-party clients send ordinary application/json for Stop and ask for JSON responses; their choices do not tighten the backend contract.
+
+</details>
+
+<details>
+<summary>Preparation is a read, not retry admission</summary>
+
+GET returns exactly conversationId, turnId, revision, status, retry and request. Unavailable is normally **HTTP 200 with request:null**, not an HTTP rejection or empty request object. H05's eight effective statuses and ten retry reasons apply: terminal complete/truncated/abandoned/cancelled reasons take precedence; otherwise non-latest, running, incomplete/unknown, busy lease, nonretryable failure/cancellation intent and canonical encoded size determine eligibility. Availability is advisory.
+
+The reader uses at most **four strong point reads**, in order META, TURN, META, TURN. Retry-relevant owner/projection/latest/lease fields and the complete validated TURN must agree; unrelated event-sequence growth can be allowed, while sequence regression fails. These separate reads are not a transactional global snapshot, lock or reservation. The GET writes nothing, acquires no lease, and invokes no model, tool or chat execution.
+
+An eligible failed/timed-out result includes the **exact original** turnId/message and explicit conversationId. Whitespace, newlines and all text are preserved. Shared chat validation applies, including its stricter UUID grammar for canonical construction, nonblank message up to 8,192 UTF-16 units and **32,768 UTF-8 bytes** for the complete encoded request. Stored path shape alone does not guarantee canonical construction succeeds. Preparation response is capped at **40,960 UTF-8 bytes**. An oversized explicit-ID request is unavailable rather than shortened; see the unchanged complete [H05 encoded-size example](</api/conversations-messages/#h05/tag/history/getConversationMessages.responses.200>).
+
+A later deliberate submission uses the existing H04 POST /api/chat with those three request fields. Revision is observed state, **not** a proof field accepted by chat. There is no retry POST and no new attempt/revision/token field. Admission independently rechecks ownership, exact original message, latest/terminal state and lease conditions; eligibility can change after preparation. Completed matching replay remains separate read-only saved-answer behavior, not a new attempt or continuation of a truncated answer.
+
+The frontend's deliberate retry action can prepare, check its captured account/selection/revision and then submit the returned request without a second confirmation. That UI safeguard does not make the GET execute chat or reserve admission. There is no blind resend or automatic second attempt.
+
+</details>
+
+<details>
+<summary>Stop receipts, conditional races and unknown acceptance</summary>
+
+Every receipt has exactly conversationId, turnId, attemptId, revision and state. **HTTP 202 with stopping** means durable accepted intent, including a repeated matching requested-running receipt. **HTTP 200 with cancelled** means matching cancellation is already confirmed on TURN with a retained marker. A 202 is not terminal cancellation, immediate model/provider/query termination, or a public assistant/outcome write.
+
+Classification order matters: a changed stored attempt first yields ATTEMPT_CHANGED; matching complete/truncated yields TURN_ALREADY_COMPLETED. Matching marker+cancelled and marker+running then return their idempotent receipts **before** fresh live-lease/latest checks. An expired lease therefore does not invalidate every repeated accepted request. Only a new intent requires current running/latest/active exact attempt, matching fence and unexpired lease; otherwise TURN_NOT_CANCELLABLE applies. A cancelled state without a retained marker is not the already-confirmed idempotent branch.
+
+New intent uses a **two-item transaction**: a META ConditionCheck validates owner, projections/watermark, latest/active attempt, version and live lease; a TURN update requires the exact attempt/version/revision/running state and the observed absent-or-null marker. It sets cancellation time/updated time and increments TURN revision once. It does **not** separately update META, cancel Athena synchronously, append a terminal outcome/HIST event or save an assistant message.
+
+The handler allows at most **six strong point reads and two transaction builds**. These bounds are distinct from the SDK's configured two attempts per operation. A specifically classified two-item conditional race is reread and may permit another build. Unknown commit is reread/classified but **never rebuilt with a fresh token**. Reconciliation may discover an accepted or terminal receipt, a conflict, or leave acceptance unknown. A 503 does not prove no intent was stored.
+
+Completion and accepted intent race atomically on the observed TURN marker/revision. Accepted intent excludes that attempt's assistant write; completion that committed first produces the matching completion conflict. Worker monitoring/cleanup and terminal outcome persistence happen separately, including remote-query cancellation whose success must not be assumed from the receipt. Aborting fetch or disconnecting does not itself submit Stop.
+
+The sequential synthetic branch is running revision 1 → accepted stopping revision 2 → repeated stopping revision 2 → separately persisted cancelled revision 3. Completion-wins, changed-attempt, expired fresh target and unknown-acceptance examples are explicitly alternative branches. Late frontend receipts cannot regress a newer confirmed terminal observation; Stop captures one exact attempt and never retargets a newer one automatically.
+
+Authored errors have `error: {code, message}` plus requestId, JSON Content-Type, no-store and nosniff. There is no chat correlationId/retryable or cookie renewal/clearing. For unknown Stop acceptance, preserve the exact guidance: **Cancellation acceptance could not be confirmed. Refresh messages before deliberately trying the same attempt again.** Gateway message-only alternatives and intermediary/transport uncertainty remain separate. Generic 403/service failures do not establish session expiry.
+
+</details>
+
+<TurnControlApiReference />
+
+<TurnControlSources />

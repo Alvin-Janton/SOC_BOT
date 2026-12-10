@@ -1,6 +1,6 @@
 ---
 title: API Overview and Conventions
-description: Frontend HTTP groups, cookie identity, ingress rules and an intentionally partial source-reviewed OpenAPI contract.
+description: Frontend HTTP groups, cookie identity, ingress rules and an hand-authored source-reviewed mapped OpenAPI contract.
 slug: /api/
 sidebar_label: Overview and Conventions
 ---
@@ -11,7 +11,7 @@ import {ApiInventory, ApiSources} from '@site/src/components/ApiReference';
 
 ## Find an operation
 
-**Sixteen of nineteen mapped method/path entries** have formal OpenAPI contracts: H01 login/sessions, H02 registration/recovery, optional dev-only H03 Google flows, [H04 Chat and Streaming](/api/chat-streaming/), and [H05 Conversations and Messages](/api/conversations-messages/). Three entries in H06–H07 remain planned for formal reference. Source review does not establish deployment activation or live parity.
+**Nineteen of nineteen currently mapped method/path entries** have formal OpenAPI contracts: H01 login/sessions, H02 registration/recovery, optional dev-only H03 Google flows, [H04 Chat and Streaming](/api/chat-streaming/), [H05 Conversations and Messages](/api/conversations-messages/), [H06 Retry and Cancellation](/api/retry-cancellation/), and [H07 Health](/api/health/). This completes the mapped frontend inventory, not exhaustive infrastructure/private-provider coverage or automated source generation. Source review does not establish deployment activation or live parity.
 
 <ApiInventory />
 
@@ -23,9 +23,9 @@ The description uses `https://soc-bot-api.invalid` exclusively: an explicit non-
 
 ## Separate ingress, browser and identity proof
 
-CloudFront adds distribution-owned origin verification to the API origin; clients never supply that secret. The exact-route authorizer verifies it. Auth routes use that origin-only branch and independently validate their own credentials/session; protected chat/history routes additionally resolve the session at admission. See [Request Boundaries](/architecture/request-boundaries/) and [Authentication](/guides/authentication/).
+CloudFront adds distribution-owned origin verification to the API origin; clients never supply that secret. The exact-route authorizer verifies it. Health uses only that origin branch and a fixed mock response, without session lookup or browser Origin/Fetch Metadata enforcement. Auth routes use that origin-only branch and independently validate their own credentials/session; protected chat/history routes additionally resolve the session at admission. See [Request Boundaries](/architecture/request-boundaries/) and [Authentication](/guides/authentication/).
 
-Ordinary POST mutations require an `Origin` exactly equal to the configured browser origin. Ordinary GET can omit it; a supplied mismatch still fails. Supplied `Sec-Fetch-Site` must be acceptable. Duplicate/conflicting critical-header values fail closed. These checks are separate from cookie identity and do not imply that a missing GET Origin bypasses CloudFront.
+For the auth/protected routes that enforce browser rules, ordinary POST mutations require an `Origin` exactly equal to the configured browser origin. Ordinary GET can omit it; a supplied mismatch still fails. Supplied `Sec-Fetch-Site` must be acceptable. Duplicate/conflicting critical-header values fail closed. These checks are separate from cookie identity and do not imply that a missing GET Origin bypasses CloudFront.
 
 Identity is the opaque HttpOnly `__Host-soc_bot_session` cookie, backed by server-side session/user state. It is not a browser Cognito bearer token. `X-Soc-Bot-Expected-User`, where supported, is a comparison hint against an independently authenticated principal; it never grants identity. Account changes and failures are explained in [Account Isolation](/guides/frontend/account-isolation/) and [W03 Account Switch](/walkthroughs/account-switch/).
 
@@ -35,7 +35,8 @@ Identity is the opaque HttpOnly `__Host-soc_bot_session` cookie, backed by serve
 | --- | --- |
 | Auth Lambda | Exactly `error: {code, message}` plus `requestId`, using authored uppercase codes and safe fixed messages. H01 success session JSON has exactly `userId` and absolute `expiresAt`; H02 successes have one exact route-specific `message`, with no identity or delivery data. H03 navigation results/errors use zero-byte 302/303 redirects and independent cookie fields; linking start alone uses JSON. Authored responses use `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. |
 | Chat orchestrator Lambda | Pre-stream JSON uses `error` and `correlationId`, not auth `requestId`. After wrapping, HTTP 200 carries LF-framed NDJSON with public conversation/activity/heartbeat/text and complete/error terminals; 200 or text alone is not durable completion. |
-| Conversation history Lambda | Read-only list/message pages, complete current turn retry/cancel metadata, and authored errors with error/code/message plus requestId. Distinct owner-bound cursor formats; no cookie renewal/clearing or chat correlationId/retryable. See [H05](/api/conversations-messages/). |
+| Conversation history Lambda | Read-only list/message pages, complete current turn retry/cancel metadata, and authored errors with error/code/message plus requestId. Distinct owner-bound cursor formats; no cookie renewal/clearing or chat correlationId/retryable. See [H05](/api/conversations-messages/) and [H06](/api/retry-cancellation/); preparation is read-only and Stop receipts distinguish accepted intent from matching confirmed cancellation. |
+| Health mock integration | Fixed complete `{"status":"ok"}`; origin-only, no BFF session or readiness probe and no explicitly configured success headers. See [H07](/api/health/). |
 | Configured API Gateway defaults | Separate message-only JSON: `message: "Request could not be authorized or processed."`; no promised BFF request ID or code. |
 | WAF, CloudFront, integration/transport outage | Status/body/headers may differ, may not be JSON, or may not arrive. Do not promise an authored envelope or cache behavior here. |
 

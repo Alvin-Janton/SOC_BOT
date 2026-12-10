@@ -582,3 +582,13 @@ H04 (`/api/chat-streaming/`) is locally implemented, pending visual review and n
 ### 2026-12-10 — H05 local implementation
 
 H05 at `/api/conversations-messages/` now formalizes listConversations and getConversationMessages, bringing coverage to sixteen of nineteen operations and 47 authored/indexed articles. It reuses the approved paired prose/complete JSON tools, exactly three inert request formats, bounded page-local anchors/history and complete static/download fallback. Written source review distinguishes metadata listing, immutable HIST pages, refreshed current status, distinct opaque cursors, body absence and authored versus gateway failures. H06–H07 remain planned; no browser/visual QA, live validation or publication was performed.
+
+
+### 2026-12-10 — H06 local implementation
+
+H06 (`/api/retry-cancellation/`) formalizes prepareConversationRetry and requestTurnCancellation: eighteen of nineteen operations and 48 authored/indexed articles, with H07 alone planned. The approved paired prose/complete JSON tools, exactly three inert request formats, finite page-local targets/history and full static/download fallback are reused. Source review separates read-only preparation, deliberate independent chat admission, exact-attempt durable intent, idempotency-before-live-lease classification, conditional versus unknown-commit reconciliation and worker terminal persistence. No browser/visual QA, runtime change, live validation or publication is claimed.
+
+
+### 2026-12-10 — H07 health API reference and mapped inventory completion
+
+H07 (`/api/health/`) documents the existing origin-protected API Gateway mock: fixed status:ok, no BFF session or dependency/readiness probe. OpenAPI `0.8.0-local-review` covers nineteen of nineteen currently mapped frontend operations, including optional enabled-dev-only Google routes, with 49 authored/indexed articles. The approved paired layout retains complete inert bodyless success, response-only configured gateway/media-error alternatives, separate headers, finite local navigation and static/download fallback. Zero authorizer-result caching, five-minute origin-token caching, source-supported media mapping and unconfigured success headers remain distinct from session proof and CloudFront caching. H01–H06 objects/registries and prior provenance remain unchanged. This completes the hand-authored mapped inventory, not generated-source extraction, exhaustive intermediary/private-provider coverage, remote citation availability or deployed validation. Source/offline checks only; no browser QA or publication. Pending user review; dated historical counts and planned-state descriptions above remain historical.
