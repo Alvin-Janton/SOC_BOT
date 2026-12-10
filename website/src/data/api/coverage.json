@@ -31,7 +31,7 @@
         "POST /api/auth/reset-password",
         "POST /api/auth/change-password"
       ],
-      "formalized": false
+      "formalized": true
     },
     {
       "id": "H03",
@@ -203,5 +203,89 @@
       "revision": "2f314027a97f55b59c15fcca25901408912806eb",
       "scope": "Session discovery and current-session logout adopt the approved paired presentation; canonical contracts and original runtime review provenance unchanged. Local-only, pending visual review."
     }
+  },
+  "h02SourceReview": {
+    "date": "2026-12-09",
+    "revision": "954446a0dcf709ca0d54ba74137d5987c9b9305b",
+    "citationRevision": "aebde9509cc65dacce1dbf486d07347b1ebd4acf",
+    "citationNote": "All listed source files match the previously reachable citation revision after LF normalization, verified locally. No fresh remote verification or deployed validation. Hand-authored contract; local visual review remains pending. H01 review/citation metadata is unchanged.",
+    "sources": [
+      {
+        "path": "infra/lambdas/frontend/auth/registration.ts",
+        "sha256NormalizedLf": "f97ce0e2b6ad361638403f36df18fb57571b9d4bba8632360807010609930d80"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/passwords.ts",
+        "sha256NormalizedLf": "a7e6149813e0eae3c889cd8ac5e28e0d2c38c80488384b64c272bd7c138620c1"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/contracts.ts",
+        "sha256NormalizedLf": "27bcceeedc88d933412fef9e6372569ec0ae4d2b6957d9e5dc728036eda57a71"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/handler.ts",
+        "sha256NormalizedLf": "792120a097057a0c85e3f6907efe1b4b8e8169bacfd724ffa32e1cc8950428ca"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/http.ts",
+        "sha256NormalizedLf": "083b4b960c3c5f67b03b062359af9bee05067f1c52e29faedbb834ca4fb834d5"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/errors.ts",
+        "sha256NormalizedLf": "5ed9fadccb144b367da9cf30ede45b738e9ab6553d713ee4793e73eb0da2317a"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/cognito.ts",
+        "sha256NormalizedLf": "77b16ee2b6c53ecf95a69e1d1e6aa591307cea4584e7d9107af2af26f55b530c"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/user-state.ts",
+        "sha256NormalizedLf": "5184d9ed40bb46c903cfc5f70b4b0e9a1921d6fd90e2677be04dd8a0bbd614d4"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/cookies.ts",
+        "sha256NormalizedLf": "07f57901a15e617610508ac041246773e92b2973bd3ee975b4e6368be12d47a5"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/config.ts",
+        "sha256NormalizedLf": "c93b360b40eb4273788469619f34f9bef435a48b6962bdc4fc7af76eb0e43741"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/sessions.ts",
+        "sha256NormalizedLf": "d782de884980fd6fb7aabd16b1d4b5ec1b86f6d79e875999c00f4f13ed988dc2"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/bff.ts",
+        "sha256NormalizedLf": "92ab391ebb09be9576210491cb5f555f86bbaf86b2a0faa25bd6ae7d0a04e42e"
+      },
+      {
+        "path": "infra/lambdas/frontend/shared/browser-request.ts",
+        "sha256NormalizedLf": "f431956d0424c210d46601c448ea28f6303e318dc9611b29e018ca2b92fffb9c"
+      },
+      {
+        "path": "infra/lambdas/frontend/shared/expected-user.ts",
+        "sha256NormalizedLf": "14e740bd00143baa76544b6e98b82dfefe6d6788fc61ad4177ef72714a4df0a7"
+      },
+      {
+        "path": "infra/lambdas/frontend/shared/origin-routes.ts",
+        "sha256NormalizedLf": "7a4d7e1547e53f2e5a53b7dce58170f7948ab3939683df05a66c47fba239d0be"
+      },
+      {
+        "path": "infra/lib/stacks/frontend/frontend-api.ts",
+        "sha256NormalizedLf": "1ec597c4d46accab8b72c3fd972ce3582953d55a1447b5d864d9f11e681fe58f"
+      },
+      {
+        "path": "infra/lib/stacks/frontend/frontend-auth.ts",
+        "sha256NormalizedLf": "52cc9e72722676fa9009afe42a7b3ffafd675466bdf22a7f065f8bb3b0fc67ec"
+      },
+      {
+        "path": "frontend/src/api/auth.ts",
+        "sha256NormalizedLf": "b254ede3a1056b73e88c74589e55a51c7ecdf2388169325b871f43807006e0f1"
+      },
+      {
+        "path": "frontend/src/api/http.ts",
+        "sha256NormalizedLf": "93cc6698dc339527e354d1f7441454c798465cbf373a82bf7898637ad9ed4958"
+      }
+    ]
   }
 }

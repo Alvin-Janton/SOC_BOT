@@ -16,8 +16,15 @@ export interface Operation {operationId: string; summary: string; description: s
   parameters: (Node & {name: string; required: boolean; description: string})[];
   requestBody?: {required: boolean; description: string; content: Node}; responses: Record<string, Node>;
   "x-codeSamples": {lang: string; label: string; source: string}[]}
-export const operations = Object.entries(spec.paths).flatMap(([path, methods]) =>
+export const allOperations = Object.entries(spec.paths).flatMap(([path, methods]) =>
   Object.entries(methods).map(([method, operation]) => ({path, method, operation: operation as Operation})));
+// Explicit H01 scope: adding another API group must not change published models or owners.
+export const operations = allOperations.filter(({operation}) => ['passwordLogin', 'getCurrentSession', 'logoutCurrentSession'].includes(operation.operationId));
+const h01Schemas = ['PasswordLogin', 'PublicSession', 'EmptyObject', 'AuthError', 'GatewayError', 'INVALID_INPUT', 'AUTHENTICATION_FAILED',
+  'AUTHENTICATION_CHALLENGE', 'AUTHENTICATION_REQUIRED', 'INVALID_ORIGIN', 'ACCOUNT_NOT_CONFIRMED', 'ACCOUNT_CONTEXT_CHANGED',
+  'BODY_TOO_LARGE', 'UNSUPPORTED_MEDIA_TYPE', 'THROTTLED', 'INVALID_CONFIGURATION', 'SESSION_UNAVAILABLE'];
+const h01Components = {...spec.components, schemas: Object.fromEntries(Object.entries(spec.components.schemas).filter(([name]) => h01Schemas.includes(name))),
+  headers: Object.fromEntries(Object.entries(spec.components.headers).filter(([name]) => ['NoStore', 'NoSniff', 'SessionCookie'].includes(name)))};
 /** Matches the pinned renderer's document/tag/custom-operation slug construction. */
 export function operationAnchor(id: string): string {return `h01/tag/sessions/${id}`;}
 /** Resolves only canonical local components; there is no network resolver. */
@@ -39,7 +46,7 @@ export function CopyText({text, label}: {text: string; label: string}): React.JS
 export function HttpExamples({excludeLogin = false}: {excludeLogin?: boolean}): React.JSX.Element {
   return <section data-pagefind-ignore><h2>Complete fictional HTTP boundaries</h2>
     <p>{spec['x-example-boundary']}</p>
-    {spec['x-http-exchanges'].filter(example => !excludeLogin || example.operationId !== 'passwordLogin').map(example => <details key={example.name}><summary>{example.name}</summary>
+    {spec['x-http-exchanges'].filter(example => operations.some(({operation}) => operation.operationId === example.operationId) && (!excludeLogin || example.operationId !== 'passwordLogin')).map(example => <details key={example.name}><summary>{example.name}</summary>
       <p>{example.note}</p><h3>Request</h3><JsonValue value={example.request}/>
       <CopyText text={JSON.stringify(example.request, null, 2)} label="Copy request observation"/>
       <h3>Response</h3><JsonValue value={example.response}/>
@@ -81,7 +88,7 @@ export function StaticReference({message}: {message?: string}): React.JSX.Elemen
           : <p><strong>Zero-byte response body. No application Content-Type.</strong></p>}
       </details>)}
     </section>)}
-    <details><summary>Reusable schemas and cookie security definition</summary><JsonValue value={spec.components}/></details>
+    <details><summary>Reusable schemas and cookie security definition</summary><JsonValue value={h01Components}/></details>
     <details><summary>Field and schema link definitions</summary>{Array.from(targetDefinitions.entries()).map(([id, value]) => <section key={id} id={id} tabIndex={-1} className={styles.operation}>
       <h3><code>{id}</code></h3><JsonValue value={value}/></section>)}</details>
     <HttpExamples/>
@@ -97,7 +104,9 @@ class ReferenceBoundary extends React.Component<{children: React.ReactNode}, {fa
 export function ApiInventory(): React.JSX.Element {
   return <div className={styles.scroll}><table><thead><tr><th>Group</th><th>Method / application path</th><th>Formal reference</th></tr></thead><tbody>
     {coverage.groups.flatMap(group => group.operations.map(entry => <tr key={entry}><td>{group.id} — {group.title}</td><td><code>{entry}</code></td><td>{group.formalized
-      ? <Link to={`/api/authentication-sessions/#${operationAnchor(operations.find(item => `${item.method.toUpperCase()} ${item.path}` === entry)!.operation.operationId)}`}>Source-reviewed H01</Link>
+      ? <Link to={`${group.id === 'H01' ? '/api/authentication-sessions/' : '/api/account-registration-recovery/'}#${group.id === 'H01'
+        ? operationAnchor(allOperations.find(item => `${item.method.toUpperCase()} ${item.path}` === entry)!.operation.operationId)
+        : `h02/tag/accounts/${allOperations.find(item => `${item.method.toUpperCase()} ${item.path}` === entry)!.operation.operationId}`}`}>Source-reviewed {group.id}</Link>
       : 'Planned — not in OpenAPI yet'}</td></tr>))}
   </tbody></table></div>;
 }
@@ -111,7 +120,7 @@ export function ApiSources(): React.JSX.Element {
 export const referenceTargets = new Map<string, string>();
 export const targetDefinitions = new Map<string, unknown>();
 /** Enumerates only finite, documented object properties, including composed error envelopes. */
-function schemaFields(value: unknown, prefix = ''): [string, unknown][] {
+export function schemaFields(value: unknown, prefix = ''): [string, unknown][] {
   const schema = resolved(value);
   if (!schema) return [];
   const own = Object.entries((schema.properties ?? {}) as Node).flatMap(([name, field]) => {
@@ -140,7 +149,7 @@ for (const {operation} of operations) {
     for (const [name, value] of schemaFields(schema)) {const id = `${responseId}.${name}`; referenceTargets.set(id, operation.operationId); targetDefinitions.set(id, value);}
   }
 }
-for (const [name, schema] of Object.entries(spec.components.schemas)) {
+for (const [name, schema] of Object.entries(h01Components.schemas)) {
   const base = `h01/models/${name.replaceAll('_', '-')}`;
   const owner = name === 'PasswordLogin' ? 'passwordLogin' : 'getCurrentSession';
   referenceTargets.set(base, owner); targetDefinitions.set(base, schema);
@@ -149,9 +158,9 @@ for (const [name, schema] of Object.entries(spec.components.schemas)) {
 referenceTargets.set('h01/models', 'getCurrentSession');
 referenceTargets.set('h01/description/introduction', 'getCurrentSession');
 referenceTargets.set('h01/tag/sessions', 'passwordLogin');
-targetDefinitions.set('h01/models', spec.components.schemas);
-targetDefinitions.set('h01/description/introduction', spec.info);
-targetDefinitions.set('h01/tag/sessions', spec.tags);
+targetDefinitions.set('h01/models', h01Components.schemas);
+targetDefinitions.set('h01/description/introduction', spec['x-reference-pages'].h01.info);
+targetDefinitions.set('h01/tag/sessions', spec['x-reference-pages'].h01.tags);
 /** Decodes only known fragments; malformed and unknown values leave the current selection intact. */
 export function requestedTarget(): string | undefined {
   try {const id = decodeURIComponent(window.location.hash.slice(1)); return referenceTargets.has(id) ? id : undefined;}
@@ -204,7 +213,7 @@ function InteractiveReference(): React.JSX.Element {
       {selected === 'passwordLogin' ? <LoginOperationReference/> : <SessionOperationReference key={selected} operationId={selected as 'getCurrentSession' | 'logoutCurrentSession'}/>}
     </ReferenceBoundary>}
     <details data-pagefind-ignore><summary>Complete contract and local download</summary>
-      <p>Canonical OpenAPI {spec.info.version}. All three operations and complete examples; non-routable documentation only.</p>
+      <p>Canonical OpenAPI {spec.info.version}. Complete nine-operation partial frontend contract, including H01 and H02; non-routable documentation only.</p>
       <a download="soc-bot-frontend-partial-local-review.openapi.json" href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(spec, null, 2))}`} title="Download complete canonical OpenAPI JSON"><Download size={16} aria-hidden="true"/> Download OpenAPI JSON</a>{' '}
       <CopyText text={JSON.stringify(spec, null, 2)} label="Copy OpenAPI JSON"/>{' '}
       <button type="button" onClick={() => setStaticMode(value => !value)}>{staticMode ? 'Open visual reference' : 'Read static contract'}</button>

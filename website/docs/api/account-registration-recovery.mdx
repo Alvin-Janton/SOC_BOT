@@ -1,0 +1,33 @@
+---
+title: Account Registration and Recovery
+description: Source-reviewed signup, confirmation, recovery and password-change contracts with complete fictional examples and requests disabled.
+slug: /api/account-registration-recovery/
+sidebar_label: Account Registration and Recovery
+hide_table_of_contents: true
+wrapperClassName: h01-reference-page
+---
+
+import AccountApiReference, {AccountSources} from '@site/src/components/AccountApiReference';
+
+**H02 · Locally implemented, pending visual review · Not published.** Six account operations, reviewed locally on 2026-12-09 at `954446a0dcf709ca0d54ba74137d5987c9b9305b`. H01 and H02 together formalize nine of nineteen mapped frontend operations. These documentation routes are not application endpoints.
+
+Select an operation for its proof requirements, fields and complete examples. **Requests are disabled**: every identifier, password, code and cookie is invented, on a non-routable host. The examples are alternative outcomes, not an executed account lifecycle.
+
+[API overview](/api/) · [Login and sessions](/api/authentication-sessions/) · [Authentication guide](/guides/authentication/#account-lifecycle-and-proof-boundaries) · [Password/session walkthrough](/walkthroughs/password-session/)
+
+<details>
+<summary>Shared HTTP and outcome boundaries</summary>
+
+All six POST routes require the configured browser **Origin** and supported JSON **Content-Type**, with an optional UTF-8 charset qualifier. Supplied Fetch Metadata is validated; critical single/multivalue header maps must agree. CloudFront adds independent distribution proof; the browser never supplies an internal origin-secret header. No path/query parameters are accepted. Bodies are strict objects within **8,192 decoded UTF-8 bytes**; missing, empty, whitespace-only bodies and `{}` are rejected.
+
+Only email is trimmed/lowercased before validation. Passwords and codes retain their exact text, including leading zeroes in codes. Runtime lengths count JavaScript UTF-16 units; standard JSON Schema lengths count code points. The schemas explicitly describe additional normalization and UTF-16 checks rather than claiming complete generated parity.
+
+Auth Lambda successes have one exact `message`; they do not return session identity, provider tokens or delivery metadata. Authored errors have exactly `error: {code, message}` and `requestId`. Authored JSON uses `application/json; charset=utf-8`; configured gateway alternatives use separate message-only JSON and `application/json`, with no BFF cookie or identity effect. Both selected response types include no-store/nosniff headers. WAF, CloudFront and transport failures may differ or have no JSON; `default` covers only unlisted configured gateway errors.
+
+For reset/change, distinguish **confirmed update plus version revocation**, **unknown update**, and **confirmed update with unconfirmed revocation**. Only full success and the confirmed-update/unconfirmed-revocation outcome clear this browser cookie. Clearing alone proves no all-device revocation; already admitted chat is not cancelled. Unknown outcomes require reconciliation, not a blind retry. Other rejections, including change-password authentication failures, do not inherit `/me`’s clearing behavior. The status-selected contracts and examples retain each exact wire outcome; frontend-friendly outcome text is not the server response.
+
+</details>
+
+<AccountApiReference />
+
+<AccountSources />

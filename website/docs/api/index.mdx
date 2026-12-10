@@ -11,7 +11,7 @@ import {ApiInventory, ApiSources} from '@site/src/components/ApiReference';
 
 ## Find an operation
 
-Only **three of nineteen mapped method/path entries** have formal OpenAPI contracts in [Authentication and Sessions](/api/authentication-sessions/). The remaining sixteen entries below are implemented application routes whose formal reference groups H02–H07 remain planned. Optional Google routes are enabled only in the configured dev environment; they are not universally available.
+**Nine of nineteen mapped method/path entries** have formal OpenAPI contracts: three in [Authentication and Sessions](/api/authentication-sessions/) and six in [Account Registration and Recovery](/api/account-registration-recovery/). The remaining ten entries below are implemented application routes whose formal reference groups H03–H07 remain planned. Optional Google routes are enabled only in the configured dev environment; they are not universally available.
 
 <ApiInventory />
 
@@ -33,7 +33,7 @@ Identity is the opaque HttpOnly `__Host-soc_bot_session` cookie, backed by serve
 
 | Producer | Shape / interpretation |
 | --- | --- |
-| Auth Lambda | Exactly `error: {code, message}` plus `requestId`, using authored uppercase codes and safe fixed messages. Success session JSON has exactly `userId` and absolute `expiresAt`. Authored responses use `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. |
+| Auth Lambda | Exactly `error: {code, message}` plus `requestId`, using authored uppercase codes and safe fixed messages. H01 success session JSON has exactly `userId` and absolute `expiresAt`; H02 successes have one exact route-specific `message`, with no identity or delivery data. Authored responses use `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. |
 | Configured API Gateway defaults | Separate message-only JSON: `message: "Request could not be authorized or processed."`; no promised BFF request ID or code. |
 | WAF, CloudFront, integration/transport outage | Status/body/headers may differ, may not be JSON, or may not arrive. Do not promise an authored envelope or cache behavior here. |
 
