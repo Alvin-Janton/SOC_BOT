@@ -1,0 +1,39 @@
+---
+title: Google Login and Linking
+description: Four optional dev-only browser and JSON contracts with complete inert redirects and independent cookie fields.
+slug: /api/google-login-linking/
+sidebar_label: Google Login and Linking
+hide_table_of_contents: true
+wrapperClassName: h01-reference-page
+---
+
+import GoogleApiReference, {GoogleSources} from '@site/src/components/GoogleApiReference';
+
+**H03 · Locally implemented, pending visual review · Not published.** Source reviewed 2026-12-09 at `91530882164246d88ff01fbb1ef1d06977b9c64d`. Four **optional enabled-dev-only** operations complete thirteen of nineteen mapped contracts. Source configuration does not establish current deployment activation; disabled routes are unavailable, with no universal disabled-route response promised.
+
+**Requests are disabled.** All provider/browser hosts in examples are non-routable `.invalid` placeholders; every state, code, client, nonce, PKCE challenge and cookie is invented. Correlated start/callback examples share one flow's values; alternative results are independent branches. Nothing authenticates, exchanges a code, follows a Location or mutates cookies here.
+
+[API overview](/api/) · [Login and sessions](/api/authentication-sessions/) · [Registration and recovery](/api/account-registration-recovery/) · [Google login guide](/guides/authentication/google-login/) · [Google linking guide](/guides/authentication/google-linking/) · [Google return walkthrough](/walkthroughs/google-return/)
+
+<details>
+<summary>Read browser navigation, JSON actions and provider proof separately</summary>
+
+Login starts through Cognito; its callback returns from Cognito, **not directly from Google**. Linking uses direct Google authorization and signed Google proof bound to the original native-password account and current application session. Similar email, state alone and a result-page hint never establish account ownership. The production provider endpoints are described by source; the example `.invalid` replacements are intentionally not deployable configuration.
+
+GET start and callbacks transmit **no request body**. Optional navigation metadata, callback-specific Origin acceptance and bounded query-map reconciliation differ from ordinary JSON POST rules. Linking start alone requires exactly `currentPassword`, the configured browser Origin, supported JSON media type, a current session and optional expected-user comparison. CloudFront supplies independent distribution proof, never a browser secret.
+
+Login start requires signed-out state, without a prior OAuth binding. Its callback requires the matching OAuth cookie. Linking start requires the current application cookie; its callback requires both the original application session and the independent linking binding. Missing or unowned proof is rejected, not converted into permission to clear arbitrary cookies.
+
+Login start returns **302** with a complete authorization **Location** and ten-minute binding cookie. Linking start returns **200 JSON** with exactly `authorizationUrl` and `expiresAt` plus its separate binding cookie, valid for at most five minutes and bounded by the original session. Neither start completes authentication/linking. Login's application session is issued only after durable persistence.
+
+Auth Lambda navigation results and errors are fixed same-origin **303 redirects with zero-byte bodies**, no JSON body and no application Content-Type. A **303 alone never proves success**. Authored linking-start errors remain strict JSON with safe uppercase codes and requestId. Configured gateway alternatives are separately labeled message-only JSON, not converted authored navigation redirects; WAF, CloudFront and transport failures may differ or have no JSON.
+
+Repeated **Set-Cookie** fields are represented as independent array values in observations; they are never comma-joined. Bound cancellation requires an owned, validated attempt and explicit `access_denied`; an arbitrary callback error does not prove cancellation. No-op, conflict, unknown association and confirmed-association/unconfirmed-revocation remain distinct. Cookie deletion is phase/ownership dependent: a no-op clears only its linking binding and does not increment session version; full completion clears both application and linking cookies; unknown association does not authorize blind retry. These observations are HTTP fields, not Lambda proxy envelopes.
+
+The direct linking callback alone permits optional `iss=https://accounts.google.com`; the normal Cognito callback does not. Query values remain untrusted even when accepted. `/auth/result` is a static frontend outcome page, not a fifth API operation; it performs fresh session verification and cannot establish or repair provider associations.
+
+</details>
+
+<GoogleApiReference />
+
+<GoogleSources />

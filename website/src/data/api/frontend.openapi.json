@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "SOC Bot frontend API — partial local reference",
-    "version": "0.3.0-local-review",
-    "description": "H00-H02 partial frontend reference: nine of nineteen mapped operations are formalized. H01 runtime provenance remains 2026-12-07; H02 source reviewed locally 2026-12-09, pending visual review and not published. Hand-authored from source, not generated parity or deployed validation. Complete invented examples on .invalid; no usable credentials. Local component references only; requests disabled."
+    "version": "0.4.0-local-review",
+    "description": "H00–H03 partial source-reviewed reference: thirteen of nineteen mapped operations. H03 is optional dev-only, locally implemented/pending visual review, not published; source review 2026-12-09. Hand-authored contracts, not deployed parity. All synthetic examples inert; requests disabled and local refs only."
   },
   "servers": [
     {
@@ -19,6 +19,10 @@
     {
       "name": "Account registration and recovery",
       "description": "Six source-reviewed registration, confirmation and password operations. Generic acceptance, confirmed success, definite rejection, unknown mutation and unconfirmed revocation remain distinct."
+    },
+    {
+      "name": "Google login and linking",
+      "description": "Four optional dev-only routes: Cognito-mediated login versus direct Google linking. Bound attempts, fixed browser outcomes, JSON link start and independent cookies."
     }
   ],
   "paths": {
@@ -5101,6 +5105,2332 @@
           }
         ]
       }
+    },
+    "/api/auth/google/start": {
+      "get": {
+        "operationId": "startGoogleLogin",
+        "tags": [
+          "Google login and linking"
+        ],
+        "summary": "Start Google login",
+        "description": "Optional dev-only integration, disabled by default; demo does not enable it. Requires an independently signed-out browser; an active application session is not permission to switch users. Login is Google through Cognito using its dedicated client, not direct Google token proof. State, nonce, S256 PKCE and the ten-minute OAuth binding are distinct. Session cookie issuance follows confirmed durable application session creation and signed Cognito identity/nonce/client/collision checks. Bodyless top-level GET navigation, no path parameters. Supplied Sec-Fetch-Mode must be navigate and Sec-Fetch-Dest document. Headers use existing single/multivalue ambiguity/control checks. Distribution proof is inserted by CloudFront, never a browser-supplied secret. All authored GET navigation failures become fixed same-origin 303 redirects with zero body bytes; configured gateway errors are a separate producer. No query parameters. Origin may be absent; when supplied it must equal configured browser Origin; optional Sec-Fetch-Site is same-origin/same-site/none.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": false,
+            "description": "Optional; only this route’s configured browser/provider origins are accepted, as described.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Sec-Fetch-Site",
+            "in": "header",
+            "required": false,
+            "description": "Optional, reconciled metadata; start rejects cross-site, bound callbacks permit it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Cookie",
+            "in": "header",
+            "required": false,
+            "description": "Browser-managed opaque application cookie and/or this flow’s independent binding cookie. Duplicate/malformed values fail closed; no bearer token JSON.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Sec-Fetch-Mode",
+            "in": "header",
+            "required": false,
+            "description": "If supplied, exactly navigate.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Sec-Fetch-Dest",
+            "in": "header",
+            "required": false,
+            "description": "If supplied, exactly document.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Authored zero-byte redirect; complete Location and independent cookies. No JSON body or application Content-Type. Outcome is a hint, not identity.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Auth Lambda no-store.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Referrer-Policy": {
+                "description": "Auth Lambda no-referrer.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Auth Lambda nosniff.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "description": "Complete authored redirect target. Authorization target is provider-owned; result hints are fixed same-origin /auth/result. Never JSON and never automatically followed here.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Set-Cookie": {
+                "description": "Repeated Set-Cookie wire fields remain independent. Examples represent each complete field value as an ordered array, never a comma-joined string; an Expires date itself contains a comma. Conditional presence follows ownership/phase. These are HTTP observations, not Lambda proxy wrappers.",
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "x-wire-multiplicity": "separate-header-fields"
+              }
+            },
+            "x-http-observations": [
+              {
+                "name": "Authorization departure",
+                "note": "Durable start before redirect.",
+                "producer": "Auth Lambda",
+                "status": 302,
+                "headers": {
+                  "Cache-Control": "no-store",
+                  "Referrer-Policy": "no-referrer",
+                  "X-Content-Type-Options": "nosniff",
+                  "Location": "https://cognito-documentation.invalid/oauth2/authorize?response_type=code&client_id=h03documentationclient&redirect_uri=https%3A%2F%2Fsoc-bot-api.invalid%2Fapi%2Fauth%2Fgoogle%2Fcallback&identity_provider=Google&scope=openid+email+profile&state=SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS&nonce=NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN&code_challenge=CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC&code_challenge_method=S256",
+                  "Set-Cookie": [
+                    "__Host-soc_bot_oauth=BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=600; Expires=Wed, 09 Dec 2026 12:10:00 GMT"
+                  ]
+                }
+              }
+            ]
+          },
+          "303": {
+            "description": "Authored zero-byte redirect; complete Location and independent cookies. No JSON body or application Content-Type. Outcome is a hint, not identity.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Auth Lambda no-store.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Referrer-Policy": {
+                "description": "Auth Lambda no-referrer.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Auth Lambda nosniff.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "description": "Complete authored redirect target. Authorization target is provider-owned; result hints are fixed same-origin /auth/result. Never JSON and never automatically followed here.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Set-Cookie": {
+                "description": "Repeated Set-Cookie wire fields remain independent. Examples represent each complete field value as an ordered array, never a comma-joined string; an Expires date itself contains a comma. Conditional presence follows ownership/phase. These are HTTP observations, not Lambda proxy wrappers.",
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "x-wire-multiplicity": "separate-header-fields"
+              }
+            },
+            "x-http-observations": [
+              {
+                "name": "Signed-out prerequisite",
+                "note": "A valid existing session blocks switching accounts. On start, no transaction is owned and no cookie is cleared. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+                "producer": "Auth Lambda",
+                "status": 303,
+                "headers": {
+                  "Cache-Control": "no-store",
+                  "Referrer-Policy": "no-referrer",
+                  "X-Content-Type-Options": "nosniff",
+                  "Location": "/auth/result?outcome=sign_out_required"
+                }
+              },
+              {
+                "name": "Login start failure",
+                "note": "Malformed/unowned attempt: no permission to clear the OAuth cookie. This does not establish a collision. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+                "producer": "Auth Lambda",
+                "status": 303,
+                "headers": {
+                  "Cache-Control": "no-store",
+                  "Referrer-Policy": "no-referrer",
+                  "X-Content-Type-Options": "nosniff",
+                  "Location": "/auth/result?outcome=login_failed"
+                }
+              },
+              {
+                "name": "Login unavailable",
+                "note": "Configuration/parser/outer-handler service category. Unowned failure has no permission to clear binding cookies. HTTP 303 alone never proves success. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+                "producer": "Auth Lambda",
+                "status": 303,
+                "headers": {
+                  "Cache-Control": "no-store",
+                  "Referrer-Policy": "no-referrer",
+                  "X-Content-Type-Options": "nosniff",
+                  "Location": "/auth/result?outcome=unavailable"
+                }
+              }
+            ]
+          },
+          "400": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unlisted configured gateway 4xx/5xx only; explicit statuses take precedence. WAF, CloudFront, integration/transport failures can differ or have no JSON.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayDenial": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "Shell",
+            "label": "Inert HTTP observation, not an OAuth completion command",
+            "source": "curl --request GET 'https://soc-bot-api.invalid/api/auth/google/start' \\\n  --header 'Sec-Fetch-Mode: navigate' \\\n  --header 'Sec-Fetch-Dest: document' \\\n  --header 'Sec-Fetch-Site: same-origin'"
+          }
+        ],
+        "x-reference": {
+          "proof": "Optional dev-only integration, disabled by default; demo does not enable it. Requires an independently signed-out browser; an active application session is not permission to switch users. Login is Google through Cognito using its dedicated client, not direct Google token proof. State, nonce, S256 PKCE and the ten-minute OAuth binding are distinct. Session cookie issuance follows confirmed durable application session creation and signed Cognito identity/nonce/client/collision checks.",
+          "returns": "302 complete Cognito authorization Location plus ten-minute OAuth binding cookie; no application session yet."
+        },
+        "x-optional-environment": "enabled dev only"
+      }
+    },
+    "/api/auth/google/callback": {
+      "get": {
+        "operationId": "completeGoogleLogin",
+        "tags": [
+          "Google login and linking"
+        ],
+        "summary": "Complete Google login",
+        "description": "Optional dev-only integration, disabled by default; demo does not enable it. Requires an independently signed-out browser; an active application session is not permission to switch users. Login is Google through Cognito using its dedicated client, not direct Google token proof. State, nonce, S256 PKCE and the ten-minute OAuth binding are distinct. Session cookie issuance follows confirmed durable application session creation and signed Cognito identity/nonce/client/collision checks. Bodyless top-level GET navigation, no path parameters. Supplied Sec-Fetch-Mode must be navigate and Sec-Fetch-Dest document. Headers use existing single/multivalue ambiguity/control checks. Distribution proof is inserted by CloudFront, never a browser-supplied secret. All authored GET navigation failures become fixed same-origin 303 redirects with zero body bytes; configured gateway errors are a separate producer. Required state is exactly 43 base64url characters. Exactly one non-empty code or error, never both. code is at most 4096 UTF-16 units; each other accepted value is at most 1024. No C0/DEL controls. Single/multivalue query maps must agree; each multivalue array contains exactly one value. Unknown keys, empty values, duplicate arrays and conflicting maps fail. error_description/error_uri are accepted only with error, never code. The UTF-8 JSON encoding of merged key/value entries is at most 8192 bytes. State is not identity; server-side attempt and browser binding must validate. Optional Origin may equal configured browser Origin or configured Cognito domain for login; cross-site Fetch Site is allowed but ambiguous metadata is rejected. Only state, code, error, error_description and error_uri are accepted.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": false,
+            "description": "Optional; only this route’s configured browser/provider origins are accepted, as described.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Sec-Fetch-Site",
+            "in": "header",
+            "required": false,
+            "description": "Optional, reconciled metadata; start rejects cross-site, bound callbacks permit it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Cookie",
+            "in": "header",
+            "required": false,
+            "description": "Browser-managed opaque application cookie and/or this flow’s independent binding cookie. Duplicate/malformed values fail closed; no bearer token JSON.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Sec-Fetch-Mode",
+            "in": "header",
+            "required": false,
+            "description": "If supplied, exactly navigate.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Sec-Fetch-Dest",
+            "in": "header",
+            "required": false,
+            "description": "If supplied, exactly document.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": true,
+            "description": "Required state is exactly 43 base64url characters. Exactly one non-empty code or error, never both. code is at most 4096 UTF-16 units; each other accepted value is at most 1024. No C0/DEL controls. Single/multivalue query maps must agree; each multivalue array contains exactly one value. Unknown keys, empty values, duplicate arrays and conflicting maps fail. error_description/error_uri are accepted only with error, never code. The UTF-8 JSON encoding of merged key/value entries is at most 8192 bytes. State is not identity; server-side attempt and browser binding must validate.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "minLength": 43,
+              "maxLength": 43
+            },
+            "allowEmptyValue": false
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "description": "Required state is exactly 43 base64url characters. Exactly one non-empty code or error, never both. code is at most 4096 UTF-16 units; each other accepted value is at most 1024. No C0/DEL controls. Single/multivalue query maps must agree; each multivalue array contains exactly one value. Unknown keys, empty values, duplicate arrays and conflicting maps fail. error_description/error_uri are accepted only with error, never code. The UTF-8 JSON encoding of merged key/value entries is at most 8192 bytes. State is not identity; server-side attempt and browser binding must validate.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096,
+              "pattern": "^[^\\u0000-\\u001f\\u007f]+$",
+              "x-maxUtf16Units": 4096
+            },
+            "allowEmptyValue": false
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "description": "Required state is exactly 43 base64url characters. Exactly one non-empty code or error, never both. code is at most 4096 UTF-16 units; each other accepted value is at most 1024. No C0/DEL controls. Single/multivalue query maps must agree; each multivalue array contains exactly one value. Unknown keys, empty values, duplicate arrays and conflicting maps fail. error_description/error_uri are accepted only with error, never code. The UTF-8 JSON encoding of merged key/value entries is at most 8192 bytes. State is not identity; server-side attempt and browser binding must validate.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024,
+              "pattern": "^[^\\u0000-\\u001f\\u007f]+$",
+              "x-maxUtf16Units": 1024
+            },
+            "allowEmptyValue": false
+          },
+          {
+            "name": "error_description",
+            "in": "query",
+            "required": false,
+            "description": "Required state is exactly 43 base64url characters. Exactly one non-empty code or error, never both. code is at most 4096 UTF-16 units; each other accepted value is at most 1024. No C0/DEL controls. Single/multivalue query maps must agree; each multivalue array contains exactly one value. Unknown keys, empty values, duplicate arrays and conflicting maps fail. error_description/error_uri are accepted only with error, never code. The UTF-8 JSON encoding of merged key/value entries is at most 8192 bytes. State is not identity; server-side attempt and browser binding must validate.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024,
+              "pattern": "^[^\\u0000-\\u001f\\u007f]+$",
+              "x-maxUtf16Units": 1024
+            },
+            "allowEmptyValue": false
+          },
+          {
+            "name": "error_uri",
+            "in": "query",
+            "required": false,
+            "description": "Required state is exactly 43 base64url characters. Exactly one non-empty code or error, never both. code is at most 4096 UTF-16 units; each other accepted value is at most 1024. No C0/DEL controls. Single/multivalue query maps must agree; each multivalue array contains exactly one value. Unknown keys, empty values, duplicate arrays and conflicting maps fail. error_description/error_uri are accepted only with error, never code. The UTF-8 JSON encoding of merged key/value entries is at most 8192 bytes. State is not identity; server-side attempt and browser binding must validate.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024,
+              "pattern": "^[^\\u0000-\\u001f\\u007f]+$",
+              "x-maxUtf16Units": 1024
+            },
+            "allowEmptyValue": false
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Authored zero-byte redirect; complete Location and independent cookies. No JSON body or application Content-Type. Outcome is a hint, not identity.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Auth Lambda no-store.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Referrer-Policy": {
+                "description": "Auth Lambda no-referrer.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Auth Lambda nosniff.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "description": "Complete authored redirect target. Authorization target is provider-owned; result hints are fixed same-origin /auth/result. Never JSON and never automatically followed here.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Set-Cookie": {
+                "description": "Repeated Set-Cookie wire fields remain independent. Examples represent each complete field value as an ordered array, never a comma-joined string; an Expires date itself contains a comma. Conditional presence follows ownership/phase. These are HTTP observations, not Lambda proxy wrappers.",
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "x-wire-multiplicity": "separate-header-fields"
+              }
+            },
+            "x-http-observations": [
+              {
+                "name": "Login completed",
+                "note": "Bound Cognito code/signature/nonce/client/collision proof and durable new session confirmed at 12:01 UTC; issues application cookie and clears OAuth cookie. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+                "producer": "Auth Lambda",
+                "status": 303,
+                "headers": {
+                  "Cache-Control": "no-store",
+                  "Referrer-Policy": "no-referrer",
+                  "X-Content-Type-Options": "nosniff",
+                  "Location": "/auth/result?outcome=login_complete",
+                  "Set-Cookie": [
+                    "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=43200; Expires=Thu, 10 Dec 2026 00:01:00 GMT",
+                    "__Host-soc_bot_oauth=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+                  ]
+                }
+              },
+              {
+                "name": "Bound login cancellation",
+                "note": "Owned transaction and browser binding consumed, signed-out check passed, then explicit error=access_denied. Arbitrary provider error alone is not cancellation proof. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+                "producer": "Auth Lambda",
+                "status": 303,
+                "headers": {
+                  "Cache-Control": "no-store",
+                  "Referrer-Policy": "no-referrer",
+                  "X-Content-Type-Options": "nosniff",
+                  "Location": "/auth/result?outcome=login_cancelled",
+                  "Set-Cookie": [
+                    "__Host-soc_bot_oauth=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+                  ]
+                }
+              },
+              {
+                "name": "Unowned login failure",
+                "note": "Malformed/unowned attempt: no permission to clear the OAuth cookie. This does not establish a collision. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+                "producer": "Auth Lambda",
+                "status": 303,
+                "headers": {
+                  "Cache-Control": "no-store",
+                  "Referrer-Policy": "no-referrer",
+                  "X-Content-Type-Options": "nosniff",
+                  "Location": "/auth/result?outcome=login_failed"
+                }
+              },
+              {
+                "name": "Owned login failure",
+                "note": "Owned login transaction failed after consumption; clears only OAuth cookie. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+                "producer": "Auth Lambda",
+                "status": 303,
+                "headers": {
+                  "Cache-Control": "no-store",
+                  "Referrer-Policy": "no-referrer",
+                  "X-Content-Type-Options": "nosniff",
+                  "Location": "/auth/result?outcome=login_failed",
+                  "Set-Cookie": [
+                    "__Host-soc_bot_oauth=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+                  ]
+                }
+              },
+              {
+                "name": "Owned sign-out required",
+                "note": "Bound callback consumed, then an existing valid session blocks switching accounts. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+                "producer": "Auth Lambda",
+                "status": 303,
+                "headers": {
+                  "Cache-Control": "no-store",
+                  "Referrer-Policy": "no-referrer",
+                  "X-Content-Type-Options": "nosniff",
+                  "Location": "/auth/result?outcome=sign_out_required",
+                  "Set-Cookie": [
+                    "__Host-soc_bot_oauth=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+                  ]
+                }
+              },
+              {
+                "name": "Login callback unavailable",
+                "note": "Configuration/parser/outer-handler service category. Unowned failure has no permission to clear binding cookies. HTTP 303 alone never proves success. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+                "producer": "Auth Lambda",
+                "status": 303,
+                "headers": {
+                  "Cache-Control": "no-store",
+                  "Referrer-Policy": "no-referrer",
+                  "X-Content-Type-Options": "nosniff",
+                  "Location": "/auth/result?outcome=unavailable"
+                }
+              }
+            ]
+          },
+          "400": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unlisted configured gateway 4xx/5xx only; explicit statuses take precedence. WAF, CloudFront, integration/transport failures can differ or have no JSON.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayDenial": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "Shell",
+            "label": "Inert HTTP observation, not an OAuth completion command",
+            "source": "curl --request GET 'https://soc-bot-api.invalid/api/auth/google/callback?state=SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS&code=H03-INVENTED-COGNITO-CODE' \\\n  --header 'Sec-Fetch-Mode: navigate' \\\n  --header 'Sec-Fetch-Dest: document' \\\n  --header 'Sec-Fetch-Site: cross-site' \\\n  --header 'Cookie: __Host-soc_bot_oauth=BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'"
+          }
+        ],
+        "x-reference": {
+          "proof": "Optional dev-only integration, disabled by default; demo does not enable it. Requires an independently signed-out browser; an active application session is not permission to switch users. Login is Google through Cognito using its dedicated client, not direct Google token proof. State, nonce, S256 PKCE and the ten-minute OAuth binding are distinct. Session cookie issuance follows confirmed durable application session creation and signed Cognito identity/nonce/client/collision checks.",
+          "returns": "A fixed 303 result is only a hint. Fresh /auth/me decides application identity; no result query string proves link ownership. Unknown association must be reconciled, never blindly retried."
+        },
+        "x-optional-environment": "enabled dev only"
+      }
+    },
+    "/api/auth/link/google/start": {
+      "post": {
+        "operationId": "startGoogleLink",
+        "tags": [
+          "Google login and linking"
+        ],
+        "summary": "Start Google account linking",
+        "description": "Optional enabled dev only. Requires the original current application session and fresh native SOC Bot password proof, with the same session/account/version before and after proof. Direct Google signed-token proof, nonce, PKCE, verified matching email and durable owner/dispatch fences are checked on return. Email similarity never proves ownership. Linking lifetime is at most five minutes and cannot exceed original session expiry. Manual/out-of-band links require reconciliation; no replacement, unlink or automatic retry is provided. Strict JSON POST with exactly currentPassword. No path/query parameters. Supported application/json with optional UTF-8 charset; 8192 decoded UTF-8 byte limit. Required exact configured browser Origin; optional Fetch Site only same-origin/same-site/none. Expected-user is a comparison hint, never identity.",
+        "security": [
+          {
+            "ApplicationSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "description": "Required exact configured browser origin for linking POST; GET rules differ as described.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Sec-Fetch-Site",
+            "in": "header",
+            "required": false,
+            "description": "Optional, reconciled metadata; start rejects cross-site, bound callbacks permit it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Cookie",
+            "in": "header",
+            "required": false,
+            "description": "Browser-managed opaque application cookie and/or this flow’s independent binding cookie. Duplicate/malformed values fail closed; no bearer token JSON.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Soc-Bot-Expected-User",
+            "in": "header",
+            "required": false,
+            "description": "Optional exact independently authenticated subject comparison. A mismatch returns ACCOUNT_CONTEXT_CHANGED before dispatch.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorization prepared; exactly authorizationUrl/expiresAt. No completed association or new session.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Auth Lambda no-store.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Referrer-Policy": {
+                "description": "Auth Lambda no-referrer.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Auth Lambda nosniff.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Set-Cookie": {
+                "description": "Repeated Set-Cookie wire fields remain independent. Examples represent each complete field value as an ordered array, never a comma-joined string; an Expires date itself contains a comma. Conditional presence follows ownership/phase. These are HTTP observations, not Lambda proxy wrappers.",
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "x-wire-multiplicity": "separate-header-fields"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleLinkAuthorization"
+                },
+                "examples": {
+                  "prepared": {
+                    "value": {
+                      "authorizationUrl": "https://google-documentation.invalid/o/oauth2/v2/auth?response_type=code&client_id=h03-link-client.apps.googleusercontent.invalid&redirect_uri=https%3A%2F%2Fsoc-bot-api.invalid%2Fapi%2Fauth%2Flink%2Fgoogle%2Fcallback&scope=openid+email+profile&state=LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL&nonce=NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN&code_challenge=CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC&code_challenge_method=S256&prompt=select_account",
+                      "expiresAt": "2026-12-09T12:05:00.000Z"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "Referrer-Policy": "no-referrer",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Set-Cookie": [
+                        "__Host-soc_bot_google_link=KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=300; Expires=Wed, 09 Dec 2026 12:05:00 GMT"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Authored linking-start rejection; no cookie issuance/clearing, association or session renewal. Exact route-reachable codes only.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Auth Lambda no-store.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Referrer-Policy": {
+                "description": "Auth Lambda no-referrer.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Auth Lambda nosniff.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/INVALID_INPUT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "INVALID_INPUT": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_INPUT",
+                        "message": "Invalid authentication request."
+                      },
+                      "requestId": "H03_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "Referrer-Policy": "no-referrer",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authored linking-start rejection; no cookie issuance/clearing, association or session renewal. Exact route-reachable codes only.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Auth Lambda no-store.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Referrer-Policy": {
+                "description": "Auth Lambda no-referrer.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Auth Lambda nosniff.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/INVALID_ORIGIN"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "INVALID_ORIGIN": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_ORIGIN",
+                        "message": "Request origin is not allowed."
+                      },
+                      "requestId": "H03_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "Referrer-Policy": "no-referrer",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Authored linking-start rejection; no cookie issuance/clearing, association or session renewal. Exact route-reachable codes only.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Auth Lambda no-store.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Referrer-Policy": {
+                "description": "Auth Lambda no-referrer.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Auth Lambda nosniff.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/BODY_TOO_LARGE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "BODY_TOO_LARGE": {
+                    "value": {
+                      "error": {
+                        "code": "BODY_TOO_LARGE",
+                        "message": "Request body is too large."
+                      },
+                      "requestId": "H03_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "Referrer-Policy": "no-referrer",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Authored linking-start rejection; no cookie issuance/clearing, association or session renewal. Exact route-reachable codes only.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Auth Lambda no-store.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Referrer-Policy": {
+                "description": "Auth Lambda no-referrer.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Auth Lambda nosniff.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/UNSUPPORTED_MEDIA_TYPE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "UNSUPPORTED_MEDIA_TYPE": {
+                    "value": {
+                      "error": {
+                        "code": "UNSUPPORTED_MEDIA_TYPE",
+                        "message": "Content-Type must be application/json."
+                      },
+                      "requestId": "H03_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "Referrer-Policy": "no-referrer",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authored linking-start rejection; no cookie issuance/clearing, association or session renewal. Exact route-reachable codes only.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Auth Lambda no-store.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Referrer-Policy": {
+                "description": "Auth Lambda no-referrer.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Auth Lambda nosniff.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/INVALID_CONFIGURATION"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SESSION_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GOOGLE_LINK_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "INVALID_CONFIGURATION": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_CONFIGURATION",
+                        "message": "Authentication is not configured."
+                      },
+                      "requestId": "H03_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "Referrer-Policy": "no-referrer",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "SESSION_UNAVAILABLE": {
+                    "value": {
+                      "error": {
+                        "code": "SESSION_UNAVAILABLE",
+                        "message": "Authentication is temporarily unavailable."
+                      },
+                      "requestId": "H03_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "Referrer-Policy": "no-referrer",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "GOOGLE_LINK_UNAVAILABLE": {
+                    "value": {
+                      "error": {
+                        "code": "GOOGLE_LINK_UNAVAILABLE",
+                        "message": "Google linking is temporarily unavailable. Start a new attempt after the issue is resolved."
+                      },
+                      "requestId": "H03_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "Referrer-Policy": "no-referrer",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authored linking-start rejection; no cookie issuance/clearing, association or session renewal. Exact route-reachable codes only.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Auth Lambda no-store.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Referrer-Policy": {
+                "description": "Auth Lambda no-referrer.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Auth Lambda nosniff.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/AUTHENTICATION_REQUIRED"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GOOGLE_LINK_FAILED"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "AUTHENTICATION_REQUIRED": {
+                    "value": {
+                      "error": {
+                        "code": "AUTHENTICATION_REQUIRED",
+                        "message": "Authentication required."
+                      },
+                      "requestId": "H03_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "Referrer-Policy": "no-referrer",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "GOOGLE_LINK_FAILED": {
+                    "value": {
+                      "error": {
+                        "code": "GOOGLE_LINK_FAILED",
+                        "message": "Google sign-in could not be linked. Use your existing sign-in method or contact the administrator."
+                      },
+                      "requestId": "H03_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "Referrer-Policy": "no-referrer",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Authored linking-start rejection; no cookie issuance/clearing, association or session renewal. Exact route-reachable codes only.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Auth Lambda no-store.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Referrer-Policy": {
+                "description": "Auth Lambda no-referrer.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Auth Lambda nosniff.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/GOOGLE_LINK_CONFLICT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ACCOUNT_CONTEXT_CHANGED"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "ACCOUNT_CONTEXT_CHANGED": {
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_CONTEXT_CHANGED",
+                        "message": "The browser account context changed. Check your session before continuing."
+                      },
+                      "requestId": "H03_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "Referrer-Policy": "no-referrer",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  },
+                  "GOOGLE_LINK_CONFLICT": {
+                    "value": {
+                      "error": {
+                        "code": "GOOGLE_LINK_CONFLICT",
+                        "message": "Google linking conflicts with an existing account or operation. Contact the administrator before retrying."
+                      },
+                      "requestId": "H03_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "Referrer-Policy": "no-referrer",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Authored linking-start rejection; no cookie issuance/clearing, association or session renewal. Exact route-reachable codes only.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Auth Lambda no-store.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Referrer-Policy": {
+                "description": "Auth Lambda no-referrer.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Auth Lambda nosniff.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/THROTTLED"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "THROTTLED": {
+                    "value": {
+                      "error": {
+                        "code": "THROTTLED",
+                        "message": "Too many authentication requests. Try again later."
+                      },
+                      "requestId": "H03_documentation_request_01"
+                    },
+                    "x-producer": "Auth Lambda",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "Referrer-Policy": "no-referrer",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json; charset=utf-8"
+                    }
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unlisted configured gateway 4xx/5xx only; explicit statuses take precedence. WAF, CloudFront, integration/transport failures can differ or have no JSON.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayDenial": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "Shell",
+            "label": "Inert HTTP observation, not an OAuth completion command",
+            "source": "curl --request POST 'https://soc-bot-api.invalid/api/auth/link/google/start' \\\n  --header 'Origin: https://soc-bot-api.invalid' \\\n  --header 'Content-Type: application/json' \\\n  --header 'Sec-Fetch-Site: same-origin' \\\n  --header 'X-Soc-Bot-Expected-User: h03_documentation_user' \\\n  --header 'Cookie: __Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD' \\\n  --data '{\"currentPassword\":\"DOCUMENTATION-ONLY-CURRENT-PASSWORD\"}'"
+          }
+        ],
+        "x-reference": {
+          "proof": "Optional enabled dev only. Requires the original current application session and fresh native SOC Bot password proof, with the same session/account/version before and after proof. Direct Google signed-token proof, nonce, PKCE, verified matching email and durable owner/dispatch fences are checked on return. Email similarity never proves ownership. Linking lifetime is at most five minutes and cannot exceed original session expiry. Manual/out-of-band links require reconciliation; no replacement, unlink or automatic retry is provided.",
+          "returns": "200 authorizationUrl/expiresAt JSON plus one linking cookie; no association or session issuance yet."
+        },
+        "x-optional-environment": "enabled dev only",
+        "requestBody": {
+          "required": true,
+          "description": "Exactly currentPassword; existing password bounds, no caller-selected identity/provider/return URL.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleLinkStart"
+              },
+              "examples": {
+                "nativePassword": {
+                  "value": {
+                    "currentPassword": "DOCUMENTATION-ONLY-CURRENT-PASSWORD"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/link/google/callback": {
+      "get": {
+        "operationId": "completeGoogleLink",
+        "tags": [
+          "Google login and linking"
+        ],
+        "summary": "Complete Google account linking",
+        "description": "Optional enabled dev only. Requires the original current application session and fresh native SOC Bot password proof, with the same session/account/version before and after proof. Direct Google signed-token proof, nonce, PKCE, verified matching email and durable owner/dispatch fences are checked on return. Email similarity never proves ownership. Linking lifetime is at most five minutes and cannot exceed original session expiry. Manual/out-of-band links require reconciliation; no replacement, unlink or automatic retry is provided. Bodyless top-level GET navigation, no path parameters. Supplied Sec-Fetch-Mode must be navigate and Sec-Fetch-Dest document. Headers use existing single/multivalue ambiguity/control checks. Distribution proof is inserted by CloudFront, never a browser-supplied secret. All authored GET navigation failures become fixed same-origin 303 redirects with zero body bytes; configured gateway errors are a separate producer. Required state is exactly 43 base64url characters. Exactly one non-empty code or error, never both. code is at most 4096 UTF-16 units; each other accepted value is at most 1024. No C0/DEL controls. Single/multivalue query maps must agree; each multivalue array contains exactly one value. Unknown keys, empty values, duplicate arrays and conflicting maps fail. error_description/error_uri are accepted only with error, never code. The UTF-8 JSON encoding of merged key/value entries is at most 8192 bytes. State is not identity; server-side attempt and browser binding must validate. Optional Origin may equal configured browser Origin or https://accounts.google.com for direct Google linking; cross-site Fetch Site is allowed but ambiguous metadata is rejected. Direct linking additionally accepts scope, authuser, prompt, hd and optional iss exactly https://accounts.google.com; iss is not accepted by the Cognito callback.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": false,
+            "description": "Optional; only this route’s configured browser/provider origins are accepted, as described.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Sec-Fetch-Site",
+            "in": "header",
+            "required": false,
+            "description": "Optional, reconciled metadata; start rejects cross-site, bound callbacks permit it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Cookie",
+            "in": "header",
+            "required": false,
+            "description": "Browser-managed opaque application cookie and/or this flow’s independent binding cookie. Duplicate/malformed values fail closed; no bearer token JSON.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Sec-Fetch-Mode",
+            "in": "header",
+            "required": false,
+            "description": "If supplied, exactly navigate.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Sec-Fetch-Dest",
+            "in": "header",
+            "required": false,
+            "description": "If supplied, exactly document.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": true,
+            "description": "Required state is exactly 43 base64url characters. Exactly one non-empty code or error, never both. code is at most 4096 UTF-16 units; each other accepted value is at most 1024. No C0/DEL controls. Single/multivalue query maps must agree; each multivalue array contains exactly one value. Unknown keys, empty values, duplicate arrays and conflicting maps fail. error_description/error_uri are accepted only with error, never code. The UTF-8 JSON encoding of merged key/value entries is at most 8192 bytes. State is not identity; server-side attempt and browser binding must validate.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "minLength": 43,
+              "maxLength": 43
+            },
+            "allowEmptyValue": false
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "description": "Required state is exactly 43 base64url characters. Exactly one non-empty code or error, never both. code is at most 4096 UTF-16 units; each other accepted value is at most 1024. No C0/DEL controls. Single/multivalue query maps must agree; each multivalue array contains exactly one value. Unknown keys, empty values, duplicate arrays and conflicting maps fail. error_description/error_uri are accepted only with error, never code. The UTF-8 JSON encoding of merged key/value entries is at most 8192 bytes. State is not identity; server-side attempt and browser binding must validate.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096,
+              "pattern": "^[^\\u0000-\\u001f\\u007f]+$",
+              "x-maxUtf16Units": 4096
+            },
+            "allowEmptyValue": false
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "description": "Required state is exactly 43 base64url characters. Exactly one non-empty code or error, never both. code is at most 4096 UTF-16 units; each other accepted value is at most 1024. No C0/DEL controls. Single/multivalue query maps must agree; each multivalue array contains exactly one value. Unknown keys, empty values, duplicate arrays and conflicting maps fail. error_description/error_uri are accepted only with error, never code. The UTF-8 JSON encoding of merged key/value entries is at most 8192 bytes. State is not identity; server-side attempt and browser binding must validate.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024,
+              "pattern": "^[^\\u0000-\\u001f\\u007f]+$",
+              "x-maxUtf16Units": 1024
+            },
+            "allowEmptyValue": false
+          },
+          {
+            "name": "error_description",
+            "in": "query",
+            "required": false,
+            "description": "Required state is exactly 43 base64url characters. Exactly one non-empty code or error, never both. code is at most 4096 UTF-16 units; each other accepted value is at most 1024. No C0/DEL controls. Single/multivalue query maps must agree; each multivalue array contains exactly one value. Unknown keys, empty values, duplicate arrays and conflicting maps fail. error_description/error_uri are accepted only with error, never code. The UTF-8 JSON encoding of merged key/value entries is at most 8192 bytes. State is not identity; server-side attempt and browser binding must validate.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024,
+              "pattern": "^[^\\u0000-\\u001f\\u007f]+$",
+              "x-maxUtf16Units": 1024
+            },
+            "allowEmptyValue": false
+          },
+          {
+            "name": "error_uri",
+            "in": "query",
+            "required": false,
+            "description": "Required state is exactly 43 base64url characters. Exactly one non-empty code or error, never both. code is at most 4096 UTF-16 units; each other accepted value is at most 1024. No C0/DEL controls. Single/multivalue query maps must agree; each multivalue array contains exactly one value. Unknown keys, empty values, duplicate arrays and conflicting maps fail. error_description/error_uri are accepted only with error, never code. The UTF-8 JSON encoding of merged key/value entries is at most 8192 bytes. State is not identity; server-side attempt and browser binding must validate.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024,
+              "pattern": "^[^\\u0000-\\u001f\\u007f]+$",
+              "x-maxUtf16Units": 1024
+            },
+            "allowEmptyValue": false
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "description": "Required state is exactly 43 base64url characters. Exactly one non-empty code or error, never both. code is at most 4096 UTF-16 units; each other accepted value is at most 1024. No C0/DEL controls. Single/multivalue query maps must agree; each multivalue array contains exactly one value. Unknown keys, empty values, duplicate arrays and conflicting maps fail. error_description/error_uri are accepted only with error, never code. The UTF-8 JSON encoding of merged key/value entries is at most 8192 bytes. State is not identity; server-side attempt and browser binding must validate. Accepted only for the direct Google linking callback.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024,
+              "pattern": "^[^\\u0000-\\u001f\\u007f]+$",
+              "x-maxUtf16Units": 1024
+            },
+            "allowEmptyValue": false
+          },
+          {
+            "name": "authuser",
+            "in": "query",
+            "required": false,
+            "description": "Required state is exactly 43 base64url characters. Exactly one non-empty code or error, never both. code is at most 4096 UTF-16 units; each other accepted value is at most 1024. No C0/DEL controls. Single/multivalue query maps must agree; each multivalue array contains exactly one value. Unknown keys, empty values, duplicate arrays and conflicting maps fail. error_description/error_uri are accepted only with error, never code. The UTF-8 JSON encoding of merged key/value entries is at most 8192 bytes. State is not identity; server-side attempt and browser binding must validate. Accepted only for the direct Google linking callback.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024,
+              "pattern": "^[^\\u0000-\\u001f\\u007f]+$",
+              "x-maxUtf16Units": 1024
+            },
+            "allowEmptyValue": false
+          },
+          {
+            "name": "prompt",
+            "in": "query",
+            "required": false,
+            "description": "Required state is exactly 43 base64url characters. Exactly one non-empty code or error, never both. code is at most 4096 UTF-16 units; each other accepted value is at most 1024. No C0/DEL controls. Single/multivalue query maps must agree; each multivalue array contains exactly one value. Unknown keys, empty values, duplicate arrays and conflicting maps fail. error_description/error_uri are accepted only with error, never code. The UTF-8 JSON encoding of merged key/value entries is at most 8192 bytes. State is not identity; server-side attempt and browser binding must validate. Accepted only for the direct Google linking callback.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024,
+              "pattern": "^[^\\u0000-\\u001f\\u007f]+$",
+              "x-maxUtf16Units": 1024
+            },
+            "allowEmptyValue": false
+          },
+          {
+            "name": "hd",
+            "in": "query",
+            "required": false,
+            "description": "Required state is exactly 43 base64url characters. Exactly one non-empty code or error, never both. code is at most 4096 UTF-16 units; each other accepted value is at most 1024. No C0/DEL controls. Single/multivalue query maps must agree; each multivalue array contains exactly one value. Unknown keys, empty values, duplicate arrays and conflicting maps fail. error_description/error_uri are accepted only with error, never code. The UTF-8 JSON encoding of merged key/value entries is at most 8192 bytes. State is not identity; server-side attempt and browser binding must validate. Accepted only for the direct Google linking callback.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024,
+              "pattern": "^[^\\u0000-\\u001f\\u007f]+$",
+              "x-maxUtf16Units": 1024
+            },
+            "allowEmptyValue": false
+          },
+          {
+            "name": "iss",
+            "in": "query",
+            "required": false,
+            "description": "Required state is exactly 43 base64url characters. Exactly one non-empty code or error, never both. code is at most 4096 UTF-16 units; each other accepted value is at most 1024. No C0/DEL controls. Single/multivalue query maps must agree; each multivalue array contains exactly one value. Unknown keys, empty values, duplicate arrays and conflicting maps fail. error_description/error_uri are accepted only with error, never code. The UTF-8 JSON encoding of merged key/value entries is at most 8192 bytes. State is not identity; server-side attempt and browser binding must validate. Accepted only for the direct Google linking callback.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024,
+              "pattern": "^[^\\u0000-\\u001f\\u007f]+$",
+              "x-maxUtf16Units": 1024,
+              "const": "https://accounts.google.com"
+            },
+            "allowEmptyValue": false
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Authored zero-byte redirect; complete Location and independent cookies. No JSON body or application Content-Type. Outcome is a hint, not identity.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Auth Lambda no-store.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Referrer-Policy": {
+                "description": "Auth Lambda no-referrer.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "description": "Auth Lambda nosniff.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "description": "Complete authored redirect target. Authorization target is provider-owned; result hints are fixed same-origin /auth/result. Never JSON and never automatically followed here.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Set-Cookie": {
+                "description": "Repeated Set-Cookie wire fields remain independent. Examples represent each complete field value as an ordered array, never a comma-joined string; an Expires date itself contains a comma. Conditional presence follows ownership/phase. These are HTTP observations, not Lambda proxy wrappers.",
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "x-wire-multiplicity": "separate-header-fields"
+              }
+            },
+            "x-http-observations": [
+              {
+                "name": "link_complete (owned)",
+                "note": "New association verified and original-user application session version revocation committed. Clear application and linking cookies; already admitted work is not cancelled. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+                "producer": "Auth Lambda",
+                "status": 303,
+                "headers": {
+                  "Cache-Control": "no-store",
+                  "Referrer-Policy": "no-referrer",
+                  "X-Content-Type-Options": "nosniff",
+                  "Location": "/auth/result?outcome=link_complete",
+                  "Set-Cookie": [
+                    "__Host-soc_bot_session=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+                    "__Host-soc_bot_google_link=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+                  ]
+                }
+              },
+              {
+                "name": "link_already_linked (owned)",
+                "note": "Same identity already associated; no new dispatch or session-version increment. Clear linking cookie only; no fresh revocation is claimed. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+                "producer": "Auth Lambda",
+                "status": 303,
+                "headers": {
+                  "Cache-Control": "no-store",
+                  "Referrer-Policy": "no-referrer",
+                  "X-Content-Type-Options": "nosniff",
+                  "Location": "/auth/result?outcome=link_already_linked",
+                  "Set-Cookie": [
+                    "__Host-soc_bot_google_link=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+                  ]
+                }
+              },
+              {
+                "name": "link_cancelled (owned)",
+                "note": "Bound original attempt/session validated, then explicit error=access_denied. No association is dispatched; clear linking cookie only. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+                "producer": "Auth Lambda",
+                "status": 303,
+                "headers": {
+                  "Cache-Control": "no-store",
+                  "Referrer-Policy": "no-referrer",
+                  "X-Content-Type-Options": "nosniff",
+                  "Location": "/auth/result?outcome=link_cancelled",
+                  "Set-Cookie": [
+                    "__Host-soc_bot_google_link=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+                  ]
+                }
+              },
+              {
+                "name": "link_failed (owned)",
+                "note": "Owned attempt failed before dispatch. No association or revocation is established; clear linking cookie only. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+                "producer": "Auth Lambda",
+                "status": 303,
+                "headers": {
+                  "Cache-Control": "no-store",
+                  "Referrer-Policy": "no-referrer",
+                  "X-Content-Type-Options": "nosniff",
+                  "Location": "/auth/result?outcome=link_failed",
+                  "Set-Cookie": [
+                    "__Host-soc_bot_google_link=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+                  ]
+                }
+              },
+              {
+                "name": "link_conflict (owned)",
+                "note": "Owned pre-dispatch attempt conflicts with existing ownership/association. No replacement; clear linking cookie only. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+                "producer": "Auth Lambda",
+                "status": 303,
+                "headers": {
+                  "Cache-Control": "no-store",
+                  "Referrer-Policy": "no-referrer",
+                  "X-Content-Type-Options": "nosniff",
+                  "Location": "/auth/result?outcome=link_conflict",
+                  "Set-Cookie": [
+                    "__Host-soc_bot_google_link=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+                  ]
+                }
+              },
+              {
+                "name": "link_unconfirmed (owned)",
+                "note": "Durable dispatch preparation may have occurred; association unconfirmed. Retain reconciliation fences, clear linking cookie only, do not retry. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+                "producer": "Auth Lambda",
+                "status": 303,
+                "headers": {
+                  "Cache-Control": "no-store",
+                  "Referrer-Policy": "no-referrer",
+                  "X-Content-Type-Options": "nosniff",
+                  "Location": "/auth/result?outcome=link_unconfirmed",
+                  "Set-Cookie": [
+                    "__Host-soc_bot_google_link=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+                  ]
+                }
+              },
+              {
+                "name": "link_revocation_unconfirmed (owned)",
+                "note": "Association independently confirmed after dispatch; application revocation unconfirmed. Clear current application and linking cookies; other sessions may remain usable. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+                "producer": "Auth Lambda",
+                "status": 303,
+                "headers": {
+                  "Cache-Control": "no-store",
+                  "Referrer-Policy": "no-referrer",
+                  "X-Content-Type-Options": "nosniff",
+                  "Location": "/auth/result?outcome=link_revocation_unconfirmed",
+                  "Set-Cookie": [
+                    "__Host-soc_bot_session=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+                    "__Host-soc_bot_google_link=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+                  ]
+                }
+              },
+              {
+                "name": "link_failed (unowned)",
+                "note": "Unowned or invalid attempt: association and revocation not established; no permission to clear any cookie. Fixed link_failed hint only.",
+                "producer": "Auth Lambda",
+                "status": 303,
+                "headers": {
+                  "Cache-Control": "no-store",
+                  "Referrer-Policy": "no-referrer",
+                  "X-Content-Type-Options": "nosniff",
+                  "Location": "/auth/result?outcome=link_failed"
+                }
+              },
+              {
+                "name": "unavailable (unowned)",
+                "note": "Configuration/parser/outer-handler service category. Unowned failure has no permission to clear binding cookies. HTTP 303 alone never proves success. Unowned attempt: no cookie clear permission. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+                "producer": "Auth Lambda",
+                "status": 303,
+                "headers": {
+                  "Cache-Control": "no-store",
+                  "Referrer-Policy": "no-referrer",
+                  "X-Content-Type-Options": "nosniff",
+                  "Location": "/auth/result?outcome=unavailable"
+                }
+              },
+              {
+                "name": "unavailable (owned)",
+                "note": "Configuration/parser/outer-handler service category. Unowned failure has no permission to clear binding cookies. HTTP 303 alone never proves success. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+                "producer": "Auth Lambda",
+                "status": 303,
+                "headers": {
+                  "Cache-Control": "no-store",
+                  "Referrer-Policy": "no-referrer",
+                  "X-Content-Type-Options": "nosniff",
+                  "Location": "/auth/result?outcome=unavailable",
+                  "Set-Cookie": [
+                    "__Host-soc_bot_google_link=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+                  ]
+                }
+              }
+            ]
+          },
+          "400": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Configured gateway alternative only; Auth Lambda navigation errors use fixed 303 instead. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unlisted configured gateway 4xx/5xx only; explicit statuses take precedence. WAF, CloudFront, integration/transport failures can differ or have no JSON.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayDenial": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "Shell",
+            "label": "Inert HTTP observation, not an OAuth completion command",
+            "source": "curl --request GET 'https://soc-bot-api.invalid/api/auth/link/google/callback?state=LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL&code=H03-INVENTED-GOOGLE-CODE&iss=https%3A%2F%2Faccounts.google.com' \\\n  --header 'Sec-Fetch-Mode: navigate' \\\n  --header 'Sec-Fetch-Dest: document' \\\n  --header 'Sec-Fetch-Site: cross-site' \\\n  --header 'Cookie: __Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD; __Host-soc_bot_google_link=KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK'"
+          }
+        ],
+        "x-reference": {
+          "proof": "Optional enabled dev only. Requires the original current application session and fresh native SOC Bot password proof, with the same session/account/version before and after proof. Direct Google signed-token proof, nonce, PKCE, verified matching email and durable owner/dispatch fences are checked on return. Email similarity never proves ownership. Linking lifetime is at most five minutes and cannot exceed original session expiry. Manual/out-of-band links require reconciliation; no replacement, unlink or automatic retry is provided.",
+          "returns": "A fixed 303 result is only a hint. Fresh /auth/me decides application identity; no result query string proves link ownership. Unknown association must be reconciled, never blindly retried."
+        },
+        "x-optional-environment": "enabled dev only"
+      }
     }
   },
   "components": {
@@ -6003,6 +8333,139 @@
             }
           }
         ]
+      },
+      "GoogleLinkStart": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "currentPassword"
+        ],
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "writeOnly": true,
+            "x-maxUtf16Units": 256,
+            "description": "Current native application password, preserved exactly; 1–256 JavaScript UTF-16 units. Not the Google password; new-password rules do not apply."
+          }
+        }
+      },
+      "GoogleLinkAuthorization": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "authorizationUrl",
+          "expiresAt"
+        ],
+        "properties": {
+          "authorizationUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Complete direct Google authorization URL in production; invented .invalid provider in examples. Not a completed link or issued application session."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Absolute UTC expiry, bounded by five-minute password-proof window and original session lifetime."
+          }
+        }
+      },
+      "GOOGLE_LINK_FAILED": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error",
+          "requestId"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "const": "GOOGLE_LINK_FAILED"
+              },
+              "message": {
+                "type": "string",
+                "const": "Google sign-in could not be linked. Use your existing sign-in method or contact the administrator."
+              }
+            }
+          },
+          "requestId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+          }
+        }
+      },
+      "GOOGLE_LINK_UNAVAILABLE": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error",
+          "requestId"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "const": "GOOGLE_LINK_UNAVAILABLE"
+              },
+              "message": {
+                "type": "string",
+                "const": "Google linking is temporarily unavailable. Start a new attempt after the issue is resolved."
+              }
+            }
+          },
+          "requestId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+          }
+        }
+      },
+      "GOOGLE_LINK_CONFLICT": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error",
+          "requestId"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "const": "GOOGLE_LINK_CONFLICT"
+              },
+              "message": {
+                "type": "string",
+                "const": "Google linking conflicts with an existing account or operation. Contact the administrator before retrying."
+              }
+            }
+          },
+          "requestId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+          }
+        }
       }
     },
     "headers": {
@@ -6898,6 +9361,392 @@
         }
       },
       "note": "The valid independently resolved current principal differs from the hint. No provider mutation, session revocation or clearing of the newer account cookie."
+    },
+    {
+      "name": "Cognito authorization departure",
+      "operationId": "startGoogleLogin",
+      "x-producer": "Auth Lambda",
+      "note": "Start at 2026-12-09T12:00:00Z; durable ten-minute transaction precedes redirect. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+      "response": {
+        "status": 302,
+        "headers": {
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+          "X-Content-Type-Options": "nosniff",
+          "Location": "https://cognito-documentation.invalid/oauth2/authorize?response_type=code&client_id=h03documentationclient&redirect_uri=https%3A%2F%2Fsoc-bot-api.invalid%2Fapi%2Fauth%2Fgoogle%2Fcallback&identity_provider=Google&scope=openid+email+profile&state=SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS&nonce=NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN&code_challenge=CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC&code_challenge_method=S256",
+          "Set-Cookie": [
+            "__Host-soc_bot_oauth=BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=600; Expires=Wed, 09 Dec 2026 12:10:00 GMT"
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/auth/google/start",
+        "headers": {
+          "Sec-Fetch-Mode": "navigate",
+          "Sec-Fetch-Dest": "document",
+          "Sec-Fetch-Site": "same-origin"
+        }
+      }
+    },
+    {
+      "name": "Direct Google linking departure",
+      "operationId": "startGoogleLink",
+      "x-producer": "Auth Lambda",
+      "note": "Password proof and start share this illustrative instant; actual linking Max-Age can be shorter. Original session must remain valid. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+          "X-Content-Type-Options": "nosniff",
+          "Content-Type": "application/json; charset=utf-8",
+          "Set-Cookie": [
+            "__Host-soc_bot_google_link=KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=300; Expires=Wed, 09 Dec 2026 12:05:00 GMT"
+          ]
+        },
+        "body": {
+          "authorizationUrl": "https://google-documentation.invalid/o/oauth2/v2/auth?response_type=code&client_id=h03-link-client.apps.googleusercontent.invalid&redirect_uri=https%3A%2F%2Fsoc-bot-api.invalid%2Fapi%2Fauth%2Flink%2Fgoogle%2Fcallback&scope=openid+email+profile&state=LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL&nonce=NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN&code_challenge=CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC&code_challenge_method=S256&prompt=select_account",
+          "expiresAt": "2026-12-09T12:05:00.000Z"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/auth/link/google/start",
+        "headers": {
+          "Origin": "https://soc-bot-api.invalid",
+          "Content-Type": "application/json",
+          "Sec-Fetch-Site": "same-origin",
+          "X-Soc-Bot-Expected-User": "h03_documentation_user",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+        },
+        "body": {
+          "currentPassword": "DOCUMENTATION-ONLY-CURRENT-PASSWORD"
+        }
+      }
+    },
+    {
+      "name": "Signed-out prerequisite",
+      "operationId": "startGoogleLogin",
+      "x-producer": "Auth Lambda",
+      "note": "A valid existing session blocks switching accounts. On start, no transaction is owned and no cookie is cleared. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+      "response": {
+        "status": 303,
+        "headers": {
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+          "X-Content-Type-Options": "nosniff",
+          "Location": "/auth/result?outcome=sign_out_required"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/auth/google/start",
+        "headers": {
+          "Sec-Fetch-Mode": "navigate",
+          "Sec-Fetch-Dest": "document",
+          "Sec-Fetch-Site": "same-origin",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+        }
+      }
+    },
+    {
+      "name": "Login completed",
+      "operationId": "completeGoogleLogin",
+      "x-producer": "Auth Lambda",
+      "note": "Bound Cognito code/signature/nonce/client/collision proof and durable new session confirmed at 12:01 UTC; issues application cookie and clears OAuth cookie. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+      "response": {
+        "status": 303,
+        "headers": {
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+          "X-Content-Type-Options": "nosniff",
+          "Location": "/auth/result?outcome=login_complete",
+          "Set-Cookie": [
+            "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=43200; Expires=Thu, 10 Dec 2026 00:01:00 GMT",
+            "__Host-soc_bot_oauth=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/auth/google/callback?state=SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS&code=H03-INVENTED-COGNITO-CODE",
+        "headers": {
+          "Sec-Fetch-Mode": "navigate",
+          "Sec-Fetch-Dest": "document",
+          "Sec-Fetch-Site": "cross-site",
+          "Cookie": "__Host-soc_bot_oauth=BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+        }
+      }
+    },
+    {
+      "name": "Bound login cancellation",
+      "operationId": "completeGoogleLogin",
+      "x-producer": "Auth Lambda",
+      "note": "Owned transaction and browser binding consumed, signed-out check passed, then explicit error=access_denied. Arbitrary provider error alone is not cancellation proof. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+      "response": {
+        "status": 303,
+        "headers": {
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+          "X-Content-Type-Options": "nosniff",
+          "Location": "/auth/result?outcome=login_cancelled",
+          "Set-Cookie": [
+            "__Host-soc_bot_oauth=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/auth/google/callback?state=SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS&error=access_denied",
+        "headers": {
+          "Sec-Fetch-Mode": "navigate",
+          "Sec-Fetch-Dest": "document",
+          "Sec-Fetch-Site": "cross-site",
+          "Cookie": "__Host-soc_bot_oauth=BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+        }
+      }
+    },
+    {
+      "name": "link_complete (owned)",
+      "operationId": "completeGoogleLink",
+      "x-producer": "Auth Lambda",
+      "note": "New association verified and original-user application session version revocation committed. Clear application and linking cookies; already admitted work is not cancelled. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+      "response": {
+        "status": 303,
+        "headers": {
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+          "X-Content-Type-Options": "nosniff",
+          "Location": "/auth/result?outcome=link_complete",
+          "Set-Cookie": [
+            "__Host-soc_bot_session=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+            "__Host-soc_bot_google_link=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/auth/link/google/callback?state=LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL&code=H03-INVENTED-GOOGLE-CODE&iss=https%3A%2F%2Faccounts.google.com",
+        "headers": {
+          "Sec-Fetch-Mode": "navigate",
+          "Sec-Fetch-Dest": "document",
+          "Sec-Fetch-Site": "cross-site",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD; __Host-soc_bot_google_link=KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK"
+        }
+      }
+    },
+    {
+      "name": "link_already_linked (owned)",
+      "operationId": "completeGoogleLink",
+      "x-producer": "Auth Lambda",
+      "note": "Same identity already associated; no new dispatch or session-version increment. Clear linking cookie only; no fresh revocation is claimed. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+      "response": {
+        "status": 303,
+        "headers": {
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+          "X-Content-Type-Options": "nosniff",
+          "Location": "/auth/result?outcome=link_already_linked",
+          "Set-Cookie": [
+            "__Host-soc_bot_google_link=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/auth/link/google/callback?state=LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL&code=H03-INVENTED-GOOGLE-CODE&iss=https%3A%2F%2Faccounts.google.com",
+        "headers": {
+          "Sec-Fetch-Mode": "navigate",
+          "Sec-Fetch-Dest": "document",
+          "Sec-Fetch-Site": "cross-site",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD; __Host-soc_bot_google_link=KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK"
+        }
+      }
+    },
+    {
+      "name": "link_cancelled (owned)",
+      "operationId": "completeGoogleLink",
+      "x-producer": "Auth Lambda",
+      "note": "Bound original attempt/session validated, then explicit error=access_denied. No association is dispatched; clear linking cookie only. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+      "response": {
+        "status": 303,
+        "headers": {
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+          "X-Content-Type-Options": "nosniff",
+          "Location": "/auth/result?outcome=link_cancelled",
+          "Set-Cookie": [
+            "__Host-soc_bot_google_link=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/auth/link/google/callback?state=LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL&error=access_denied",
+        "headers": {
+          "Sec-Fetch-Mode": "navigate",
+          "Sec-Fetch-Dest": "document",
+          "Sec-Fetch-Site": "cross-site",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD; __Host-soc_bot_google_link=KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK"
+        }
+      }
+    },
+    {
+      "name": "link_conflict (owned)",
+      "operationId": "completeGoogleLink",
+      "x-producer": "Auth Lambda",
+      "note": "Owned pre-dispatch attempt conflicts with existing ownership/association. No replacement; clear linking cookie only. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+      "response": {
+        "status": 303,
+        "headers": {
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+          "X-Content-Type-Options": "nosniff",
+          "Location": "/auth/result?outcome=link_conflict",
+          "Set-Cookie": [
+            "__Host-soc_bot_google_link=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/auth/link/google/callback?state=LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL&code=H03-INVENTED-GOOGLE-CODE&iss=https%3A%2F%2Faccounts.google.com",
+        "headers": {
+          "Sec-Fetch-Mode": "navigate",
+          "Sec-Fetch-Dest": "document",
+          "Sec-Fetch-Site": "cross-site",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD; __Host-soc_bot_google_link=KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK"
+        }
+      }
+    },
+    {
+      "name": "link_unconfirmed (owned)",
+      "operationId": "completeGoogleLink",
+      "x-producer": "Auth Lambda",
+      "note": "Durable dispatch preparation may have occurred; association unconfirmed. Retain reconciliation fences, clear linking cookie only, do not retry. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+      "response": {
+        "status": 303,
+        "headers": {
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+          "X-Content-Type-Options": "nosniff",
+          "Location": "/auth/result?outcome=link_unconfirmed",
+          "Set-Cookie": [
+            "__Host-soc_bot_google_link=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/auth/link/google/callback?state=LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL&code=H03-INVENTED-GOOGLE-CODE&iss=https%3A%2F%2Faccounts.google.com",
+        "headers": {
+          "Sec-Fetch-Mode": "navigate",
+          "Sec-Fetch-Dest": "document",
+          "Sec-Fetch-Site": "cross-site",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD; __Host-soc_bot_google_link=KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK"
+        }
+      }
+    },
+    {
+      "name": "link_revocation_unconfirmed (owned)",
+      "operationId": "completeGoogleLink",
+      "x-producer": "Auth Lambda",
+      "note": "Association independently confirmed after dispatch; application revocation unconfirmed. Clear current application and linking cookies; other sessions may remain usable. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+      "response": {
+        "status": 303,
+        "headers": {
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+          "X-Content-Type-Options": "nosniff",
+          "Location": "/auth/result?outcome=link_revocation_unconfirmed",
+          "Set-Cookie": [
+            "__Host-soc_bot_session=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+            "__Host-soc_bot_google_link=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+          ]
+        }
+      },
+      "request": {
+        "method": "GET",
+        "url": "https://soc-bot-api.invalid/api/auth/link/google/callback?state=LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL&code=H03-INVENTED-GOOGLE-CODE&iss=https%3A%2F%2Faccounts.google.com",
+        "headers": {
+          "Sec-Fetch-Mode": "navigate",
+          "Sec-Fetch-Dest": "document",
+          "Sec-Fetch-Site": "cross-site",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD; __Host-soc_bot_google_link=KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK"
+        }
+      }
+    },
+    {
+      "name": "AUTHENTICATION_REQUIRED",
+      "operationId": "startGoogleLink",
+      "x-producer": "Auth Lambda",
+      "note": "Session prerequisite rejection before association; no cookie clearing. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+      "response": {
+        "status": 401,
+        "headers": {
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+          "X-Content-Type-Options": "nosniff",
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "error": {
+            "code": "AUTHENTICATION_REQUIRED",
+            "message": "Authentication required."
+          },
+          "requestId": "H03_documentation_request_01"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/auth/link/google/start",
+        "headers": {
+          "Origin": "https://soc-bot-api.invalid",
+          "Content-Type": "application/json",
+          "Sec-Fetch-Site": "same-origin",
+          "X-Soc-Bot-Expected-User": "h03_documentation_user"
+        },
+        "body": {
+          "currentPassword": "DOCUMENTATION-ONLY-CURRENT-PASSWORD"
+        }
+      }
+    },
+    {
+      "name": "ACCOUNT_CONTEXT_CHANGED",
+      "operationId": "startGoogleLink",
+      "x-producer": "Auth Lambda",
+      "note": "Session prerequisite rejection before association; no cookie clearing. Independent illustrative branch; all hosts, codes and cookie strings are complete invented documentation values. No navigation or exchange is performed.",
+      "response": {
+        "status": 409,
+        "headers": {
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+          "X-Content-Type-Options": "nosniff",
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "error": {
+            "code": "ACCOUNT_CONTEXT_CHANGED",
+            "message": "The browser account context changed. Check your session before continuing."
+          },
+          "requestId": "H03_documentation_request_01"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/auth/link/google/start",
+        "headers": {
+          "Origin": "https://soc-bot-api.invalid",
+          "Content-Type": "application/json",
+          "Sec-Fetch-Site": "same-origin",
+          "X-Soc-Bot-Expected-User": "h03_previous_documentation_user",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+        },
+        "body": {
+          "currentPassword": "DOCUMENTATION-ONLY-CURRENT-PASSWORD"
+        }
+      }
     }
   ],
   "x-gateway-status-matrix": {
@@ -7171,6 +10020,118 @@
           "Auth Lambda",
           "API Gateway"
         ]
+      },
+      "startGoogleLogin": {
+        "400": [
+          "API Gateway"
+        ],
+        "401": [
+          "API Gateway"
+        ],
+        "403": [
+          "API Gateway"
+        ],
+        "409": [
+          "API Gateway"
+        ],
+        "413": [
+          "API Gateway"
+        ],
+        "415": [
+          "API Gateway"
+        ],
+        "429": [
+          "API Gateway"
+        ],
+        "503": [
+          "API Gateway"
+        ]
+      },
+      "completeGoogleLogin": {
+        "400": [
+          "API Gateway"
+        ],
+        "401": [
+          "API Gateway"
+        ],
+        "403": [
+          "API Gateway"
+        ],
+        "409": [
+          "API Gateway"
+        ],
+        "413": [
+          "API Gateway"
+        ],
+        "415": [
+          "API Gateway"
+        ],
+        "429": [
+          "API Gateway"
+        ],
+        "503": [
+          "API Gateway"
+        ]
+      },
+      "startGoogleLink": {
+        "400": [
+          "API Gateway",
+          "Auth Lambda"
+        ],
+        "401": [
+          "API Gateway",
+          "Auth Lambda"
+        ],
+        "403": [
+          "API Gateway",
+          "Auth Lambda"
+        ],
+        "409": [
+          "API Gateway",
+          "Auth Lambda"
+        ],
+        "413": [
+          "API Gateway",
+          "Auth Lambda"
+        ],
+        "415": [
+          "API Gateway",
+          "Auth Lambda"
+        ],
+        "429": [
+          "API Gateway",
+          "Auth Lambda"
+        ],
+        "503": [
+          "API Gateway",
+          "Auth Lambda"
+        ]
+      },
+      "completeGoogleLink": {
+        "400": [
+          "API Gateway"
+        ],
+        "401": [
+          "API Gateway"
+        ],
+        "403": [
+          "API Gateway"
+        ],
+        "409": [
+          "API Gateway"
+        ],
+        "413": [
+          "API Gateway"
+        ],
+        "415": [
+          "API Gateway"
+        ],
+        "429": [
+          "API Gateway"
+        ],
+        "503": [
+          "API Gateway"
+        ]
       }
     }
   },
@@ -7232,6 +10193,21 @@
       },
       "reviewDate": "2026-12-09",
       "reviewRevision": "954446a0dcf709ca0d54ba74137d5987c9b9305b"
+    },
+    "h03": {
+      "operationIds": [
+        "startGoogleLogin",
+        "completeGoogleLogin",
+        "startGoogleLink",
+        "completeGoogleLink"
+      ],
+      "reviewDate": "2026-12-09",
+      "reviewRevision": "91530882164246d88ff01fbb1ef1d06977b9c64d",
+      "requestSchemas": {
+        "startGoogleLink": "GoogleLinkStart"
+      },
+      "optionalEnvironment": "Enabled dev only; source does not establish deployment activation.",
+      "syntheticExampleBoundary": "All provider hosts use .invalid. Correlated login/link start/callback branches share their own state/binding. Cookie, code, client, nonce and S256 challenge strings are invented; no tokens are minted."
     }
   }
 }

@@ -3,7 +3,7 @@ import {Copy} from 'lucide-react';
 import styles from './LoginOperationReference.module.css';
 import LoginCode from './LoginExampleCode';
 
-export type HttpObservation = {status?: number; method?: string; url?: string; headers: Record<string, string | undefined>; body?: unknown};
+export type HttpObservation = {status?: number; method?: string; url?: string; headers: Record<string, string | readonly string[] | undefined>; body?: unknown};
 export type Scenario = {id: string; label: string; producer: string; note: string; response: HttpObservation; request?: HttpObservation};
 /** Copies exactly the labeled inert value, without executing a request or saving preferences. */
 export function CopyValue({value, label}: {value: string; label: string}): React.JSX.Element {
@@ -19,7 +19,7 @@ function shellQuote(value: string): string {return "'" + value.replaceAll("'", "
 export function requestCurl(request: HttpObservation): string {
   const lines = [`curl --request ${request.method} ${shellQuote(request.url!)}`];
   for (const [name, value] of Object.entries(request.headers)) {
-    if (value !== undefined) lines.push(`  --header ${shellQuote(`${name}: ${value}`)}`);
+    if (value !== undefined) for (const item of typeof value === 'string' ? [value] : value) lines.push(`  --header ${shellQuote(`${name}: ${item}`)}`);
   }
   if (Object.hasOwn(request, 'body')) lines.push(`  --data ${shellQuote(typeof request.body === 'string' ? request.body : JSON.stringify(request.body))}`);
   return lines.join(' \\\n');
@@ -62,6 +62,7 @@ export function Example({scenario, prefix = 'login', method = 'POST', path = '/a
     </section>
     <section className={styles.panel} aria-labelledby={`${prefix}-response-heading`} data-pagefind-ignore>
       <div className={styles.panelHeading}><h3 id={`${prefix}-response-heading`}>Response</h3><span><strong>{scenario.response.status}</strong> · {scenario.producer}</span></div>
+      {scenario.response.status !== undefined && scenario.response.status >= 300 && scenario.response.status < 400 && <><div className={styles.detailLabel}><span>Redirect Location and independent header fields</span><CopyValue value={JSON.stringify(scenario.response.headers, null, 2)} label="Copy redirect headers"/></div><LoginJson value={scenario.response.headers}/><p className={styles.unpaired}>Location is never followed here. Separate Set-Cookie array values represent separate wire header fields.</p></>}
       {Object.hasOwn(scenario.response, 'body') ? <><div className={styles.detailLabel}><span>JSON response body</span><CopyValue key={scenario.id} value={JSON.stringify(scenario.response.body, null, 2)} label="Copy response body"/></div>
         <LoginJson value={scenario.response.body}/></> : <p className={styles.unpaired}>Empty response: exactly zero body bytes. No application Content-Type. Headers and the complete HTTP observation remain available below.</p>}
       <ObservationDetails observation={scenario.response} direction="response"/>

@@ -42,7 +42,7 @@
         "POST /api/auth/link/google/start",
         "GET /api/auth/link/google/callback"
       ],
-      "formalized": false
+      "formalized": true
     },
     {
       "id": "H04",
@@ -285,6 +285,102 @@
       {
         "path": "frontend/src/api/http.ts",
         "sha256NormalizedLf": "93cc6698dc339527e354d1f7441454c798465cbf373a82bf7898637ad9ed4958"
+      }
+    ]
+  },
+  "h03SourceReview": {
+    "date": "2026-12-09",
+    "revision": "91530882164246d88ff01fbb1ef1d06977b9c64d",
+    "citationRevision": "954446a0dcf709ca0d54ba74137d5987c9b9305b",
+    "citationNote": "Local source review only; source hashes identify this checkout. No fresh remote citation or deployed validation is claimed. Optional dev-only routes require explicit activation.",
+    "sources": [
+      {
+        "path": "infra/lambdas/frontend/auth/handler.ts",
+        "sha256NormalizedLf": "792120a097057a0c85e3f6907efe1b4b8e8169bacfd724ffa32e1cc8950428ca"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/http.ts",
+        "sha256NormalizedLf": "083b4b960c3c5f67b03b062359af9bee05067f1c52e29faedbb834ca4fb834d5"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/config.ts",
+        "sha256NormalizedLf": "c93b360b40eb4273788469619f34f9bef435a48b6962bdc4fc7af76eb0e43741"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/errors.ts",
+        "sha256NormalizedLf": "5ed9fadccb144b367da9cf30ede45b738e9ab6553d713ee4793e73eb0da2317a"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/cookies.ts",
+        "sha256NormalizedLf": "07f57901a15e617610508ac041246773e92b2973bd3ee975b4e6368be12d47a5"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/sessions.ts",
+        "sha256NormalizedLf": "d782de884980fd6fb7aabd16b1d4b5ec1b86f6d79e875999c00f4f13ed988dc2"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/user-state.ts",
+        "sha256NormalizedLf": "5184d9ed40bb46c903cfc5f70b4b0e9a1921d6fd90e2677be04dd8a0bbd614d4"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/google/config.ts",
+        "sha256NormalizedLf": "51d28bb8ef1bd622471f152fcca5f09992e49a0b2c355202337714a162609e63"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/google/login.ts",
+        "sha256NormalizedLf": "c1c59d8f4d34452009e77a7396871a868b655b7a5a3cafb5144f6e7f681f8bde"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/google/provider.ts",
+        "sha256NormalizedLf": "726f8cd5c37dc10d5bfa903d0bc429b9833df100a33059acb9d2c04221de29e1"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/google/oauth-transactions.ts",
+        "sha256NormalizedLf": "c6b733d4b9a0570cadd6b592137b36e758bc3af1330659481a664db1a5cd7f7e"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/google/browser-result.ts",
+        "sha256NormalizedLf": "19df04d15fc2c1ed29c7f573d3cc198548150b5d54427f1acd40f1d9c9559aca"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/google/linking.ts",
+        "sha256NormalizedLf": "485967c70882aa603048e14aa0db692c75986c89eae68a26cf8029bed567efe9"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/google/link-state.ts",
+        "sha256NormalizedLf": "bf23218d6980ab7cfd02775e22a56fca635716476a7c251a4a349cae794a94ac"
+      },
+      {
+        "path": "infra/lambdas/frontend/auth/google/link-provider.ts",
+        "sha256NormalizedLf": "ffd2d3c30091cec459976ea66eb4fab57cf003cfaf4b03a6dcc149b453d1a1af"
+      },
+      {
+        "path": "infra/lambdas/frontend/shared/browser-request.ts",
+        "sha256NormalizedLf": "f431956d0424c210d46601c448ea28f6303e318dc9611b29e018ca2b92fffb9c"
+      },
+      {
+        "path": "infra/lambdas/frontend/shared/expected-user.ts",
+        "sha256NormalizedLf": "14e740bd00143baa76544b6e98b82dfefe6d6788fc61ad4177ef72714a4df0a7"
+      },
+      {
+        "path": "infra/lambdas/frontend/shared/origin-routes.ts",
+        "sha256NormalizedLf": "7a4d7e1547e53f2e5a53b7dce58170f7948ab3939683df05a66c47fba239d0be"
+      },
+      {
+        "path": "infra/lib/stacks/frontend/frontend-google-login.ts",
+        "sha256NormalizedLf": "2ccdf9c7584dabafdef54cf2545824dfb3862e4bec993a933592f74caee5902c"
+      },
+      {
+        "path": "infra/lib/stacks/frontend/frontend-api.ts",
+        "sha256NormalizedLf": "1ec597c4d46accab8b72c3fd972ce3582953d55a1447b5d864d9f11e681fe58f"
+      },
+      {
+        "path": "frontend/src/api/google.ts",
+        "sha256NormalizedLf": "aeaa13661c321978523d86c46f899590189f19614c1801b3b307c944ad0bcf80"
+      },
+      {
+        "path": "frontend/src/pages/AuthResultPage.tsx",
+        "sha256NormalizedLf": "299dd15b494e7d41a363bfaad90b0999d2d5ab964d75fd9eb820579d25198d05"
       }
     ]
   }

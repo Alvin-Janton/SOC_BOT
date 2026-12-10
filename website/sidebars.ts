@@ -33,6 +33,6 @@ const sidebars: SidebarsConfig = {documentation: [
       link: {type: 'doc', id: 'guides/evaluation'}, items: ['guides/evaluation/evidence-judgment']},
   ]},
   {type: 'category', label: sectionMap[3], collapsed: false, items: ['walkthroughs/password-session', 'walkthroughs/google-return', 'walkthroughs/account-switch', 'walkthroughs/chat-turn', 'walkthroughs/query', 'walkthroughs/playbook-retrieval', 'walkthroughs/retry', 'walkthroughs/stop', 'walkthroughs/normalization', 'walkthroughs/evaluation']},
-  {type: 'category', label: sectionMap[4], collapsed: false, link: {type: 'doc', id: 'api/index'}, items: ['api/authentication-sessions', 'api/account-registration-recovery']},
+  {type: 'category', label: sectionMap[4], collapsed: false, link: {type: 'doc', id: 'api/index'}, items: ['api/authentication-sessions', 'api/account-registration-recovery', 'api/google-login-linking']},
 ]};
 export default sidebars;
