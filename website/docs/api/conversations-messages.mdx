@@ -1,0 +1,61 @@
+---
+title: Conversations and Messages
+description: Owner-scoped metadata, fixed-bound saved history, opaque positions and independently current turn status.
+slug: /api/conversations-messages/
+sidebar_label: Conversations and Messages
+hide_table_of_contents: true
+wrapperClassName: h01-reference-page
+---
+
+import HistoryApiReference, {HistorySources} from '@site/src/components/HistoryApiReference';
+
+**H05 · Locally implemented, pending user review · Not published.** Two existing read-only GET routes bring formal coverage to **sixteen of nineteen** mapped operations. This hand-authored local source review establishes neither deployed parity nor a completed visual review. H06 retry preparation/Stop and H07 health remain planned for formal reference.
+
+**Requests are disabled.** Every chosen object is complete synthetic documentation: invented owner, account, session, IDs, cursor positions, titles and text. No actual messages, security data, evaluator content or credentials are shown. No browser or live API verification was performed for this slice.
+
+[API overview](/api/) · [Frontend history](/guides/frontend/chat-history/) · [Persistence and Context](/guides/orchestrator/persistence-context/) · [Retry and Stop](/guides/orchestrator/retry-stop/) · [Chat HTTP/NDJSON](/api/chat-streaming/)
+
+<details>
+<summary>Admission, body absence and safe errors</summary>
+
+Both GETs require distribution origin proof plus a current opaque BFF session at the exact-route authorizer. A browser `Origin` may be absent for GET; a supplied mismatch still fails. Optional `Sec-Fetch-Site` accepts case-insensitive `same-origin`, `same-site` or `none`; supplied Mode must be `cors`/`same-origin`, and Dest `empty`. Duplicate/conflicting critical header maps fail closed. Omitting Origin does not bypass CloudFront or authentication.
+
+The handler independently validates trusted account/API/stage/principal context. Optional `X-Soc-Bot-Expected-User` compares with that subject; it never selects identity. A missing/foreign message META has the same `CONVERSATION_UNAVAILABLE` 404. Corrupt, inconsistent or unsupported owned state yields a safe service error, not empty history or an automatic migration.
+
+Wire examples have **zero request-body bytes**, without an invented JSON object or null. The REST handler accepts absent/null/empty envelope body, rejects base64 true and nonempty body. List has no path parameters; messages require exactly one bounded `conversationId` and matching concrete path. Only optional `cursor` is allowed in query maps: one string, exactly one multivalue entry, and agreement when both maps supply it. Empty values, unknown query keys, duplicates and conflicts fail. Neither handler independently enforces Accept/Content-Type; the first-party reader asks for JSON.
+
+Authored history failures have exactly `error: {code, message}` and `requestId`, with JSON Content-Type, no-store and nosniff. INVALID_INPUT wording differs by route. There is no chat correlationId/retryable field or session cookie clearing/renewal. Configured API Gateway errors are separate message-only JSON; WAF/CloudFront/transport failures may differ or never arrive. A generic 403 or service error does not establish session expiry. H06-only attempt-control errors are not H05 failures.
+
+</details>
+
+<details>
+<summary>Two page directions, bounds and different opaque positions</summary>
+
+`GET /api/conversations` performs **one eventually consistent descending owner-GSI query**, at most **20 items** and **32,768 UTF-8 response bytes**. It does not scan or fill short pages. Each result has only conversationId, title, createdAt and updatedAt. Empty list is success. Concurrent metadata updates can change later pages; this is not a frozen global snapshot or a guarantee of immediate visibility. Title is nonblank, at most 60 Unicode code points/240 UTF-16 units, and excludes control/format characters; timestamps are canonical real UTC instants with milliseconds and createdAt no later than updatedAt.
+
+`GET /api/conversations/{conversationId}/messages` selects **newest HIST records descending**, then returns **messages ascending within that page**. Its nextCursor moves toward **older** history. The first request sets snapshotSequence from owned metadata; continuation retains that upper HIST bound. TURN outcomes consume positions without becoming messages. Private tools, reasoning and model replay are excluded. Sequence gaps, short pages or an empty page do not alone establish exhaustion: read nextCursor.
+
+Messages are capped at **20 messages and 20 statuses**, **262,144 total UTF-8 response bytes**, with a **32,768-byte non-message reserve**. The reader permits at most three strong HIST queries of 100 records, bounded TURN batch retries and META reconciliation. Public content is 1–32,768 UTF-16 units; JSON Schema code-point lengths are necessary bounds rather than equivalent byte/unit checks. Message/turn/attempt IDs are the stored 36-character hex UUID shape, without an added version/variant rule. Conversation IDs instead use 1–128 safe ASCII characters. Message sequence is positive and no greater than snapshotSequence; all sequences are bounded at 9,999,999,999. Timestamps have the exact 24-character UTC form.
+
+Cursors are **opaque, unsigned positions**, not credentials or authority. List binds version, environment, query kind and validated owner-index key; it has **no account field/binding**. Messages additionally bind account, owner, conversation, snapshot and consumed HIST key, with exact canonical JSON reserialization. Both validate canonical base64url and bounded input independently of authenticated ownership. Complete decoded examples below explain implementation; clients should copy nextCursor unchanged, not construct cursors or interpret them as authorization.
+
+</details>
+
+<details>
+<summary>Current status is separate from immutable messages</summary>
+
+turnStatuses includes exactly the turns represented by returned messages, not every conversation turn. Each status includes turnId, revision, status, nullable error, retry and cancel. Complete, truncated, running and incomplete have null error; failed, timed_out, cancelled and abandoned have a bounded safe error. Known stored codes receive fixed projected messages; unrecognized codes use the status fallback. No provider diagnostics are exposed. Each serialized status is bounded at 1,024 UTF-8 bytes.
+
+Complete and truncated are saved outcomes; replay does not continue a truncated answer. Running requires reconciled current unexpired lease context. Incomplete reflects an expired/missing lease or a racing newer attempt, not proof execution stopped. TURN reads and current META do **not** form a frozen transactional/global snapshot. Revision is the observed TURN revision; lease-driven effective status can change without a new revision. Refresh can therefore update status while preserving immutable message objects. An abandoned turn may retain historical assistant text without current completion authority.
+
+Retry is advisory: terminal complete/truncated/abandoned/cancelled statuses take their corresponding ALREADY_COMPLETE/TRUNCATED_RESPONSE/TURN_ABANDONED/TURN_CANCELLED reasons first. Otherwise a non-latest turn is NOT_LATEST_TURN; latest incomplete is OUTCOME_UNCONFIRMED and latest running TURN_IN_PROGRESS. Failed/timed_out latest turns can be unavailable because of accepted cancellation intent or non-retryable failure (NOT_RETRYABLE), a live lease (CONVERSATION_BUSY), or encoded canonical request size (REQUEST_TOO_LARGE). Only an eligible failure/timeout returns available true with reason null. Later preparation/submission still revalidates; H05 returns no private original request or proof token.
+
+Cancel availability targets the exact current running attempt: available true, requested false, non-null attemptId. Accepted intent is available false, requested true with its attemptId, and can appear while running/incomplete or after cancelled. Otherwise neither flag is set and attemptId is null. Requested intent forbids retry availability. Intent is not confirmed cancellation, identifiers confer no ownership, and reading these fields never sends Stop or submits chat.
+
+The main synthetic chain returns newest messages 5–24, then older messages 1–4 at the same sequence-24 boundary. An independent later refresh observes abandonment at position 25: it preserves the twenty newest message objects and updates the latest status. Other status examples are explicitly alternative branches. The encoded-size example includes complete escaped synthetic original text so its REQUEST_TOO_LARGE reason is not contradicted by a shortened message.
+
+</details>
+
+<HistoryApiReference />
+
+<HistorySources />

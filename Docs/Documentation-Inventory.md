@@ -6,7 +6,7 @@ Reviewed **2026-11-25** against source revision `f1c7220218cd3b5eafae80d0e812165
 
 - Root/folder READMEs provide purpose, setup and usage. Cross-project Markdown remains useful without a website.
 - Active `Docs/` contains seven core files, including the first-deployment runbook, five consolidated integration guides and one website content-planning map. Detailed originals remain in a dated authoring archive, not in current navigation as competing manuals.
-- The isolated local website now supplies O01–O03 Project Overview pages, A01–A07 architecture pages and G01–G21 System Guides and W01 Password and Session plus W02 Google Return, W03 Account Switch and W04 Chat Turn, W05 Query, W06 Playbook Retrieval, W07 Retry, W08 Stop, W09 Normalization and W10 Evaluation plus H00–H04 API Reference with static search. The complete interface/type/function reference remains future work; no Pages workflow or publication is included.
+- The isolated local website now supplies O01–O03 Project Overview pages, A01–A07 architecture pages and G01–G21 System Guides and W01 Password and Session plus W02 Google Return, W03 Account Switch and W04 Chat Turn, W05 Query, W06 Playbook Retrieval, W07 Retry, W08 Stop, W09 Normalization and W10 Evaluation plus H00–H05 API Reference with static search. The complete interface/type/function reference remains future work; no Pages workflow or publication is included.
 - Destructive/paid-operation, recovery, compatibility, retention and privacy warnings remain in active Markdown. Historical observations never become new verification claims.
 
 ## Current Reading Map
@@ -213,3 +213,8 @@ H03 (`/api/google-login-linking/`) is locally implemented, pending visual review
 ### 2026-12-09 — H04 chat and streaming API reference
 
 H04 (`/api/chat-streaming/`) is locally implemented, pending visual review and not published. The existing authenticated POST /api/chat advances OpenAPI 0.5.0-local-review to fourteen of nineteen mapped operations and 46 authored/indexed articles; five H05–H07 routes remain planned. Strict preserved message/turn requests, initial/continuation/exact retry/replay, public event records, LF framing, JSON versus HTTP-200 NDJSON errors, cancellation, truncation and incomplete delivery are distinct. Raw wire copies/downloads preserve delimiters; parsed objects are inspection views. Retry preparation/Stop stay separate, private tools/provider/storage records stay excluded, and previous API page registries remain scoped. No deployed validation, live request or publication is claimed.
+
+
+### 2026-12-10 — H05 conversations and messages API reference
+
+H05 (`/api/conversations-messages/`) locally documents the two existing authenticated read-only GET routes. OpenAPI `0.6.0-local-review` now covers sixteen of nineteen operations, with 47 authored/indexed articles; H06 retry preparation/Stop and H07 health remain planned for formal reference. Complete synthetic list/message/cursor/status examples preserve body absence, owner checks, distinct opaque pagination, fixed HIST bounds versus current TURN/lease reconciliation, advisory retry/cancel metadata and producer-specific safe failures. Existing H01–H04 contracts and page registries remain isolated while full downloads expand. Source/documentation checks only; no browser QA, live calls, deployed parity, publication or deployment is claimed. Pending user review.

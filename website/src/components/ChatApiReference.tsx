@@ -16,7 +16,7 @@ import pairedStyles from './LoginOperationReference.module.css';
 /** Offers the same full canonical download in visual, static, SSR and no-JavaScript views. */
 function ChatDownload({toggle, staticMode = false}: {toggle?: () => void; staticMode?: boolean}): React.JSX.Element {
   return <details data-pagefind-ignore><summary>Complete contract and local download</summary>
-    <p>Canonical OpenAPI {spec.info.version}. Complete fourteen-operation partial frontend contract, including H01–H04 and optional dev-only Google routes; non-routable documentation only.</p>
+    <p>Canonical OpenAPI {spec.info.version}. Complete sixteen-operation partial frontend contract, including H01–H05 and optional dev-only Google routes; non-routable documentation only.</p>
     <a download="soc-bot-frontend-partial-local-review.openapi.json" href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(spec, null, 2))}`} title="Download complete canonical OpenAPI JSON"><Download size={16} aria-hidden="true"/> Download OpenAPI JSON</a>{' '}
     <CopyText text={JSON.stringify(spec, null, 2)} label="Copy OpenAPI JSON"/>{' '}
     {toggle && <button type="button" onClick={toggle}>{staticMode ? 'Open visual reference' : 'Read static contract'}</button>}

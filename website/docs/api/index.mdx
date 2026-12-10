@@ -11,7 +11,7 @@ import {ApiInventory, ApiSources} from '@site/src/components/ApiReference';
 
 ## Find an operation
 
-**Fourteen of nineteen mapped method/path entries** have formal OpenAPI contracts: H01 login/sessions, H02 registration/recovery, optional dev-only H03 Google flows, and [H04 Chat and Streaming](/api/chat-streaming/). Five entries in H05–H07 remain planned for formal reference. Source review does not establish deployment activation or live parity.
+**Sixteen of nineteen mapped method/path entries** have formal OpenAPI contracts: H01 login/sessions, H02 registration/recovery, optional dev-only H03 Google flows, [H04 Chat and Streaming](/api/chat-streaming/), and [H05 Conversations and Messages](/api/conversations-messages/). Three entries in H06–H07 remain planned for formal reference. Source review does not establish deployment activation or live parity.
 
 <ApiInventory />
 
@@ -35,6 +35,7 @@ Identity is the opaque HttpOnly `__Host-soc_bot_session` cookie, backed by serve
 | --- | --- |
 | Auth Lambda | Exactly `error: {code, message}` plus `requestId`, using authored uppercase codes and safe fixed messages. H01 success session JSON has exactly `userId` and absolute `expiresAt`; H02 successes have one exact route-specific `message`, with no identity or delivery data. H03 navigation results/errors use zero-byte 302/303 redirects and independent cookie fields; linking start alone uses JSON. Authored responses use `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. |
 | Chat orchestrator Lambda | Pre-stream JSON uses `error` and `correlationId`, not auth `requestId`. After wrapping, HTTP 200 carries LF-framed NDJSON with public conversation/activity/heartbeat/text and complete/error terminals; 200 or text alone is not durable completion. |
+| Conversation history Lambda | Read-only list/message pages, complete current turn retry/cancel metadata, and authored errors with error/code/message plus requestId. Distinct owner-bound cursor formats; no cookie renewal/clearing or chat correlationId/retryable. See [H05](/api/conversations-messages/). |
 | Configured API Gateway defaults | Separate message-only JSON: `message: "Request could not be authorized or processed."`; no promised BFF request ID or code. |
 | WAF, CloudFront, integration/transport outage | Status/body/headers may differ, may not be JSON, or may not arrive. Do not promise an authored envelope or cache behavior here. |
 

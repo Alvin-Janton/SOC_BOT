@@ -577,3 +577,8 @@ H03 (`/api/google-login-linking/`) is locally implemented, pending visual review
 ### 2026-12-09 — H04 chat and streaming API reference
 
 H04 (`/api/chat-streaming/`) is locally implemented, pending visual review and not published. The existing authenticated POST /api/chat advances OpenAPI 0.5.0-local-review to fourteen of nineteen mapped operations and 46 authored/indexed articles; five H05–H07 routes remain planned. Strict preserved message/turn requests, initial/continuation/exact retry/replay, public event records, LF framing, JSON versus HTTP-200 NDJSON errors, cancellation, truncation and incomplete delivery are distinct. Raw wire copies/downloads preserve delimiters; parsed objects are inspection views. Retry preparation/Stop stay separate, private tools/provider/storage records stay excluded, and previous API page registries remain scoped. No deployed validation, live request or publication is claimed.
+
+
+### 2026-12-10 — H05 local implementation
+
+H05 at `/api/conversations-messages/` now formalizes listConversations and getConversationMessages, bringing coverage to sixteen of nineteen operations and 47 authored/indexed articles. It reuses the approved paired prose/complete JSON tools, exactly three inert request formats, bounded page-local anchors/history and complete static/download fallback. Written source review distinguishes metadata listing, immutable HIST pages, refreshed current status, distinct opaque cursors, body absence and authored versus gateway failures. H06–H07 remain planned; no browser/visual QA, live validation or publication was performed.

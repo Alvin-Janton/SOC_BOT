@@ -1,6 +1,6 @@
 # Documentation
 
-Start with the [project README](../README.md), then choose a practical guide below. Repository Markdown remains useful independently of the local visual website. This documentation describes source and explicitly dated observations, not a production sign-off. For local O01–O03 Project Overview, A01–A07 Architecture and G01–G21 Infrastructure/Authentication/Frontend/Orchestrator pages and W01–W10 execution walkthroughs plus H00–H04 API Reference, see the [website review commands](../website/README.md). O01–O03, A02–A07 and G01–G21 await user review; A01 has been reviewed locally. Nothing is published.
+Start with the [project README](../README.md), then choose a practical guide below. Repository Markdown remains useful independently of the local visual website. This documentation describes source and explicitly dated observations, not a production sign-off. For local O01–O03 Project Overview, A01–A07 Architecture and G01–G21 Infrastructure/Authentication/Frontend/Orchestrator pages and W01–W10 execution walkthroughs plus H00–H05 API Reference, see the [website review commands](../website/README.md). O01–O03, A02–A07 and G01–G21 await user review; A01 has been reviewed locally. Nothing is published.
 
 ## Project Guides
 
@@ -117,3 +117,8 @@ H03 (`/api/google-login-linking/`) is locally implemented, pending visual review
 ### 2026-12-09 — H04 chat and streaming API reference
 
 H04 (`/api/chat-streaming/`) is locally implemented, pending visual review and not published. The existing authenticated POST /api/chat advances OpenAPI 0.5.0-local-review to fourteen of nineteen mapped operations and 46 authored/indexed articles; five H05–H07 routes remain planned. Strict preserved message/turn requests, initial/continuation/exact retry/replay, public event records, LF framing, JSON versus HTTP-200 NDJSON errors, cancellation, truncation and incomplete delivery are distinct. Raw wire copies/downloads preserve delimiters; parsed objects are inspection views. Retry preparation/Stop stay separate, private tools/provider/storage records stay excluded, and previous API page registries remain scoped. No deployed validation, live request or publication is claimed.
+
+
+### 2026-12-10 — H05 conversations and messages API reference
+
+H05 (`/api/conversations-messages/`) locally documents the two existing authenticated read-only GET routes. OpenAPI `0.6.0-local-review` now covers sixteen of nineteen operations, with 47 authored/indexed articles; H06 retry preparation/Stop and H07 health remain planned for formal reference. Complete synthetic list/message/cursor/status examples preserve body absence, owner checks, distinct opaque pagination, fixed HIST bounds versus current TURN/lease reconciliation, advisory retry/cancel metadata and producer-specific safe failures. Existing H01–H04 contracts and page registries remain isolated while full downloads expand. Source/documentation checks only; no browser QA, live calls, deployed parity, publication or deployment is claimed. Pending user review.
