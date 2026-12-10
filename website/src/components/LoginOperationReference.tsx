@@ -10,7 +10,7 @@ const base = operationAnchor('passwordLogin');
 /** Uses canonical exchanges first, then distinctly labeled response-only variants; no invented trigger request. */
 function scenarios(): Scenario[] {
   const paired: Scenario[] = spec['x-http-exchanges'].filter(item => item.operationId === 'passwordLogin').map(item => ({
-    id: item.name, label: item.name, producer: 'error' in (item.response.body ?? {}) || item.response.status === 200 ? 'Auth Lambda' : 'API Gateway',
+    id: item.name, label: item.name, producer: (item.response.body !== null && typeof item.response.body === 'object' && 'error' in item.response.body) || item.response.status === 200 ? 'Auth Lambda' : 'API Gateway',
     note: item.note, request: item.request, response: item.response,
   }));
   for (const [status, response] of Object.entries(login.responses)) {

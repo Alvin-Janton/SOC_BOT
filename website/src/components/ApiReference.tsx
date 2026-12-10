@@ -104,9 +104,9 @@ class ReferenceBoundary extends React.Component<{children: React.ReactNode}, {fa
 export function ApiInventory(): React.JSX.Element {
   return <div className={styles.scroll}><table><thead><tr><th>Group</th><th>Method / application path</th><th>Formal reference</th></tr></thead><tbody>
     {coverage.groups.flatMap(group => group.operations.map(entry => <tr key={entry}><td>{group.id} — {group.title}</td><td><code>{entry}</code></td><td>{group.formalized
-      ? <Link to={`${group.id === 'H01' ? '/api/authentication-sessions/' : group.id === 'H02' ? '/api/account-registration-recovery/' : '/api/google-login-linking/'}#${group.id === 'H01'
+      ? <Link to={`${group.id === 'H01' ? '/api/authentication-sessions/' : group.id === 'H02' ? '/api/account-registration-recovery/' : group.id === 'H03' ? '/api/google-login-linking/' : '/api/chat-streaming/'}#${group.id === 'H01'
         ? operationAnchor(allOperations.find(item => `${item.method.toUpperCase()} ${item.path}` === entry)!.operation.operationId)
-        : `${group.id === 'H02' ? 'h02/tag/accounts' : 'h03/tag/google'}/${allOperations.find(item => `${item.method.toUpperCase()} ${item.path}` === entry)!.operation.operationId}`}`}>Source-reviewed {group.id}</Link>
+        : `${group.id === 'H02' ? 'h02/tag/accounts' : group.id === 'H03' ? 'h03/tag/google' : 'h04/tag/chat'}/${allOperations.find(item => `${item.method.toUpperCase()} ${item.path}` === entry)!.operation.operationId}`}`}>Source-reviewed {group.id}</Link>
       : 'Planned — not in OpenAPI yet'}</td></tr>))}
   </tbody></table></div>;
 }
@@ -213,7 +213,7 @@ function InteractiveReference(): React.JSX.Element {
       {selected === 'passwordLogin' ? <LoginOperationReference/> : <SessionOperationReference key={selected} operationId={selected as 'getCurrentSession' | 'logoutCurrentSession'}/>}
     </ReferenceBoundary>}
     <details data-pagefind-ignore><summary>Complete contract and local download</summary>
-      <p>Canonical OpenAPI {spec.info.version}. Complete thirteen-operation partial frontend contract, including H01, H02 and optional dev-only H03; non-routable documentation only.</p>
+      <p>Canonical OpenAPI {spec.info.version}. Complete fourteen-operation partial frontend contract, including H01–H04 and optional dev-only Google routes; non-routable documentation only.</p>
       <a download="soc-bot-frontend-partial-local-review.openapi.json" href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(spec, null, 2))}`} title="Download complete canonical OpenAPI JSON"><Download size={16} aria-hidden="true"/> Download OpenAPI JSON</a>{' '}
       <CopyText text={JSON.stringify(spec, null, 2)} label="Copy OpenAPI JSON"/>{' '}
       <button type="button" onClick={() => setStaticMode(value => !value)}>{staticMode ? 'Open visual reference' : 'Read static contract'}</button>

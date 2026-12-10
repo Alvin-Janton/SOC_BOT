@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "SOC Bot frontend API — partial local reference",
-    "version": "0.4.0-local-review",
-    "description": "H00–H03 partial source-reviewed reference: thirteen of nineteen mapped operations. H03 is optional dev-only, locally implemented/pending visual review, not published; source review 2026-12-09. Hand-authored contracts, not deployed parity. All synthetic examples inert; requests disabled and local refs only."
+    "version": "0.5.0-local-review",
+    "description": "H00–H04 partial source-reviewed reference: fourteen of nineteen mapped operations. Locally implemented/pending visual review, not published or deployed validation. JSON versus NDJSON boundaries; complete inert fiction/local refs only; requests disabled."
   },
   "servers": [
     {
@@ -23,6 +23,10 @@
     {
       "name": "Google login and linking",
       "description": "Four optional dev-only routes: Cognito-mediated login versus direct Google linking. Bound attempts, fixed browser outcomes, JSON link start and independent cookies."
+    },
+    {
+      "name": "Chat and streaming",
+      "description": "One authenticated chat POST; JSON rejection, NDJSON framing, retry/replay and durable terminal boundaries. Private tools/provider streams are not public routes."
     }
   ],
   "paths": {
@@ -7431,6 +7435,1060 @@
         },
         "x-optional-environment": "enabled dev only"
       }
+    },
+    "/api/chat": {
+      "post": {
+        "operationId": "submitChatTurn",
+        "tags": [
+          "Chat and streaming"
+        ],
+        "summary": "Submit or exactly retry a chat turn",
+        "description": "One authenticated POST for initial turns, continuation, eligible exact retries and completed replay. Public text/activity delivery is distinct from durable completion. History and controlled tools remain server-owned; requests here are disabled.",
+        "security": [
+          {
+            "ApplicationSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "description": "Exact configured CloudFront browser Origin required by the protected authorizer. The .invalid example is not deployed configuration. Distribution proof is inserted independently by CloudFront.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Cookie",
+            "in": "header",
+            "required": true,
+            "description": "Browser-managed opaque session, resolved with current user/session state at admission. No identity/provider token in body.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Soc-Bot-Expected-User",
+            "in": "header",
+            "required": false,
+            "description": "Bounded subject comparison against admitted owner; mismatch is ACCOUNT_CONTEXT_CHANGED 409 with retryable:false, before persistence. Never selects identity.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Sec-Fetch-Site",
+            "in": "header",
+            "required": false,
+            "description": "If supplied, case-insensitive same-origin, same-site or none; critical single/multivalue maps must agree.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Sec-Fetch-Mode",
+            "in": "header",
+            "required": false,
+            "description": "If supplied, exactly cors or same-origin, not navigation.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Sec-Fetch-Dest",
+            "in": "header",
+            "required": false,
+            "description": "If supplied, exactly empty.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Accept",
+            "in": "header",
+            "required": false,
+            "description": "First-party sender requests application/x-ndjson. Handler does not independently enforce Accept; rejection bodies are ordinary JSON.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Strict shared three-field grammar; bounded JSON text, no base64 true. Parser preserves message, does not inspect Content-Type/Accept or independently reject query maps. application/json gateway model, authorizer browser checks and first-party sender are separate boundaries. No public query controls.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatTurnRequest"
+              },
+              "examples": {
+                "initial": {
+                  "value": {
+                    "turnId": "a04a0001-0000-4000-8000-000000000001",
+                    "message": "Review the synthetic WAF window.\nExplain the evidence limitations."
+                  }
+                },
+                "continuation": {
+                  "value": {
+                    "turnId": "a04a0002-0000-4000-8000-000000000002",
+                    "message": "Explain what the illustrative WAF evidence cannot prove.",
+                    "conversationId": "1393ca2d-6f2b-80b7-bc0d-a91a87ba5932"
+                  }
+                },
+                "exactRetry": {
+                  "value": {
+                    "turnId": "a04a0001-0000-4000-8000-000000000001",
+                    "message": "Review the synthetic WAF window.\nExplain the evidence limitations.",
+                    "conversationId": "1393ca2d-6f2b-80b7-bc0d-a91a87ba5932"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Public NDJSON after durable begin. complete/error are distinct terminals; incomplete examples are captured prefixes, not successful complete exchanges. No SSE, JSON array, provider frames or private tool payloads.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string",
+                  "description": "Raw UTF-8 NDJSON text, not a JSON-encoded string/array on the wire. Validate individual parsed lines with x-record-schema."
+                },
+                "x-record-schema": {
+                  "$ref": "#/components/schemas/ChatStreamRecord"
+                },
+                "x-framing": {
+                  "encoding": "UTF-8",
+                  "delimiter": "LF (0x0A)",
+                  "producer": "JSON.stringify(record) + LF",
+                  "recordOrder": "conversation first; zero or more activity/heartbeat/text_delta records; at most one final complete/error on healthy complete delivery. Heartbeats may interleave; no post-terminal records.",
+                  "transport": "Chunks may split UTF-8/JSON records or combine multiple lines. Visual wrapping is not framing.",
+                  "cumulativeAnswerUtf8Bytes": 32768,
+                  "idleHeartbeatIntervalMs": 15000,
+                  "incomplete": "EOF without terminal is incomplete delivery; a captured prefix may end after an LF-terminated record."
+                },
+                "examples": {
+                  "New investigation": {
+                    "value": "{\"type\":\"conversation\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"turnId\":\"a04a0001-0000-4000-8000-000000000001\",\"attemptId\":\"b04a0001-0000-4000-8000-000000000001\"}\n{\"type\":\"activity\",\"stage\":\"investigating\"}\n{\"type\":\"activity\",\"stage\":\"thinking\"}\n{\"type\":\"activity\",\"stage\":\"query_started\",\"operation\":\"query_events\",\"table\":\"waf_events\"}\n{\"type\":\"activity\",\"stage\":\"query_completed\",\"operation\":\"query_events\",\"table\":\"waf_events\",\"rowsReturned\":2}\n{\"type\":\"activity\",\"stage\":\"investigating\"}\n{\"type\":\"text_delta\",\"text\":\"Synthetic finding: two illustrative WAF records matched the bounded window.\\n\"}\n{\"type\":\"text_delta\",\"text\":\"Evidence references H04-DOC-WAF-A and H04-DOC-WAF-B are invented. These records alone do not prove exploitation.\"}\n{\"type\":\"complete\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"replayed\":false,\"truncated\":false,\"turnId\":\"a04a0001-0000-4000-8000-000000000001\"}\n",
+                    "summary": "Fresh initial admission, one illustrative query and confirmed assistant persistence. Fictional table/owner/turn derive the example conversation UUID; no live evidence/model output.",
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/x-ndjson; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    },
+                    "x-completeness": "complete"
+                  },
+                  "Continuation": {
+                    "value": "{\"type\":\"conversation\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"turnId\":\"a04a0002-0000-4000-8000-000000000002\",\"attemptId\":\"b04a0002-0000-4000-8000-000000000002\"}\n{\"type\":\"activity\",\"stage\":\"investigating\"}\n{\"type\":\"text_delta\",\"text\":\"Synthetic limitation: WAF records do not independently establish application impact.\"}\n{\"type\":\"complete\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"replayed\":false,\"truncated\":false,\"turnId\":\"a04a0002-0000-4000-8000-000000000002\"}\n",
+                    "summary": "New turn in the same owned conversation; server-owned history, never caller-supplied transcript.",
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/x-ndjson; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    },
+                    "x-completeness": "complete"
+                  },
+                  "Completed replay": {
+                    "value": "{\"type\":\"conversation\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"turnId\":\"a04a0001-0000-4000-8000-000000000001\"}\n{\"type\":\"text_delta\",\"text\":\"Synthetic finding: two illustrative WAF records matched the bounded window.\\nEvidence references H04-DOC-WAF-A and H04-DOC-WAF-B are invented. These records alone do not prove exploitation.\"}\n{\"type\":\"complete\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"replayed\":true,\"truncated\":false,\"turnId\":\"a04a0001-0000-4000-8000-000000000001\"}\n",
+                    "summary": "Exact initial retry resolves the stable conversation. No acquired attempt, new model/tool invocation or duplicate user event; replay does not continue the answer.",
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/x-ndjson; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    },
+                    "x-completeness": "complete"
+                  },
+                  "Eligible failed-turn retry": {
+                    "value": "{\"type\":\"conversation\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"turnId\":\"a04a0001-0000-4000-8000-000000000001\",\"attemptId\":\"b04a0003-0000-4000-8000-000000000003\"}\n{\"type\":\"activity\",\"stage\":\"investigating\"}\n{\"type\":\"text_delta\",\"text\":\"Synthetic retry answer after a confirmed retryable failure.\"}\n{\"type\":\"complete\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"replayed\":false,\"truncated\":false,\"turnId\":\"a04a0001-0000-4000-8000-000000000001\"}\n",
+                    "summary": "Alternative to the model-failure branch, not another attempt after normal success. Exact original message/turn; eligibility/lease/ownership revalidated. No retry proof fields.",
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/x-ndjson; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    },
+                    "x-completeness": "complete"
+                  },
+                  "Confirmed logical cancellation": {
+                    "value": "{\"type\":\"conversation\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"turnId\":\"a04a0004-0000-4000-8000-000000000004\",\"attemptId\":\"b04a0004-0000-4000-8000-000000000004\"}\n{\"type\":\"activity\",\"stage\":\"investigating\"}\n{\"type\":\"heartbeat\",\"turnId\":\"a04a0004-0000-4000-8000-000000000004\",\"stage\":\"processing\"}\n{\"type\":\"activity\",\"stage\":\"cancelling\"}\n{\"type\":\"error\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"code\":\"TURN_CANCELLED\",\"message\":\"The investigation was cancelled.\",\"retryable\":false,\"correlationId\":\"h04_documentation_invocation_01\",\"turnId\":\"a04a0004-0000-4000-8000-000000000004\"}\n",
+                    "summary": "Independent branch after an owner-bound exact-attempt Stop outside this exchange. Logical cancellation persisted; not proof every remote query stopped.",
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/x-ndjson; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    },
+                    "x-completeness": "complete"
+                  },
+                  "Model service failure": {
+                    "value": "{\"type\":\"conversation\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"turnId\":\"a04a0001-0000-4000-8000-000000000001\",\"attemptId\":\"b04a0001-0000-4000-8000-000000000001\"}\n{\"type\":\"activity\",\"stage\":\"investigating\"}\n{\"type\":\"error\",\"code\":\"MODEL_SERVICE_ERROR\",\"message\":\"The model could not complete the response.\",\"retryable\":true,\"correlationId\":\"h04_documentation_invocation_01\",\"turnId\":\"a04a0001-0000-4000-8000-000000000001\"}\n",
+                    "summary": "Confirmed retryable failed outcome persisted before terminal error. HTTP stays 200; no saved assistant answer. No automatic resend.",
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/x-ndjson; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    },
+                    "x-completeness": "complete"
+                  },
+                  "Completion persistence unknown": {
+                    "value": "{\"type\":\"conversation\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"turnId\":\"a04a0001-0000-4000-8000-000000000001\",\"attemptId\":\"b04a0001-0000-4000-8000-000000000001\"}\n{\"type\":\"activity\",\"stage\":\"finalizing\"}\n{\"type\":\"text_delta\",\"text\":\"Synthetic provisional answer; café illustrates UTF-8 text.\\nPersistence is not yet confirmed.\"}\n{\"type\":\"error\",\"code\":\"OUTCOME_NOT_CONFIRMED\",\"message\":\"The final outcome could not be confirmed. Retry the same turn after its active lease expires.\",\"retryable\":true,\"correlationId\":\"h04_documentation_invocation_01\",\"turnId\":\"a04a0001-0000-4000-8000-000000000001\"}\n",
+                    "summary": "Tools-disabled text can precede complete validation/persistence. A response write may have committed despite lost acknowledgment; reconcile uncertainty, never append a contradictory outcome.",
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/x-ndjson; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    },
+                    "x-completeness": "complete"
+                  },
+                  "Saved truncated answer": {
+                    "value": "{\"type\":\"conversation\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"turnId\":\"a04a0002-0000-4000-8000-000000000002\",\"attemptId\":\"b04a0002-0000-4000-8000-000000000002\"}\n{\"type\":\"activity\",\"stage\":\"finalizing\"}\n{\"type\":\"text_delta\",\"text\":\"Synthetic bounded answer stops before the requested detail\"}\n{\"type\":\"complete\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"replayed\":false,\"truncated\":true,\"turnId\":\"a04a0002-0000-4000-8000-000000000002\"}\n",
+                    "summary": "Alternative continuation with saved max_tokens result. complete confirms that saved outcome, not completeness of requested analysis; replay will not continue it.",
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/x-ndjson; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    },
+                    "x-completeness": "complete"
+                  },
+                  "Incomplete captured prefix": {
+                    "value": "{\"type\":\"conversation\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"turnId\":\"a04a0001-0000-4000-8000-000000000001\",\"attemptId\":\"b04a0001-0000-4000-8000-000000000001\"}\n{\"type\":\"activity\",\"stage\":\"investigating\"}\n{\"type\":\"heartbeat\",\"turnId\":\"a04a0001-0000-4000-8000-000000000001\",\"stage\":\"processing\"}\n{\"type\":\"text_delta\",\"text\":\"Synthetic partial observation: café.\\nNo terminal was observed.\"}\n",
+                    "summary": "Complete records captured before EOF/disconnect, final LF present but no complete/error. Incomplete delivery, not a successful whole exchange or proof backend work stopped.",
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/x-ndjson; charset=utf-8",
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff"
+                    },
+                    "x-completeness": "incomplete-prefix"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Pre-stream chat JSON where authored; configured gateway message-only alternative is separately labeled. No NDJSON or cookie clearing. Authored ordinary error adds no nosniff header. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ChatHttp400"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "INVALID_INPUT-0": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_INPUT",
+                        "message": "Expected a bounded JSON request body."
+                      },
+                      "correlationId": "h04_documentation_invocation_01"
+                    },
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store"
+                    },
+                    "summary": "Ordinary JSON before stream creation; no application cookie change."
+                  },
+                  "INVALID_INPUT-1": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_INPUT",
+                        "message": "Invalid chat request fields."
+                      },
+                      "correlationId": "h04_documentation_invocation_01"
+                    },
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store"
+                    },
+                    "summary": "Ordinary JSON before stream creation; no application cookie change."
+                  },
+                  "INVALID_INPUT-2": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_INPUT",
+                        "message": "Invalid authentication request."
+                      },
+                      "correlationId": "h04_documentation_invocation_01"
+                    },
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store"
+                    },
+                    "summary": "Ordinary JSON before stream creation; no application cookie change."
+                  },
+                  "INVALID_INPUT-3": {
+                    "value": {
+                      "error": {
+                        "code": "INVALID_INPUT",
+                        "message": "Conversation exceeds the supported request or history limits."
+                      },
+                      "correlationId": "h04_documentation_invocation_01"
+                    },
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store"
+                    },
+                    "summary": "Ordinary JSON before stream creation; no application cookie change."
+                  },
+                  "HISTORY_LIMIT-4": {
+                    "value": {
+                      "error": {
+                        "code": "HISTORY_LIMIT",
+                        "message": "Conversation exceeds the supported request or history limits."
+                      },
+                      "correlationId": "h04_documentation_invocation_01"
+                    },
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store"
+                    },
+                    "summary": "Ordinary JSON before stream creation; no application cookie change."
+                  },
+                  "CONTEXT_LIMIT-5": {
+                    "value": {
+                      "error": {
+                        "code": "CONTEXT_LIMIT",
+                        "message": "Conversation exceeds the supported request or history limits."
+                      },
+                      "correlationId": "h04_documentation_invocation_01"
+                    },
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store"
+                    },
+                    "summary": "Ordinary JSON before stream creation; no application cookie change."
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Pre-stream chat JSON where authored; configured gateway message-only alternative is separately labeled. No NDJSON or cookie clearing. Authored ordinary error adds no nosniff header. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ChatHttp401"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "UNAUTHORIZED-0": {
+                    "value": {
+                      "error": {
+                        "code": "UNAUTHORIZED",
+                        "message": "Authentication required."
+                      },
+                      "correlationId": "h04_documentation_invocation_01"
+                    },
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store"
+                    },
+                    "summary": "Ordinary JSON before stream creation; no application cookie change."
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Pre-stream chat JSON where authored; configured gateway message-only alternative is separately labeled. No NDJSON or cookie clearing. Authored ordinary error adds no nosniff header. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pre-stream chat JSON where authored; configured gateway message-only alternative is separately labeled. No NDJSON or cookie clearing. Authored ordinary error adds no nosniff header. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ChatHttp404"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "NOT_FOUND-0": {
+                    "value": {
+                      "error": {
+                        "code": "NOT_FOUND",
+                        "message": "Conversation is unavailable."
+                      },
+                      "correlationId": "h04_documentation_invocation_01"
+                    },
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store"
+                    },
+                    "summary": "Ordinary JSON before stream creation; no application cookie change."
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Pre-stream chat JSON where authored; configured gateway message-only alternative is separately labeled. No NDJSON or cookie clearing. Authored ordinary error adds no nosniff header. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ChatHttp409"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "TURN_IN_PROGRESS-0": {
+                    "value": {
+                      "error": {
+                        "code": "TURN_IN_PROGRESS",
+                        "message": "Conversation turn cannot be accepted in its current state."
+                      },
+                      "correlationId": "h04_documentation_invocation_01"
+                    },
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store"
+                    },
+                    "summary": "Ordinary JSON before stream creation; no application cookie change."
+                  },
+                  "CONVERSATION_BUSY-1": {
+                    "value": {
+                      "error": {
+                        "code": "CONVERSATION_BUSY",
+                        "message": "Conversation turn cannot be accepted in its current state."
+                      },
+                      "correlationId": "h04_documentation_invocation_01"
+                    },
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store"
+                    },
+                    "summary": "Ordinary JSON before stream creation; no application cookie change."
+                  },
+                  "TURN_CONFLICT-2": {
+                    "value": {
+                      "error": {
+                        "code": "TURN_CONFLICT",
+                        "message": "Conversation turn cannot be accepted in its current state."
+                      },
+                      "correlationId": "h04_documentation_invocation_01"
+                    },
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store"
+                    },
+                    "summary": "Ordinary JSON before stream creation; no application cookie change."
+                  },
+                  "TURN_TERMINAL-3": {
+                    "value": {
+                      "error": {
+                        "code": "TURN_TERMINAL",
+                        "message": "Conversation turn cannot be accepted in its current state."
+                      },
+                      "correlationId": "h04_documentation_invocation_01"
+                    },
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store"
+                    },
+                    "summary": "Ordinary JSON before stream creation; no application cookie change."
+                  },
+                  "LEASE_LOST-4": {
+                    "value": {
+                      "error": {
+                        "code": "LEASE_LOST",
+                        "message": "Conversation turn cannot be accepted in its current state."
+                      },
+                      "correlationId": "h04_documentation_invocation_01"
+                    },
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store"
+                    },
+                    "summary": "Ordinary JSON before stream creation; no application cookie change."
+                  },
+                  "TURN_CANCEL_REQUESTED-5": {
+                    "value": {
+                      "error": {
+                        "code": "TURN_CANCEL_REQUESTED",
+                        "message": "Cancellation was requested."
+                      },
+                      "correlationId": "h04_documentation_invocation_01"
+                    },
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store"
+                    },
+                    "summary": "Ordinary JSON before stream creation; no application cookie change."
+                  },
+                  "ACCOUNT_CONTEXT_CHANGED-6": {
+                    "value": {
+                      "error": {
+                        "code": "ACCOUNT_CONTEXT_CHANGED",
+                        "message": "The browser account context changed. Check your session before continuing.",
+                        "retryable": false
+                      },
+                      "correlationId": "h04_documentation_invocation_01"
+                    },
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store"
+                    },
+                    "summary": "Ordinary JSON before stream creation; no application cookie change."
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Pre-stream chat JSON where authored; configured gateway message-only alternative is separately labeled. No NDJSON or cookie clearing. Authored ordinary error adds no nosniff header. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Pre-stream chat JSON where authored; configured gateway message-only alternative is separately labeled. No NDJSON or cookie clearing. Authored ordinary error adds no nosniff header. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Pre-stream chat JSON where authored; configured gateway message-only alternative is separately labeled. No NDJSON or cookie clearing. Authored ordinary error adds no nosniff header. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Pre-stream chat JSON where authored; configured gateway message-only alternative is separately labeled. No NDJSON or cookie clearing. Authored ordinary error adds no nosniff header. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Pre-stream chat JSON where authored; configured gateway message-only alternative is separately labeled. No NDJSON or cookie clearing. Authored ordinary error adds no nosniff header. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ChatHttp503"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "CONFIGURATION_ERROR-0": {
+                    "value": {
+                      "error": {
+                        "code": "CONFIGURATION_ERROR",
+                        "message": "Chat is not available in this environment."
+                      },
+                      "correlationId": "h04_documentation_invocation_01"
+                    },
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store"
+                    },
+                    "summary": "Ordinary JSON before stream creation; no application cookie change."
+                  },
+                  "CONFIGURATION_ERROR-1": {
+                    "value": {
+                      "error": {
+                        "code": "CONFIGURATION_ERROR",
+                        "message": "The investigation runtime is not available."
+                      },
+                      "correlationId": "h04_documentation_invocation_01"
+                    },
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store"
+                    },
+                    "summary": "Ordinary JSON before stream creation; no application cookie change."
+                  },
+                  "STORAGE_ERROR-2": {
+                    "value": {
+                      "error": {
+                        "code": "STORAGE_ERROR",
+                        "message": "Conversation state could not be processed safely."
+                      },
+                      "correlationId": "h04_documentation_invocation_01"
+                    },
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store"
+                    },
+                    "summary": "Ordinary JSON before stream creation; no application cookie change."
+                  },
+                  "SERVICE_ERROR-3": {
+                    "value": {
+                      "error": {
+                        "code": "SERVICE_ERROR",
+                        "message": "The investigation could not complete. Retry using the same turn identifier."
+                      },
+                      "correlationId": "h04_documentation_invocation_01"
+                    },
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store"
+                    },
+                    "summary": "Ordinary JSON before stream creation; no application cookie change."
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Pre-stream chat JSON where authored; configured gateway message-only alternative is separately labeled. No NDJSON or cookie clearing. Authored ordinary error adds no nosniff header. Other intermediaries may differ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ChatHttp504"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "TURN_TIMED_OUT-0": {
+                    "value": {
+                      "error": {
+                        "code": "TURN_TIMED_OUT",
+                        "message": "The investigation reached its time limit."
+                      },
+                      "correlationId": "h04_documentation_invocation_01"
+                    },
+                    "x-producer": "Chat orchestrator Lambda",
+                    "x-response-headers": {
+                      "Content-Type": "application/json; charset=utf-8",
+                      "Cache-Control": "no-store"
+                    },
+                    "summary": "Ordinary JSON before stream creation; no application cookie change."
+                  },
+                  "gatewayError": {
+                    "summary": "Configured gateway rejection at this explicit status; no authored BFF result or cookie effect.",
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unlisted configured gateway 4xx/5xx only; explicit statuses take precedence. WAF, CloudFront, integration/transport failures can differ or have no JSON.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "gatewayDenial": {
+                    "value": {
+                      "message": "Request could not be authorized or processed."
+                    },
+                    "x-producer": "API Gateway",
+                    "x-response-headers": {
+                      "Cache-Control": "no-store",
+                      "X-Content-Type-Options": "nosniff",
+                      "Content-Type": "application/json"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "Shell",
+            "label": "Inert initial chat observation; no execution, retries or redirect following",
+            "source": "curl --request POST 'https://soc-bot-api.invalid/api/chat' \\\n  --header 'Origin: https://soc-bot-api.invalid' \\\n  --header 'Accept: application/x-ndjson' \\\n  --header 'Content-Type: application/json' \\\n  --header 'Cookie: __Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD' \\\n  --header 'X-Soc-Bot-Expected-User: h04_documentation_user' \\\n  --header 'Sec-Fetch-Site: same-origin' \\\n  --header 'Sec-Fetch-Mode: cors' \\\n  --header 'Sec-Fetch-Dest: empty' \\\n  --data '{\"turnId\":\"a04a0001-0000-4000-8000-000000000001\",\"message\":\"Review the synthetic WAF window.\\nExplain the evidence limitations.\"}'"
+          }
+        ],
+        "x-reference": {
+          "proof": "Distribution proof and current BFF session at exact-route authorizer. Handler validates admitted account/stage/method/principal and expected-user; store independently enforces ownership, exact message, terminal/latest/failure and lease policy. IDs never grant authority.",
+          "returns": "HTTP 200 NDJSON only after begin. Acquired conversation includes attemptId; replay has no new attempt. complete follows confirmed saved response/replay with replayed/truncated flags. error stays HTTP 200 after wrapping. EOF without terminal is incomplete delivery, not cancellation; retryability alone does not authorize resubmission."
+        },
+        "x-public-events": {
+          "conversation": "ChatConversationEvent",
+          "heartbeat": "ChatHeartbeatEvent",
+          "activity": "ChatActivityEvent",
+          "text_delta": "ChatTextEvent",
+          "complete": "ChatCompleteEvent",
+          "error": "ChatErrorEvent"
+        },
+        "x-individual-record-examples": [
+          {
+            "type": "conversation",
+            "conversationId": "1393ca2d-6f2b-80b7-bc0d-a91a87ba5932",
+            "turnId": "a04a0001-0000-4000-8000-000000000001",
+            "attemptId": "b04a0001-0000-4000-8000-000000000001"
+          },
+          {
+            "type": "conversation",
+            "conversationId": "1393ca2d-6f2b-80b7-bc0d-a91a87ba5932",
+            "turnId": "a04a0001-0000-4000-8000-000000000001"
+          },
+          {
+            "type": "heartbeat",
+            "turnId": "a04a0001-0000-4000-8000-000000000001",
+            "stage": "processing"
+          },
+          {
+            "type": "activity",
+            "stage": "investigating"
+          },
+          {
+            "type": "activity",
+            "stage": "finalizing"
+          },
+          {
+            "type": "activity",
+            "stage": "thinking"
+          },
+          {
+            "type": "activity",
+            "stage": "summarizing"
+          },
+          {
+            "type": "activity",
+            "stage": "cancelling"
+          },
+          {
+            "type": "activity",
+            "stage": "query_started",
+            "operation": "describe_table",
+            "table": "waf_events"
+          },
+          {
+            "type": "activity",
+            "stage": "query_completed",
+            "operation": "describe_table",
+            "table": "waf_events",
+            "rowsReturned": 0
+          },
+          {
+            "type": "activity",
+            "stage": "rag_started",
+            "operation": "describe_documents",
+            "toolUseId": "h04_doc_tool",
+            "toolName": "describe_documents",
+            "requestedSections": 0
+          },
+          {
+            "type": "activity",
+            "stage": "rag_completed",
+            "operation": "describe_documents",
+            "toolUseId": "h04_doc_tool",
+            "toolName": "describe_documents",
+            "documentsReturned": 1,
+            "sectionsReturned": 0
+          },
+          {
+            "type": "activity",
+            "stage": "rag_started",
+            "operation": "retrieve_sections",
+            "toolUseId": "h04_doc_tool",
+            "toolName": "retrieve_sections",
+            "documentId": "h04-documentation-playbook",
+            "requestedSections": 1
+          },
+          {
+            "type": "activity",
+            "stage": "rag_completed",
+            "operation": "retrieve_sections",
+            "toolUseId": "h04_doc_tool",
+            "toolName": "retrieve_sections",
+            "documentId": "h04-documentation-playbook",
+            "documentsReturned": 1,
+            "sectionsReturned": 1
+          },
+          {
+            "type": "activity",
+            "stage": "tool_request_rejected",
+            "toolUseId": "h04_doc_tool",
+            "toolName": "describe_documents",
+            "code": "INVALID_TOOL_INPUT",
+            "message": "Playbook discovery request rejected."
+          },
+          {
+            "type": "activity",
+            "stage": "tool_not_executed",
+            "toolUseId": "h04_doc_tool",
+            "toolName": "query_events",
+            "code": "NOT_EXECUTED",
+            "message": "Tool call was not executed under the current turn policy."
+          },
+          {
+            "type": "activity",
+            "stage": "tool_error",
+            "toolUseId": "h04_doc_tool",
+            "toolName": "query_events",
+            "code": "QUERY_FAILED",
+            "message": "Query service reported a query failure."
+          },
+          {
+            "type": "activity",
+            "stage": "tool_invocation_failed",
+            "toolUseId": "h04_doc_tool",
+            "toolName": "query_events",
+            "code": "QUERY_INVOCATION_FAILED",
+            "message": "Query service could not be reached or completed; execution could not be confirmed."
+          },
+          {
+            "type": "activity",
+            "stage": "tool_response_invalid",
+            "toolUseId": "h04_doc_tool",
+            "toolName": "query_events",
+            "code": "TOOL_RESPONSE_INVALID",
+            "message": "Tool response could not be safely validated."
+          },
+          {
+            "type": "text_delta",
+            "text": "Synthetic finding: two illustrative WAF records matched the bounded window.\n"
+          },
+          {
+            "type": "complete",
+            "conversationId": "1393ca2d-6f2b-80b7-bc0d-a91a87ba5932",
+            "replayed": false,
+            "truncated": false,
+            "turnId": "a04a0001-0000-4000-8000-000000000001"
+          },
+          {
+            "type": "error",
+            "conversationId": "1393ca2d-6f2b-80b7-bc0d-a91a87ba5932",
+            "code": "TURN_CANCELLED",
+            "message": "The investigation was cancelled.",
+            "retryable": false,
+            "correlationId": "h04_documentation_invocation_01",
+            "turnId": "a04a0001-0000-4000-8000-000000000001"
+          }
+        ],
+        "x-query-parameter-behavior": "No defined query inputs; current chat ingress/parser do not explicitly reject query maps. Do not import password-route noParameters assumptions.",
+        "x-media-type-boundary": "First-party sender uses application/json and Gateway has that model. Chat Lambda parses JSON text without an independent MIME check; no universal 415 promise."
+      }
     }
   },
   "components": {
@@ -8466,6 +9524,1664 @@
             "pattern": "^[A-Za-z0-9_-]{1,128}$"
           }
         }
+      },
+      "ChatTurnRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "turnId",
+          "message"
+        ],
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Optional owned conversation. Omit for a new initial turn; server derives a stable UUID from table/owner/turn for exact initial retries. Not identity proof."
+          },
+          "turnId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Required logical turn UUID; preserve exactly on retry/replay. Server attempt ID never belongs in this body."
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8192,
+            "pattern": "\\S",
+            "description": "Nonblank original text, preserved without trimming/newline normalization. Runtime limit: 8192 UTF-16 units; schema code-point bound is necessary, not equivalent.",
+            "x-maxUtf16Units": 8192
+          }
+        },
+        "x-maxEncodedBodyUtf8Bytes": 32768,
+        "x-retry": "No retry/revision/attempt/proof flag. Preserve original turnId/message and initial omission or canonical explicit conversationId. Server revalidates ownership, original message, terminal/latest/failure eligibility and lease; H06 preparation/Stop are separate."
+      },
+      "ChatAcquiredConversation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "conversationId",
+          "turnId",
+          "attemptId"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "conversation"
+          },
+          "conversationId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "turnId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Installed shared Zod UUID grammar, including nil/max alternatives. Gateway pattern is less restrictive; runtime validation applies."
+          },
+          "attemptId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Installed shared Zod UUID grammar, including nil/max alternatives. Gateway pattern is less restrictive; runtime validation applies."
+          }
+        },
+        "description": "After durable begin acquisition; attemptId identifies a server attempt, not authentication."
+      },
+      "ChatReplayConversation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "conversationId",
+          "turnId"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "conversation"
+          },
+          "conversationId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "turnId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Installed shared Zod UUID grammar, including nil/max alternatives. Gateway pattern is less restrictive; runtime validation applies."
+          }
+        },
+        "description": "Completed replay has no acquired attemptId; absent, not null."
+      },
+      "ChatConversationEvent": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ChatAcquiredConversation"
+          },
+          {
+            "$ref": "#/components/schemas/ChatReplayConversation"
+          }
+        ],
+        "description": "First queued public record after begin; attemptId presence distinguishes acquisition from completed replay.",
+        "examples": [
+          {
+            "type": "conversation",
+            "conversationId": "1393ca2d-6f2b-80b7-bc0d-a91a87ba5932",
+            "turnId": "a04a0001-0000-4000-8000-000000000001",
+            "attemptId": "b04a0001-0000-4000-8000-000000000001"
+          },
+          {
+            "type": "conversation",
+            "conversationId": "1393ca2d-6f2b-80b7-bc0d-a91a87ba5932",
+            "turnId": "a04a0001-0000-4000-8000-000000000001"
+          }
+        ]
+      },
+      "ChatHeartbeatEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "turnId",
+          "stage"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "heartbeat"
+          },
+          "turnId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Installed shared Zod UUID grammar, including nil/max alternatives. Gateway pattern is less restrictive; runtime validation applies."
+          },
+          "stage": {
+            "type": "string",
+            "const": "processing"
+          }
+        },
+        "description": "Idle heartbeat at the 15000 ms interval when idle long enough; not model/query progress or persistence proof.",
+        "examples": [
+          {
+            "type": "heartbeat",
+            "turnId": "a04a0001-0000-4000-8000-000000000001",
+            "stage": "processing"
+          }
+        ]
+      },
+      "ChatTextEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "text"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "text_delta"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32768,
+            "description": "Public fragment or saved replay answer. Assembly is capped at 32768 UTF-8 bytes; no per-delta IDs. Embedded newlines are JSON escapes."
+          }
+        },
+        "examples": [
+          {
+            "type": "text_delta",
+            "text": "Synthetic finding: two illustrative WAF records matched the bounded window.\n"
+          }
+        ]
+      },
+      "ChatPhaseActivity": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "stage"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "activity"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "investigating",
+              "finalizing",
+              "thinking",
+              "summarizing",
+              "cancelling"
+            ]
+          }
+        },
+        "description": "Loop/compaction/thinking/cancellation progress. No private reasoning or signatures."
+      },
+      "ChatQueryStartedActivity": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "stage",
+          "operation",
+          "table"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "activity"
+          },
+          "stage": {
+            "type": "string",
+            "const": "query_started"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "describe_table",
+              "query_events",
+              "aggregate_events"
+            ]
+          },
+          "table": {
+            "type": "string",
+            "enum": [
+              "application_events",
+              "waf_events",
+              "vpc_flow_events",
+              "cloudtrail_events"
+            ]
+          }
+        },
+        "description": "Query progress only; descriptions report zero rows. Counts are not event evidence or whole-turn persistence."
+      },
+      "ChatQueryCompletedActivity": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "stage",
+          "operation",
+          "table",
+          "rowsReturned"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "activity"
+          },
+          "stage": {
+            "type": "string",
+            "const": "query_completed"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "describe_table",
+              "query_events",
+              "aggregate_events"
+            ]
+          },
+          "table": {
+            "type": "string",
+            "enum": [
+              "application_events",
+              "waf_events",
+              "vpc_flow_events",
+              "cloudtrail_events"
+            ]
+          },
+          "rowsReturned": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "description": "Query progress only; descriptions report zero rows. Counts are not event evidence or whole-turn persistence."
+      },
+      "ChatRagStartedActivity": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "stage",
+          "operation",
+          "toolUseId",
+          "toolName",
+          "requestedSections"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "activity"
+          },
+          "stage": {
+            "type": "string",
+            "const": "rag_started"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "describe_documents",
+              "describe_document",
+              "retrieve_sections"
+            ]
+          },
+          "toolUseId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Current model IDs use at most 64 safe ASCII characters; retained validated tool records have a separate 128-unit bound. No arguments/results."
+          },
+          "toolName": {
+            "type": "string",
+            "enum": [
+              "describe_documents",
+              "describe_document",
+              "retrieve_sections"
+            ]
+          },
+          "documentId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+          },
+          "requestedSections": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "operation": {
+                  "type": "string",
+                  "const": "describe_documents"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "toolName": {
+                  "type": "string",
+                  "const": "describe_documents"
+                }
+              },
+              "not": {
+                "required": [
+                  "documentId"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "operation": {
+                  "type": "string",
+                  "const": "describe_document"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "toolName": {
+                  "type": "string",
+                  "const": "describe_document"
+                }
+              },
+              "required": [
+                "documentId"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "operation": {
+                  "type": "string",
+                  "const": "retrieve_sections"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "toolName": {
+                  "type": "string",
+                  "const": "retrieve_sections"
+                }
+              },
+              "required": [
+                "documentId"
+              ]
+            }
+          }
+        ],
+        "description": "documentId appears only for document-specific operations; counts are metadata, not procedures or a terminal answer."
+      },
+      "ChatRagCompletedActivity": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "stage",
+          "operation",
+          "toolUseId",
+          "toolName",
+          "documentsReturned",
+          "sectionsReturned"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "activity"
+          },
+          "stage": {
+            "type": "string",
+            "const": "rag_completed"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "describe_documents",
+              "describe_document",
+              "retrieve_sections"
+            ]
+          },
+          "toolUseId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Current model IDs use at most 64 safe ASCII characters; retained validated tool records have a separate 128-unit bound. No arguments/results."
+          },
+          "toolName": {
+            "type": "string",
+            "enum": [
+              "describe_documents",
+              "describe_document",
+              "retrieve_sections"
+            ]
+          },
+          "documentId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+          },
+          "documentsReturned": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "sectionsReturned": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "operation": {
+                  "type": "string",
+                  "const": "describe_documents"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "toolName": {
+                  "type": "string",
+                  "const": "describe_documents"
+                }
+              },
+              "not": {
+                "required": [
+                  "documentId"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "operation": {
+                  "type": "string",
+                  "const": "describe_document"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "toolName": {
+                  "type": "string",
+                  "const": "describe_document"
+                }
+              },
+              "required": [
+                "documentId"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "operation": {
+                  "type": "string",
+                  "const": "retrieve_sections"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "toolName": {
+                  "type": "string",
+                  "const": "retrieve_sections"
+                }
+              },
+              "required": [
+                "documentId"
+              ]
+            }
+          }
+        ],
+        "description": "documentId appears only for document-specific operations; counts are metadata, not procedures or a terminal answer."
+      },
+      "ChatToolOutcomeActivity": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "stage",
+          "toolUseId",
+          "toolName",
+          "code",
+          "message"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "activity"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "tool_request_rejected",
+              "tool_not_executed",
+              "tool_error",
+              "tool_invocation_failed",
+              "tool_response_invalid"
+            ]
+          },
+          "toolUseId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Current model IDs use at most 64 safe ASCII characters; retained validated tool records have a separate 128-unit bound. No arguments/results."
+          },
+          "toolName": {
+            "type": "string",
+            "enum": [
+              "describe_table",
+              "query_events",
+              "aggregate_events",
+              "describe_documents",
+              "describe_document",
+              "retrieve_sections",
+              "unsupported"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "INVALID_INPUT",
+              "DOCUMENT_NOT_FOUND",
+              "SECTION_NOT_FOUND",
+              "RESULT_TOO_LARGE",
+              "CONFIGURATION_ERROR",
+              "CORPUS_INVALID",
+              "CORPUS_UNAVAILABLE",
+              "READ_TIMEOUT",
+              "READ_FAILED",
+              "INTERNAL_ERROR",
+              "INVALID_TOOL",
+              "INVALID_TOOL_INPUT",
+              "TOOL_LIMIT_REACHED",
+              "FINALIZATION_REQUIRED",
+              "NOT_EXECUTED",
+              "QUERY_FAILED",
+              "QUERY_CANCELLED",
+              "QUERY_NOT_FOUND",
+              "SERVICE_ERROR",
+              "QUERY_INVOCATION_FAILED",
+              "RAG_INVOCATION_FAILED",
+              "TOOL_RESPONSE_INVALID"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "enum": [
+              "Playbook discovery request rejected.",
+              "Tool request rejected before invocation.",
+              "Tool call was not executed under the current turn policy.",
+              "Playbook service could not be reached or completed; execution could not be confirmed.",
+              "Query service could not be reached or completed; execution could not be confirmed.",
+              "Tool response could not be safely validated.",
+              "Requested playbook was not found.",
+              "Requested playbook sections were not found.",
+              "Query service reported a query failure.",
+              "The query reached a confirmed cancelled state.",
+              "Playbook service returned an application error.",
+              "Query service returned an application error."
+            ]
+          }
+        },
+        "description": "Fixed safe progress/error classification after its applicable persistence step; no private tool result. A failed/rejected tool need not terminate the public stream."
+      },
+      "ChatActivityEvent": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ChatPhaseActivity"
+          },
+          {
+            "$ref": "#/components/schemas/ChatQueryStartedActivity"
+          },
+          {
+            "$ref": "#/components/schemas/ChatQueryCompletedActivity"
+          },
+          {
+            "$ref": "#/components/schemas/ChatRagStartedActivity"
+          },
+          {
+            "$ref": "#/components/schemas/ChatRagCompletedActivity"
+          },
+          {
+            "$ref": "#/components/schemas/ChatToolOutcomeActivity"
+          }
+        ],
+        "examples": [
+          {
+            "type": "activity",
+            "stage": "investigating"
+          },
+          {
+            "type": "activity",
+            "stage": "finalizing"
+          },
+          {
+            "type": "activity",
+            "stage": "thinking"
+          },
+          {
+            "type": "activity",
+            "stage": "summarizing"
+          },
+          {
+            "type": "activity",
+            "stage": "cancelling"
+          },
+          {
+            "type": "activity",
+            "stage": "query_started",
+            "operation": "describe_table",
+            "table": "waf_events"
+          },
+          {
+            "type": "activity",
+            "stage": "query_completed",
+            "operation": "describe_table",
+            "table": "waf_events",
+            "rowsReturned": 0
+          },
+          {
+            "type": "activity",
+            "stage": "rag_started",
+            "operation": "describe_documents",
+            "toolUseId": "h04_doc_tool",
+            "toolName": "describe_documents",
+            "requestedSections": 0
+          },
+          {
+            "type": "activity",
+            "stage": "rag_completed",
+            "operation": "describe_documents",
+            "toolUseId": "h04_doc_tool",
+            "toolName": "describe_documents",
+            "documentsReturned": 1,
+            "sectionsReturned": 0
+          },
+          {
+            "type": "activity",
+            "stage": "rag_started",
+            "operation": "retrieve_sections",
+            "toolUseId": "h04_doc_tool",
+            "toolName": "retrieve_sections",
+            "documentId": "h04-documentation-playbook",
+            "requestedSections": 1
+          },
+          {
+            "type": "activity",
+            "stage": "rag_completed",
+            "operation": "retrieve_sections",
+            "toolUseId": "h04_doc_tool",
+            "toolName": "retrieve_sections",
+            "documentId": "h04-documentation-playbook",
+            "documentsReturned": 1,
+            "sectionsReturned": 1
+          },
+          {
+            "type": "activity",
+            "stage": "tool_request_rejected",
+            "toolUseId": "h04_doc_tool",
+            "toolName": "describe_documents",
+            "code": "INVALID_TOOL_INPUT",
+            "message": "Playbook discovery request rejected."
+          },
+          {
+            "type": "activity",
+            "stage": "tool_not_executed",
+            "toolUseId": "h04_doc_tool",
+            "toolName": "query_events",
+            "code": "NOT_EXECUTED",
+            "message": "Tool call was not executed under the current turn policy."
+          },
+          {
+            "type": "activity",
+            "stage": "tool_error",
+            "toolUseId": "h04_doc_tool",
+            "toolName": "query_events",
+            "code": "QUERY_FAILED",
+            "message": "Query service reported a query failure."
+          },
+          {
+            "type": "activity",
+            "stage": "tool_invocation_failed",
+            "toolUseId": "h04_doc_tool",
+            "toolName": "query_events",
+            "code": "QUERY_INVOCATION_FAILED",
+            "message": "Query service could not be reached or completed; execution could not be confirmed."
+          },
+          {
+            "type": "activity",
+            "stage": "tool_response_invalid",
+            "toolUseId": "h04_doc_tool",
+            "toolName": "query_events",
+            "code": "TOOL_RESPONSE_INVALID",
+            "message": "Tool response could not be safely validated."
+          }
+        ]
+      },
+      "ChatCompleteEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "conversationId",
+          "replayed",
+          "truncated",
+          "turnId"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "complete"
+          },
+          "conversationId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "turnId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Installed shared Zod UUID grammar, including nil/max alternatives. Gateway pattern is less restrictive; runtime validation applies."
+          }
+        },
+        "description": "After confirmed saved assistant response or validated replay. truncated follows stop_reason=max_tokens; replay does not continue it. Delivery can still fail.",
+        "examples": [
+          {
+            "type": "complete",
+            "conversationId": "1393ca2d-6f2b-80b7-bc0d-a91a87ba5932",
+            "replayed": false,
+            "truncated": false,
+            "turnId": "a04a0001-0000-4000-8000-000000000001"
+          }
+        ]
+      },
+      "ChatCancelledEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "conversationId",
+          "code",
+          "message",
+          "retryable",
+          "correlationId",
+          "turnId"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "error"
+          },
+          "conversationId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "code": {
+            "type": "string",
+            "const": "TURN_CANCELLED"
+          },
+          "message": {
+            "type": "string",
+            "const": "The investigation was cancelled."
+          },
+          "retryable": {
+            "type": "boolean",
+            "const": false
+          },
+          "correlationId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "turnId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Installed shared Zod UUID grammar, including nil/max alternatives. Gateway pattern is less restrictive; runtime validation applies."
+          }
+        },
+        "description": "Confirmed logical terminal persistence, not a complete event or proof all remote query work terminated. Acquired stream has a known conversationId."
+      },
+      "ChatFailureEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "code",
+          "message",
+          "retryable",
+          "correlationId",
+          "turnId"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "error"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "not": {
+              "type": "string",
+              "const": "TURN_CANCELLED"
+            }
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024,
+            "description": "Authored safe message; exact branch text retained in examples. No provider diagnostics or private payloads."
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "correlationId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,128}$",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "turnId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Installed shared Zod UUID grammar, including nil/max alternatives. Gateway pattern is less restrictive; runtime validation applies."
+          }
+        },
+        "description": "HTTP remains 200. Codes/messages/retryability depend on publicError and outcome/control persistence. Non-cancellation errors omit conversationId."
+      },
+      "ChatErrorEvent": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ChatCancelledEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ChatFailureEvent"
+          }
+        ],
+        "examples": [
+          {
+            "type": "error",
+            "conversationId": "1393ca2d-6f2b-80b7-bc0d-a91a87ba5932",
+            "code": "TURN_CANCELLED",
+            "message": "The investigation was cancelled.",
+            "retryable": false,
+            "correlationId": "h04_documentation_invocation_01",
+            "turnId": "a04a0001-0000-4000-8000-000000000001"
+          }
+        ]
+      },
+      "ChatStreamRecord": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ChatConversationEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ChatHeartbeatEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ChatActivityEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ChatTextEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ChatCompleteEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ChatErrorEvent"
+          }
+        ],
+        "description": "One NDJSON record only; not a validator for a whole stream, chunk schedule, record order, cumulative size or persistence."
+      },
+      "ChatHttp400": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "correlationId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "const": "INVALID_INPUT"
+                  },
+                  "message": {
+                    "type": "string",
+                    "const": "Expected a bounded JSON request body."
+                  }
+                }
+              },
+              "correlationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "correlationId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "const": "INVALID_INPUT"
+                  },
+                  "message": {
+                    "type": "string",
+                    "const": "Invalid chat request fields."
+                  }
+                }
+              },
+              "correlationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "correlationId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "const": "INVALID_INPUT"
+                  },
+                  "message": {
+                    "type": "string",
+                    "const": "Invalid authentication request."
+                  }
+                }
+              },
+              "correlationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "correlationId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "const": "INVALID_INPUT"
+                  },
+                  "message": {
+                    "type": "string",
+                    "const": "Conversation exceeds the supported request or history limits."
+                  }
+                }
+              },
+              "correlationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "correlationId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "const": "HISTORY_LIMIT"
+                  },
+                  "message": {
+                    "type": "string",
+                    "const": "Conversation exceeds the supported request or history limits."
+                  }
+                }
+              },
+              "correlationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "correlationId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "const": "CONTEXT_LIMIT"
+                  },
+                  "message": {
+                    "type": "string",
+                    "const": "Conversation exceeds the supported request or history limits."
+                  }
+                }
+              },
+              "correlationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          }
+        ],
+        "description": "Ordinary pre-stream chat JSON with correlationId, never auth requestId. retryable is present only for ACCOUNT_CONTEXT_CHANGED and is false."
+      },
+      "ChatHttp401": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "correlationId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "const": "UNAUTHORIZED"
+                  },
+                  "message": {
+                    "type": "string",
+                    "const": "Authentication required."
+                  }
+                }
+              },
+              "correlationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          }
+        ],
+        "description": "Ordinary pre-stream chat JSON with correlationId, never auth requestId. retryable is present only for ACCOUNT_CONTEXT_CHANGED and is false."
+      },
+      "ChatHttp404": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "correlationId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "const": "NOT_FOUND"
+                  },
+                  "message": {
+                    "type": "string",
+                    "const": "Conversation is unavailable."
+                  }
+                }
+              },
+              "correlationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          }
+        ],
+        "description": "Ordinary pre-stream chat JSON with correlationId, never auth requestId. retryable is present only for ACCOUNT_CONTEXT_CHANGED and is false."
+      },
+      "ChatHttp409": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "correlationId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "const": "TURN_IN_PROGRESS"
+                  },
+                  "message": {
+                    "type": "string",
+                    "const": "Conversation turn cannot be accepted in its current state."
+                  }
+                }
+              },
+              "correlationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "correlationId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "const": "CONVERSATION_BUSY"
+                  },
+                  "message": {
+                    "type": "string",
+                    "const": "Conversation turn cannot be accepted in its current state."
+                  }
+                }
+              },
+              "correlationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "correlationId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "const": "TURN_CONFLICT"
+                  },
+                  "message": {
+                    "type": "string",
+                    "const": "Conversation turn cannot be accepted in its current state."
+                  }
+                }
+              },
+              "correlationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "correlationId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "const": "TURN_TERMINAL"
+                  },
+                  "message": {
+                    "type": "string",
+                    "const": "Conversation turn cannot be accepted in its current state."
+                  }
+                }
+              },
+              "correlationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "correlationId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "const": "LEASE_LOST"
+                  },
+                  "message": {
+                    "type": "string",
+                    "const": "Conversation turn cannot be accepted in its current state."
+                  }
+                }
+              },
+              "correlationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "correlationId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "const": "TURN_CANCEL_REQUESTED"
+                  },
+                  "message": {
+                    "type": "string",
+                    "const": "Cancellation was requested."
+                  }
+                }
+              },
+              "correlationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "correlationId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message",
+                  "retryable"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "const": "ACCOUNT_CONTEXT_CHANGED"
+                  },
+                  "message": {
+                    "type": "string",
+                    "const": "The browser account context changed. Check your session before continuing."
+                  },
+                  "retryable": {
+                    "type": "boolean",
+                    "const": false
+                  }
+                }
+              },
+              "correlationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          }
+        ],
+        "description": "Ordinary pre-stream chat JSON with correlationId, never auth requestId. retryable is present only for ACCOUNT_CONTEXT_CHANGED and is false."
+      },
+      "ChatHttp503": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "correlationId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "const": "CONFIGURATION_ERROR"
+                  },
+                  "message": {
+                    "type": "string",
+                    "const": "Chat is not available in this environment."
+                  }
+                }
+              },
+              "correlationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "correlationId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "const": "CONFIGURATION_ERROR"
+                  },
+                  "message": {
+                    "type": "string",
+                    "const": "The investigation runtime is not available."
+                  }
+                }
+              },
+              "correlationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "correlationId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "const": "STORAGE_ERROR"
+                  },
+                  "message": {
+                    "type": "string",
+                    "const": "Conversation state could not be processed safely."
+                  }
+                }
+              },
+              "correlationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "correlationId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "const": "SERVICE_ERROR"
+                  },
+                  "message": {
+                    "type": "string",
+                    "const": "The investigation could not complete. Retry using the same turn identifier."
+                  }
+                }
+              },
+              "correlationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          }
+        ],
+        "description": "Ordinary pre-stream chat JSON with correlationId, never auth requestId. retryable is present only for ACCOUNT_CONTEXT_CHANGED and is false."
+      },
+      "ChatHttp504": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "error",
+              "correlationId"
+            ],
+            "properties": {
+              "error": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "const": "TURN_TIMED_OUT"
+                  },
+                  "message": {
+                    "type": "string",
+                    "const": "The investigation reached its time limit."
+                  }
+                }
+              },
+              "correlationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          }
+        ],
+        "description": "Ordinary pre-stream chat JSON with correlationId, never auth requestId. retryable is present only for ACCOUNT_CONTEXT_CHANGED and is false."
       }
     },
     "headers": {
@@ -9747,6 +12463,394 @@
           "currentPassword": "DOCUMENTATION-ONLY-CURRENT-PASSWORD"
         }
       }
+    },
+    {
+      "name": "New investigation",
+      "operationId": "submitChatTurn",
+      "x-producer": "Chat orchestrator Lambda",
+      "note": "Fresh initial admission, one illustrative query and confirmed assistant persistence. Fictional table/owner/turn derive the example conversation UUID; no live evidence/model output. All identifiers, source references and answer text are documentation fiction; independent branches unless explicitly correlated. No actual model response or record.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/chat",
+        "headers": {
+          "Origin": "https://soc-bot-api.invalid",
+          "Accept": "application/x-ndjson",
+          "Content-Type": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h04_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        },
+        "body": {
+          "turnId": "a04a0001-0000-4000-8000-000000000001",
+          "message": "Review the synthetic WAF window.\nExplain the evidence limitations."
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/x-ndjson; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": "{\"type\":\"conversation\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"turnId\":\"a04a0001-0000-4000-8000-000000000001\",\"attemptId\":\"b04a0001-0000-4000-8000-000000000001\"}\n{\"type\":\"activity\",\"stage\":\"investigating\"}\n{\"type\":\"activity\",\"stage\":\"thinking\"}\n{\"type\":\"activity\",\"stage\":\"query_started\",\"operation\":\"query_events\",\"table\":\"waf_events\"}\n{\"type\":\"activity\",\"stage\":\"query_completed\",\"operation\":\"query_events\",\"table\":\"waf_events\",\"rowsReturned\":2}\n{\"type\":\"activity\",\"stage\":\"investigating\"}\n{\"type\":\"text_delta\",\"text\":\"Synthetic finding: two illustrative WAF records matched the bounded window.\\n\"}\n{\"type\":\"text_delta\",\"text\":\"Evidence references H04-DOC-WAF-A and H04-DOC-WAF-B are invented. These records alone do not prove exploitation.\"}\n{\"type\":\"complete\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"replayed\":false,\"truncated\":false,\"turnId\":\"a04a0001-0000-4000-8000-000000000001\"}\n"
+      },
+      "x-completeness": "complete"
+    },
+    {
+      "name": "Continuation",
+      "operationId": "submitChatTurn",
+      "x-producer": "Chat orchestrator Lambda",
+      "note": "New turn in the same owned conversation; server-owned history, never caller-supplied transcript. All identifiers, source references and answer text are documentation fiction; independent branches unless explicitly correlated. No actual model response or record.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/chat",
+        "headers": {
+          "Origin": "https://soc-bot-api.invalid",
+          "Accept": "application/x-ndjson",
+          "Content-Type": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h04_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        },
+        "body": {
+          "turnId": "a04a0002-0000-4000-8000-000000000002",
+          "message": "Explain what the illustrative WAF evidence cannot prove.",
+          "conversationId": "1393ca2d-6f2b-80b7-bc0d-a91a87ba5932"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/x-ndjson; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": "{\"type\":\"conversation\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"turnId\":\"a04a0002-0000-4000-8000-000000000002\",\"attemptId\":\"b04a0002-0000-4000-8000-000000000002\"}\n{\"type\":\"activity\",\"stage\":\"investigating\"}\n{\"type\":\"text_delta\",\"text\":\"Synthetic limitation: WAF records do not independently establish application impact.\"}\n{\"type\":\"complete\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"replayed\":false,\"truncated\":false,\"turnId\":\"a04a0002-0000-4000-8000-000000000002\"}\n"
+      },
+      "x-completeness": "complete"
+    },
+    {
+      "name": "Completed replay",
+      "operationId": "submitChatTurn",
+      "x-producer": "Chat orchestrator Lambda",
+      "note": "Exact initial retry resolves the stable conversation. No acquired attempt, new model/tool invocation or duplicate user event; replay does not continue the answer. All identifiers, source references and answer text are documentation fiction; independent branches unless explicitly correlated. No actual model response or record.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/chat",
+        "headers": {
+          "Origin": "https://soc-bot-api.invalid",
+          "Accept": "application/x-ndjson",
+          "Content-Type": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h04_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        },
+        "body": {
+          "turnId": "a04a0001-0000-4000-8000-000000000001",
+          "message": "Review the synthetic WAF window.\nExplain the evidence limitations."
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/x-ndjson; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": "{\"type\":\"conversation\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"turnId\":\"a04a0001-0000-4000-8000-000000000001\"}\n{\"type\":\"text_delta\",\"text\":\"Synthetic finding: two illustrative WAF records matched the bounded window.\\nEvidence references H04-DOC-WAF-A and H04-DOC-WAF-B are invented. These records alone do not prove exploitation.\"}\n{\"type\":\"complete\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"replayed\":true,\"truncated\":false,\"turnId\":\"a04a0001-0000-4000-8000-000000000001\"}\n"
+      },
+      "x-completeness": "complete"
+    },
+    {
+      "name": "Eligible failed-turn retry",
+      "operationId": "submitChatTurn",
+      "x-producer": "Chat orchestrator Lambda",
+      "note": "Alternative to the model-failure branch, not another attempt after normal success. Exact original message/turn; eligibility/lease/ownership revalidated. No retry proof fields. All identifiers, source references and answer text are documentation fiction; independent branches unless explicitly correlated. No actual model response or record.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/chat",
+        "headers": {
+          "Origin": "https://soc-bot-api.invalid",
+          "Accept": "application/x-ndjson",
+          "Content-Type": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h04_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        },
+        "body": {
+          "turnId": "a04a0001-0000-4000-8000-000000000001",
+          "message": "Review the synthetic WAF window.\nExplain the evidence limitations.",
+          "conversationId": "1393ca2d-6f2b-80b7-bc0d-a91a87ba5932"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/x-ndjson; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": "{\"type\":\"conversation\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"turnId\":\"a04a0001-0000-4000-8000-000000000001\",\"attemptId\":\"b04a0003-0000-4000-8000-000000000003\"}\n{\"type\":\"activity\",\"stage\":\"investigating\"}\n{\"type\":\"text_delta\",\"text\":\"Synthetic retry answer after a confirmed retryable failure.\"}\n{\"type\":\"complete\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"replayed\":false,\"truncated\":false,\"turnId\":\"a04a0001-0000-4000-8000-000000000001\"}\n"
+      },
+      "x-completeness": "complete"
+    },
+    {
+      "name": "Confirmed logical cancellation",
+      "operationId": "submitChatTurn",
+      "x-producer": "Chat orchestrator Lambda",
+      "note": "Independent branch after an owner-bound exact-attempt Stop outside this exchange. Logical cancellation persisted; not proof every remote query stopped. All identifiers, source references and answer text are documentation fiction; independent branches unless explicitly correlated. No actual model response or record.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/chat",
+        "headers": {
+          "Origin": "https://soc-bot-api.invalid",
+          "Accept": "application/x-ndjson",
+          "Content-Type": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h04_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        },
+        "body": {
+          "turnId": "a04a0004-0000-4000-8000-000000000004",
+          "message": "Review this separate synthetic cancellation branch.",
+          "conversationId": "1393ca2d-6f2b-80b7-bc0d-a91a87ba5932"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/x-ndjson; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": "{\"type\":\"conversation\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"turnId\":\"a04a0004-0000-4000-8000-000000000004\",\"attemptId\":\"b04a0004-0000-4000-8000-000000000004\"}\n{\"type\":\"activity\",\"stage\":\"investigating\"}\n{\"type\":\"heartbeat\",\"turnId\":\"a04a0004-0000-4000-8000-000000000004\",\"stage\":\"processing\"}\n{\"type\":\"activity\",\"stage\":\"cancelling\"}\n{\"type\":\"error\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"code\":\"TURN_CANCELLED\",\"message\":\"The investigation was cancelled.\",\"retryable\":false,\"correlationId\":\"h04_documentation_invocation_01\",\"turnId\":\"a04a0004-0000-4000-8000-000000000004\"}\n"
+      },
+      "x-completeness": "complete"
+    },
+    {
+      "name": "Model service failure",
+      "operationId": "submitChatTurn",
+      "x-producer": "Chat orchestrator Lambda",
+      "note": "Confirmed retryable failed outcome persisted before terminal error. HTTP stays 200; no saved assistant answer. No automatic resend. All identifiers, source references and answer text are documentation fiction; independent branches unless explicitly correlated. No actual model response or record.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/chat",
+        "headers": {
+          "Origin": "https://soc-bot-api.invalid",
+          "Accept": "application/x-ndjson",
+          "Content-Type": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h04_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        },
+        "body": {
+          "turnId": "a04a0001-0000-4000-8000-000000000001",
+          "message": "Review the synthetic WAF window.\nExplain the evidence limitations."
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/x-ndjson; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": "{\"type\":\"conversation\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"turnId\":\"a04a0001-0000-4000-8000-000000000001\",\"attemptId\":\"b04a0001-0000-4000-8000-000000000001\"}\n{\"type\":\"activity\",\"stage\":\"investigating\"}\n{\"type\":\"error\",\"code\":\"MODEL_SERVICE_ERROR\",\"message\":\"The model could not complete the response.\",\"retryable\":true,\"correlationId\":\"h04_documentation_invocation_01\",\"turnId\":\"a04a0001-0000-4000-8000-000000000001\"}\n"
+      },
+      "x-completeness": "complete"
+    },
+    {
+      "name": "Completion persistence unknown",
+      "operationId": "submitChatTurn",
+      "x-producer": "Chat orchestrator Lambda",
+      "note": "Tools-disabled text can precede complete validation/persistence. A response write may have committed despite lost acknowledgment; reconcile uncertainty, never append a contradictory outcome. All identifiers, source references and answer text are documentation fiction; independent branches unless explicitly correlated. No actual model response or record.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/chat",
+        "headers": {
+          "Origin": "https://soc-bot-api.invalid",
+          "Accept": "application/x-ndjson",
+          "Content-Type": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h04_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        },
+        "body": {
+          "turnId": "a04a0001-0000-4000-8000-000000000001",
+          "message": "Review the synthetic WAF window.\nExplain the evidence limitations."
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/x-ndjson; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": "{\"type\":\"conversation\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"turnId\":\"a04a0001-0000-4000-8000-000000000001\",\"attemptId\":\"b04a0001-0000-4000-8000-000000000001\"}\n{\"type\":\"activity\",\"stage\":\"finalizing\"}\n{\"type\":\"text_delta\",\"text\":\"Synthetic provisional answer; café illustrates UTF-8 text.\\nPersistence is not yet confirmed.\"}\n{\"type\":\"error\",\"code\":\"OUTCOME_NOT_CONFIRMED\",\"message\":\"The final outcome could not be confirmed. Retry the same turn after its active lease expires.\",\"retryable\":true,\"correlationId\":\"h04_documentation_invocation_01\",\"turnId\":\"a04a0001-0000-4000-8000-000000000001\"}\n"
+      },
+      "x-completeness": "complete"
+    },
+    {
+      "name": "Saved truncated answer",
+      "operationId": "submitChatTurn",
+      "x-producer": "Chat orchestrator Lambda",
+      "note": "Alternative continuation with saved max_tokens result. complete confirms that saved outcome, not completeness of requested analysis; replay will not continue it. All identifiers, source references and answer text are documentation fiction; independent branches unless explicitly correlated. No actual model response or record.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/chat",
+        "headers": {
+          "Origin": "https://soc-bot-api.invalid",
+          "Accept": "application/x-ndjson",
+          "Content-Type": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h04_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        },
+        "body": {
+          "turnId": "a04a0002-0000-4000-8000-000000000002",
+          "message": "Explain what the illustrative WAF evidence cannot prove.",
+          "conversationId": "1393ca2d-6f2b-80b7-bc0d-a91a87ba5932"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/x-ndjson; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": "{\"type\":\"conversation\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"turnId\":\"a04a0002-0000-4000-8000-000000000002\",\"attemptId\":\"b04a0002-0000-4000-8000-000000000002\"}\n{\"type\":\"activity\",\"stage\":\"finalizing\"}\n{\"type\":\"text_delta\",\"text\":\"Synthetic bounded answer stops before the requested detail\"}\n{\"type\":\"complete\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"replayed\":false,\"truncated\":true,\"turnId\":\"a04a0002-0000-4000-8000-000000000002\"}\n"
+      },
+      "x-completeness": "complete"
+    },
+    {
+      "name": "Incomplete captured prefix",
+      "operationId": "submitChatTurn",
+      "x-producer": "Chat orchestrator Lambda",
+      "note": "Complete records captured before EOF/disconnect, final LF present but no complete/error. Incomplete delivery, not a successful whole exchange or proof backend work stopped. All identifiers, source references and answer text are documentation fiction; independent branches unless explicitly correlated. No actual model response or record.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/chat",
+        "headers": {
+          "Origin": "https://soc-bot-api.invalid",
+          "Accept": "application/x-ndjson",
+          "Content-Type": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h04_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        },
+        "body": {
+          "turnId": "a04a0001-0000-4000-8000-000000000001",
+          "message": "Review the synthetic WAF window.\nExplain the evidence limitations."
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/x-ndjson; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        },
+        "body": "{\"type\":\"conversation\",\"conversationId\":\"1393ca2d-6f2b-80b7-bc0d-a91a87ba5932\",\"turnId\":\"a04a0001-0000-4000-8000-000000000001\",\"attemptId\":\"b04a0001-0000-4000-8000-000000000001\"}\n{\"type\":\"activity\",\"stage\":\"investigating\"}\n{\"type\":\"heartbeat\",\"turnId\":\"a04a0001-0000-4000-8000-000000000001\",\"stage\":\"processing\"}\n{\"type\":\"text_delta\",\"text\":\"Synthetic partial observation: café.\\nNo terminal was observed.\"}\n"
+      },
+      "x-completeness": "incomplete-prefix"
+    },
+    {
+      "name": "ACCOUNT_CONTEXT_CHANGED before streaming",
+      "operationId": "submitChatTurn",
+      "x-producer": "Chat orchestrator Lambda",
+      "note": "Valid gateway-model body, then handler/store rejection before wrapping. No conversation event/cookie change; identifiers invented.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/chat",
+        "headers": {
+          "Origin": "https://soc-bot-api.invalid",
+          "Accept": "application/x-ndjson",
+          "Content-Type": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h04_previous_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        },
+        "body": {
+          "turnId": "a04a0001-0000-4000-8000-000000000001",
+          "message": "Review the synthetic WAF window.\nExplain the evidence limitations."
+        }
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store"
+        },
+        "body": {
+          "error": {
+            "code": "ACCOUNT_CONTEXT_CHANGED",
+            "message": "The browser account context changed. Check your session before continuing.",
+            "retryable": false
+          },
+          "correlationId": "h04_documentation_invocation_01"
+        }
+      }
+    },
+    {
+      "name": "NOT_FOUND before streaming",
+      "operationId": "submitChatTurn",
+      "x-producer": "Chat orchestrator Lambda",
+      "note": "Valid gateway-model body, then handler/store rejection before wrapping. No conversation event/cookie change; identifiers invented.",
+      "request": {
+        "method": "POST",
+        "url": "https://soc-bot-api.invalid/api/chat",
+        "headers": {
+          "Origin": "https://soc-bot-api.invalid",
+          "Accept": "application/x-ndjson",
+          "Content-Type": "application/json",
+          "Cookie": "__Host-soc_bot_session=DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "X-Soc-Bot-Expected-User": "h04_documentation_user",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Dest": "empty"
+        },
+        "body": {
+          "turnId": "a04a0001-0000-4000-8000-000000000001",
+          "message": "Review the synthetic WAF window.\nExplain the evidence limitations.",
+          "conversationId": "h04_documentation_unavailable"
+        }
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store"
+        },
+        "body": {
+          "error": {
+            "code": "NOT_FOUND",
+            "message": "Conversation is unavailable."
+          },
+          "correlationId": "h04_documentation_invocation_01"
+        }
+      }
     }
   ],
   "x-gateway-status-matrix": {
@@ -10132,6 +13236,47 @@
         "503": [
           "API Gateway"
         ]
+      },
+      "submitChatTurn": {
+        "400": [
+          "Chat orchestrator Lambda",
+          "API Gateway"
+        ],
+        "401": [
+          "Chat orchestrator Lambda",
+          "API Gateway"
+        ],
+        "403": [
+          "API Gateway"
+        ],
+        "404": [
+          "Chat orchestrator Lambda",
+          "API Gateway"
+        ],
+        "409": [
+          "Chat orchestrator Lambda",
+          "API Gateway"
+        ],
+        "413": [
+          "API Gateway"
+        ],
+        "429": [
+          "API Gateway"
+        ],
+        "500": [
+          "API Gateway"
+        ],
+        "502": [
+          "API Gateway"
+        ],
+        "503": [
+          "Chat orchestrator Lambda",
+          "API Gateway"
+        ],
+        "504": [
+          "Chat orchestrator Lambda",
+          "API Gateway"
+        ]
       }
     }
   },
@@ -10208,6 +13353,22 @@
       },
       "optionalEnvironment": "Enabled dev only; source does not establish deployment activation.",
       "syntheticExampleBoundary": "All provider hosts use .invalid. Correlated login/link start/callback branches share their own state/binding. Cookie, code, client, nonce and S256 challenge strings are invented; no tokens are minted."
+    },
+    "h04": {
+      "operationIds": [
+        "submitChatTurn"
+      ],
+      "reviewDate": "2026-12-09",
+      "reviewRevision": "54deff566764043e6418178da9702089e784f419",
+      "eventSchemas": {
+        "conversation": "ChatConversationEvent",
+        "heartbeat": "ChatHeartbeatEvent",
+        "activity": "ChatActivityEvent",
+        "text_delta": "ChatTextEvent",
+        "complete": "ChatCompleteEvent",
+        "error": "ChatErrorEvent"
+      },
+      "note": "Local source-reviewed contract, not live/deployed parity. Record schema is separate from framing/order; synthetic examples inert."
     }
   }
 }

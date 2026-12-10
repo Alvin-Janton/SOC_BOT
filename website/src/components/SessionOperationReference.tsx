@@ -40,7 +40,7 @@ function observationIdentity(value: unknown): string {
 /** Retains every paired exchange, then only distinct explicit-status response observations. */
 export function sessionScenarios(operationId: SessionOperation, operation: Operation): Scenario[] {
   const all: Scenario[] = spec['x-http-exchanges'].filter(item => item.operationId === operationId).map(item => ({
-    id: item.name, label: item.name, producer: item.response.status === 204 || 'error' in (item.response.body ?? {}) || item.response.status === 200 ? 'Auth Lambda' : 'API Gateway',
+    id: item.name, label: item.name, producer: item.response.status === 204 || (item.response.body !== null && typeof item.response.body === 'object' && 'error' in item.response.body) || item.response.status === 200 ? 'Auth Lambda' : 'API Gateway',
     note: item.note, request: item.request, response: item.response,
   }));
   for (const [status, response] of Object.entries(operation.responses)) {

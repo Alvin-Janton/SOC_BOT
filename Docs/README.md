@@ -1,6 +1,6 @@
 # Documentation
 
-Start with the [project README](../README.md), then choose a practical guide below. Repository Markdown remains useful independently of the local visual website. This documentation describes source and explicitly dated observations, not a production sign-off. For local O01–O03 Project Overview, A01–A07 Architecture and G01–G21 Infrastructure/Authentication/Frontend/Orchestrator pages and W01–W10 execution walkthroughs plus H00–H03 API Reference, see the [website review commands](../website/README.md). O01–O03, A02–A07 and G01–G21 await user review; A01 has been reviewed locally. Nothing is published.
+Start with the [project README](../README.md), then choose a practical guide below. Repository Markdown remains useful independently of the local visual website. This documentation describes source and explicitly dated observations, not a production sign-off. For local O01–O03 Project Overview, A01–A07 Architecture and G01–G21 Infrastructure/Authentication/Frontend/Orchestrator pages and W01–W10 execution walkthroughs plus H00–H04 API Reference, see the [website review commands](../website/README.md). O01–O03, A02–A07 and G01–G21 await user review; A01 has been reviewed locally. Nothing is published.
 
 ## Project Guides
 
@@ -112,3 +112,8 @@ H02's separate source review is 2026-12-09 at `954446a0dcf709ca0d54ba74137d5987c
 ### 2026-12-09 — H03 Google login and linking API reference
 
 H03 (`/api/google-login-linking/`) is locally implemented, pending visual review and not published. Four optional enabled-dev-only operations extend OpenAPI `0.4.0-local-review` to **thirteen of nineteen mapped operations**, with **45 authored/indexed articles**; six H04–H07 entries remain planned. The page reuses the approved paired layout and inert three-format panels. Cognito-mediated login and direct Google linking, strict callback queries, owned cancellation, fresh native-password/session proof, zero-byte redirects, independent Set-Cookie fields, no-op/conflict/unknown/revocation-unconfirmed outcomes and configured gateway alternatives remain distinct. Full downloads expand; prior H01/H02 contracts and page registries remain scoped. Source review does not establish activation or live validation.
+
+
+### 2026-12-09 — H04 chat and streaming API reference
+
+H04 (`/api/chat-streaming/`) is locally implemented, pending visual review and not published. The existing authenticated POST /api/chat advances OpenAPI 0.5.0-local-review to fourteen of nineteen mapped operations and 46 authored/indexed articles; five H05–H07 routes remain planned. Strict preserved message/turn requests, initial/continuation/exact retry/replay, public event records, LF framing, JSON versus HTTP-200 NDJSON errors, cancellation, truncation and incomplete delivery are distinct. Raw wire copies/downloads preserve delimiters; parsed objects are inspection views. Retry preparation/Stop stay separate, private tools/provider/storage records stay excluded, and previous API page registries remain scoped. No deployed validation, live request or publication is claimed.

@@ -11,7 +11,7 @@ import {ApiInventory, ApiSources} from '@site/src/components/ApiReference';
 
 ## Find an operation
 
-**Thirteen of nineteen mapped method/path entries** have formal OpenAPI contracts: three in [Authentication and Sessions](/api/authentication-sessions/), six in [Account Registration and Recovery](/api/account-registration-recovery/) and four optional dev-only routes in [Google Login and Linking](/api/google-login-linking/). The remaining six entries in H04–H07 remain planned for formal reference. Optional Google routes require explicit dev activation; source review is not deployment validation.
+**Fourteen of nineteen mapped method/path entries** have formal OpenAPI contracts: H01 login/sessions, H02 registration/recovery, optional dev-only H03 Google flows, and [H04 Chat and Streaming](/api/chat-streaming/). Five entries in H05–H07 remain planned for formal reference. Source review does not establish deployment activation or live parity.
 
 <ApiInventory />
 
@@ -34,6 +34,7 @@ Identity is the opaque HttpOnly `__Host-soc_bot_session` cookie, backed by serve
 | Producer | Shape / interpretation |
 | --- | --- |
 | Auth Lambda | Exactly `error: {code, message}` plus `requestId`, using authored uppercase codes and safe fixed messages. H01 success session JSON has exactly `userId` and absolute `expiresAt`; H02 successes have one exact route-specific `message`, with no identity or delivery data. H03 navigation results/errors use zero-byte 302/303 redirects and independent cookie fields; linking start alone uses JSON. Authored responses use `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. |
+| Chat orchestrator Lambda | Pre-stream JSON uses `error` and `correlationId`, not auth `requestId`. After wrapping, HTTP 200 carries LF-framed NDJSON with public conversation/activity/heartbeat/text and complete/error terminals; 200 or text alone is not durable completion. |
 | Configured API Gateway defaults | Separate message-only JSON: `message: "Request could not be authorized or processed."`; no promised BFF request ID or code. |
 | WAF, CloudFront, integration/transport outage | Status/body/headers may differ, may not be JSON, or may not arrive. Do not promise an authored envelope or cache behavior here. |
 
@@ -43,7 +44,7 @@ The formal schemas describe JSON shapes; source-owned descriptions also specify 
 
 ## Keep other contracts in their owning guides
 
-Chat uses NDJSON, not a single JSON response or SSE; [Request and Streaming](/guides/orchestrator/request-streaming/) owns it until H04 is formalized. [H03](/api/google-login-linking/) formalizes optional Google HTTP boundaries. Google returns involve redirects and bound state; [Google Login](/guides/authentication/google-login/) and [Google Linking](/guides/authentication/google-linking/) own those flows. The [Password and Session walkthrough](/walkthroughs/password-session/) explains execution order rather than duplicating the operation explorer.
+Chat uses NDJSON, not a single JSON response or SSE; [Request and Streaming](/guides/orchestrator/request-streaming/) explains execution; [H04](/api/chat-streaming/) formalizes the public HTTP/record boundary. [H03](/api/google-login-linking/) formalizes optional Google HTTP boundaries. Google returns involve redirects and bound state; [Google Login](/guides/authentication/google-login/) and [Google Linking](/guides/authentication/google-linking/) own those flows. The [Password and Session walkthrough](/walkthroughs/password-session/) explains execution order rather than duplicating the operation explorer.
 
 Query and RAG Lambda invocations are private tool contracts, not REST paths: [Query Tool](/guides/investigation/query-tool/) and [Playbook Retrieval](/guides/investigation/playbooks/). Current AI stack composition creates no separate legacy AI HTTP API; active ingress is Frontend's authenticated integration. Historical AI HTTP shapes are not interchangeable with this surface.
 

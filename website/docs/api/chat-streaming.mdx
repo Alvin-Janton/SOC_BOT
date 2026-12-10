@@ -1,0 +1,48 @@
+---
+title: Chat and Streaming
+description: One authenticated chat POST, strict request grammar, public NDJSON records and separate delivery, persistence, retry and cancellation outcomes.
+slug: /api/chat-streaming/
+sidebar_label: Chat and Streaming
+hide_table_of_contents: true
+wrapperClassName: h01-reference-page
+---
+
+import ChatApiReference, {ChatSources} from '@site/src/components/ChatApiReference';
+
+**H04 · Locally implemented, pending visual review · Not published.** One existing `POST /api/chat` brings formal coverage to fourteen of nineteen mapped frontend operations. Source review is local, not evidence of live deployment or parity.
+
+**Requests are disabled.** All hosts, IDs, session cookies, evidence references and answers are complete synthetic documentation values. No actual model response, security dataset, private evaluation data or stored conversation is shown. Examples are independent branches unless explicitly correlated.
+
+[API overview](/api/) · [Request and Streaming](/guides/orchestrator/request-streaming/) · [Chat Turn](/walkthroughs/chat-turn/) · [Retry](/walkthroughs/retry/) · [Stop](/walkthroughs/stop/)
+
+<details>
+<summary>Request, admission and retry boundaries</summary>
+
+The strict body has required `turnId` and `message`, plus optional `conversationId`. Message text is preserved; nonblank validation does not trim it. Runtime limits are **8,192 JavaScript UTF-16 units** for message and **32,768 UTF-8 bytes** for the complete JSON body. Schema code-point lengths are necessary bounds, not equivalent to UTF-16. A string body is required and base64 true is rejected.
+
+The protected authorizer requires the configured browser Origin and supports only the documented optional Fetch Metadata. It resolves the opaque cookie/session/user state; the handler checks the trusted principal/context and optional expected-user comparison before store admission. Identity never comes from body IDs, supplied history or provider tokens. CloudFront adds its independent origin proof; browsers do not supply that secret.
+
+Do not copy password-route assumptions: the chat parser does **not independently inspect Content-Type or Accept, or reject query maps**. The first-party sender uses JSON and API Gateway has an `application/json` request model; unsupported-media outcomes are not a universal handler 415 contract. There are no defined public query controls.
+
+Omitting conversationId begins a stable owner/table/turn-derived conversation. Continuation uses an existing owned ID and a new logical turn. Exact retry preserves the original turn/message and initial omission or canonical explicit conversation ID. It does not add retry flags, revision or attempt proof fields. The server independently revalidates eligibility and leases; a preparation result is advisory. Preparation and Stop routes remain H06, not new endpoints here. Completed replay returns saved text with no new acquired attempt/model/tool call; replay does not continue a truncated answer. IDs and browser hints never grant authority.
+
+</details>
+
+<details>
+<summary>Read the wire, persistence and terminal boundaries separately</summary>
+
+Successful stream transport is **HTTP 200, `application/x-ndjson; charset=utf-8`**, with no-store and nosniff. Each producer record is complete JSON followed by **LF**; network chunks may split UTF-8 characters or records, or contain several records. Embedded newlines inside a string are escaped JSON characters, not extra record delimiters. Visual wrapping changes neither raw copies nor downloads. This is not SSE or a JSON array.
+
+The record-union schema validates one parsed record. The separate framing extension describes sequence and aggregate limits; ordinary JSON Schema cannot prove stream order, chunk scheduling, persistence or complete delivery. The response's raw-body string is a documentation representation of UTF-8 bytes, not a JSON-encoded string on the wire. Parsed-record disclosures are inspection views only.
+
+`conversation` follows durable begin and includes attemptId only for an acquired attempt. Activity and idle heartbeats are not durable-completion proof. Public text can precede complete validation and persistence during finalization. `complete` follows confirmed saved response or validated replay; `truncated` records a max_tokens outcome and does not claim full analysis. Stream `error` remains HTTP 200. Confirmed logical cancellation is `error` with `TURN_CANCELLED`, not a complete event or proof every remote query stopped. Cancellation intent alone is not that terminal result.
+
+Before wrapping, ordinary chat errors use **`correlationId`**, not auth `requestId`; the optional `retryable:false` appears specifically for account-context mismatch. Their authored headers have JSON Content-Type and no-store, without an added nosniff or cookie-clearing header. Configured gateway alternatives are separately labeled message-only JSON with their own headers. WAF, CloudFront and transport failures may differ or have no response.
+
+EOF/disconnect without a terminal is **incomplete delivery**. It does not prove cancellation, no dispatch, rollback or absence of a saved answer. Unknown persistence/control outcomes remain uncertain. Read saved state and deliberate retry/Stop guidance rather than blindly resending; retryability alone is insufficient. The incomplete example is explicitly a captured prefix of complete LF-terminated records, never a successful complete stream. Thinking, signatures, SDK frames, private tool arguments/results and storage records are excluded from this public contract.
+
+</details>
+
+<ChatApiReference />
+
+<ChatSources />

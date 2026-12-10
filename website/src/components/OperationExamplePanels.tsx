@@ -29,7 +29,7 @@ export function LoginJson({value}: {value: unknown}): React.JSX.Element {
   return <LoginCode text={JSON.stringify(value, null, 2)} language="json"/>;
 }
 /** Separates the body/headers/full observation, with one explicit copy action for each representation. */
-function ObservationDetails({observation, direction}: {observation: HttpObservation; direction: 'request' | 'response'}): React.JSX.Element {
+export function ObservationDetails({observation, direction}: {observation: HttpObservation; direction: 'request' | 'response'}): React.JSX.Element {
   const title = direction === 'request' ? 'Request' : 'Response';
   return <>
     <details><summary>{title} headers</summary><div className={styles.detailLabel}><span>{title} headers only</span>
@@ -39,7 +39,7 @@ function ObservationDetails({observation, direction}: {observation: HttpObservat
   </>;
 }
 /** Shows two simultaneous, complete code tools with one shared scenario and no executable controls. */
-export function Example({scenario, prefix = 'login', method = 'POST', path = '/api/auth/login'}: {scenario: Scenario; prefix?: string; method?: string; path?: string}): React.JSX.Element {
+export function Example({scenario, prefix = 'login', method = 'POST', path = '/api/auth/login', responsePanel}: {scenario: Scenario; prefix?: string; method?: string; path?: string; responsePanel?: React.ReactNode}): React.JSX.Element {
   const [format, setFormat] = useState<RequestFormat>('curl');
   const request = scenario.request;
   const hasJsonBody = request !== undefined && Object.hasOwn(request, 'body') && request.body !== '';
@@ -60,12 +60,12 @@ export function Example({scenario, prefix = 'login', method = 'POST', path = '/a
         <ObservationDetails observation={request!} direction="request"/>
       </>}
     </section>
-    <section className={styles.panel} aria-labelledby={`${prefix}-response-heading`} data-pagefind-ignore>
+    {responsePanel ?? <section className={styles.panel} aria-labelledby={`${prefix}-response-heading`} data-pagefind-ignore>
       <div className={styles.panelHeading}><h3 id={`${prefix}-response-heading`}>Response</h3><span><strong>{scenario.response.status}</strong> · {scenario.producer}</span></div>
       {scenario.response.status !== undefined && scenario.response.status >= 300 && scenario.response.status < 400 && <><div className={styles.detailLabel}><span>Redirect Location and independent header fields</span><CopyValue value={JSON.stringify(scenario.response.headers, null, 2)} label="Copy redirect headers"/></div><LoginJson value={scenario.response.headers}/><p className={styles.unpaired}>Location is never followed here. Separate Set-Cookie array values represent separate wire header fields.</p></>}
       {Object.hasOwn(scenario.response, 'body') ? <><div className={styles.detailLabel}><span>JSON response body</span><CopyValue key={scenario.id} value={JSON.stringify(scenario.response.body, null, 2)} label="Copy response body"/></div>
         <LoginJson value={scenario.response.body}/></> : <p className={styles.unpaired}>Empty response: exactly zero body bytes. No application Content-Type. Headers and the complete HTTP observation remain available below.</p>}
       <ObservationDetails observation={scenario.response} direction="response"/>
-    </section>
+    </section>}
   </>;
 }
