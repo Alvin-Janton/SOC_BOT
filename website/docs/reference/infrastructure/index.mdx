@@ -1,0 +1,82 @@
+---
+title: Infrastructure Code Reference
+description: Source-owned infrastructure modules, constructor inputs and resource handoffs.
+slug: /reference/infrastructure/
+sidebar_label: Infrastructure
+---
+
+import InfrastructureReference from '@site/src/components/InfrastructureReference';
+
+**R01 · Locally implemented, pending review · Not published.** Source reconciliation: **2026-12-12**, checkout `4e20e0787f7c584a6b961fe89032a415c56f734e`. All 36 Infrastructure entries match the existing R00 LF-normalized hashes. Source links reuse R00's pinned revision; remote availability was not checked.
+
+Find a defining module here, then follow its inputs to its consumers. [R00 Code Reference](/reference/) owns module and selected-symbol identities; [C00 Contracts and Types](/reference/contracts/) explains representation relationships. This directory is not exhaustive symbol documentation or a deployment procedure.
+
+## Module directory {#module-directory}
+
+The complete reconciled Infrastructure domain contains **36 modules**. Grouping is derived from existing registry paths, not a second inventory. No additions, exclusions or domain reassignments were needed. Actual tests, generated output and website internals remain excluded under R00's declared scope.
+
+<InfrastructureReference />
+
+Shared request/retry/cancel/catalog/validation definitions and `query-contract.ts` have runtime consumers; they do not provision CDK resources. The latter remains canonically Infrastructure-owned despite its Lambda consumers. ESLint/Jest entries configure checks. The playbook validator, policy validator and resource-policy probe are operator tooling: live modes may call AWS or mutate resources and are not ordinary deployment resources or review commands. Their inclusion does not authorize execution.
+
+## Construction and Props relationships {#construction-and-props-relationships}
+
+### Application composition
+
+| Source construction | Owned resources or configuration | Relationship type |
+| --- | --- | --- |
+| `infra/bin/soc-bot.ts` creates one `CicdFoundationStack` | Shared OIDC, deployment/execution identities, boundaries, Glue-file buckets and Regional API logging | Shared account-level foundation; administrator-managed |
+| Entry point creates `DataStack` for each dev/demo environment | Data bucket, Glue job/catalog, Athena workgroup, normalized-prefix registration | Data owns these resources; its named asset-bucket string is not a foundation cross-stack reference |
+| Entry point creates `AiStack` with Data references | History table, query/RAG/orchestrator Lambdas and query-role Lake Formation grants | Resource-reference dependencies on Data; explicit `addStackDependency(foundation)` |
+| Entry point creates `FrontendStack` with AI references | Hosting, API/admission, Cognito, session storage, auth and history integrations | Resource-reference dependencies on AI; explicit `addStackDependency(foundation)` |
+
+Construction order makes objects available as inputs; it is not a universal deployment sequence. Matching names and imported boundary ARNs alone do not create CloudFormation ordering. Operational prerequisites remain in Deployment.md; see [Stacks](/architecture/stacks/), [Environments](/architecture/environments/) and [G01](/guides/infrastructure/).
+
+### Resource handoffs
+
+| Producer → actual exposed property | Consuming input / constructor | Responsibility at the consumer |
+| --- | --- | --- |
+| `DataStack.dataBucket` | `AiStackProps.dataBucket` → `AthenaQueryToolProps.dataBucket`, `RagToolProps.dataBucket` | Query result-prefix access/configuration; RAG playbook reads. Neither creates another data bucket |
+| `DataStack.database` | `AiStackProps.database` → `AthenaQueryToolProps.database`, `LakeFormationGrantsProps.database` | Catalog-scoped IAM/configuration and database DESCRIBE; `database.ref` also becomes `ChatOrchestratorProps.databaseName` |
+| `DataStack.tables` | `AiStackProps.tables` → `AthenaQueryToolProps.tables`, `LakeFormationGrantsProps.tables` | Approved catalog resources and four table SELECT/DESCRIBE grants |
+| `DataStack.workgroup` | `AiStackProps.workgroup` → `AthenaQueryToolProps.workgroup` | Dedicated query workgroup configuration and action scope |
+| `AiStack.queryTool.function`, `AiStack.ragTool.function` | `ChatOrchestratorProps.queryToolFunction`, `ragToolFunction` | Exact private tool invocation/configuration; no direct Athena/log reads for the model |
+| `ChatHistory.table` → `AiStack.chatHistoryTable` | `ChatOrchestratorProps.chatHistoryTable`; entry point → `FrontendStackProps.chatHistoryTable` → `ConversationHistoryProps.chatHistoryTable` | AI owns persistence; Frontend integration reuses it for owner-checked history/retry/Stop, without duplicating the table |
+| `AiStack.chatOrchestrator.function` | `FrontendStackProps.orchestratorFunction` → `FrontendChatProps.orchestratorFunction` | Streaming integration/invocation policy for the existing AI Lambda |
+| `FrontendIdentity.userPool`, `.client`; `AuthStorage.table` | `FrontendAuthProps.userPool`, `.client`, `.table`; `FrontendOriginAccess.configureChatAuthorization(...)` | Auth and admission configuration/grants for existing resources |
+| `FrontendHosting.distribution.distributionDomainName` | Browser origin passed to auth/Google and `configureChatAuthorization(...)` | Exact browser-origin/callback configuration, not a credential or standalone permission |
+
+Data exposes `ApplicationGlue.database`/`.tables` and `ApplicationAthena.workgroup`. Before registration, `LakeFormationLocation.location.addResourceDependency(...)` explicitly orders the database and all four tables. AI's table grants explicitly depend on its database grant. Lambda constructs also use node dependencies on their own policy/log group; Frontend's stage depends on execution logs, and the enabled Google client depends on its provider/domain. These are construct/resource dependencies, distinct from stack dependencies.
+
+### Selected input interfaces
+
+The following directory covers meaningful construction inputs, not every field/signature or all syntax candidates. Names are source-qualified: each row's source is the definition, not an import. Stack interfaces extend CDK `StackProps` (environment, stack naming, synthesizer and other inherited settings), separately from their project fields. `CicdFoundationStack` accepts optional `StackProps` directly; there is no project-specific Foundation Props interface.
+
+| Defining source / interface | Project inputs (optional marked `?`) | Inheritance |
+| --- | --- | --- |
+| [`infra/lib/stacks/ai/ai-stack.ts::AiStackProps`](https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/stacks/ai/ai-stack.ts) | `deploymentEnvironment`, `dataBucket`, `workgroup`, `database`, `tables`, `maxQueryWindowDays?` | `StackProps` |
+| [`infra/lib/stacks/ai/athena-query-tool.ts::AthenaQueryToolProps`](https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/stacks/ai/athena-query-tool.ts) | `deploymentEnvironment`, `dataBucket`, `workgroup`, `database`, `tables`, `maxQueryWindowDays?` | Standalone construct inputs |
+| [`infra/lib/stacks/ai/chat-history.ts::ChatHistoryProps`](https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/stacks/ai/chat-history.ts) | `deploymentEnvironment` | Standalone construct inputs |
+| [`infra/lib/stacks/ai/chat-orchestrator.ts::ChatOrchestratorProps`](https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/stacks/ai/chat-orchestrator.ts) | `deploymentEnvironment`, `chatHistoryTable`, `queryToolFunction`, `ragToolFunction`, `databaseName`, `maxQueryWindowDays?` | Standalone construct inputs |
+| [`infra/lib/stacks/ai/lake-formation-grants.ts::LakeFormationGrantsProps`](https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/stacks/ai/lake-formation-grants.ts) | `database`, `tables`, `queryRoleArn` | Standalone construct inputs |
+| [`infra/lib/stacks/ai/rag-tool.ts::RagToolProps`](https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/stacks/ai/rag-tool.ts) | `deploymentEnvironment`, `dataBucket` | Standalone construct inputs |
+| [`infra/lib/stacks/data/application-athena.ts::ApplicationAthenaProps`](https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/stacks/data/application-athena.ts) | `deploymentEnvironment`, `dataBucket` | Standalone construct inputs |
+| [`infra/lib/stacks/data/application-glue.ts::ApplicationGlueProps`](https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/stacks/data/application-glue.ts) | `deploymentEnvironment`, `dataBucket` | Standalone construct inputs |
+| [`infra/lib/stacks/data/data-stack.ts::DataStackProps`](https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/stacks/data/data-stack.ts) | `deploymentEnvironment` | `StackProps` |
+| [`infra/lib/stacks/data/lake-formation-location.ts::LakeFormationLocationProps`](https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/stacks/data/lake-formation-location.ts) | `dataBucket` | Standalone construct inputs |
+| [`infra/lib/stacks/frontend/conversation-history.ts::ConversationHistoryProps`](https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/stacks/frontend/conversation-history.ts) | `environment`, `api`, `authorizer`, `requestValidator`, `chatHistoryTable` | Standalone construct inputs |
+| [`infra/lib/stacks/frontend/frontend-auth.ts::FrontendAuthProps`](https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/stacks/frontend/frontend-auth.ts) | `environment`, `api`, `authorizer`, `requestValidator`, `userPool`, `client`, `table`, `browserOrigin`, `google?` | Standalone construct inputs |
+| [`infra/lib/stacks/frontend/frontend-chat.ts::FrontendChatProps`](https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/stacks/frontend/frontend-chat.ts) | `environment`, `api`, `authorizer`, `requestValidator`, `orchestratorFunction` | Standalone construct inputs |
+| [`infra/lib/stacks/frontend/frontend-google-login.ts::FrontendGoogleLoginProps`](https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/stacks/frontend/frontend-google-login.ts) | `userPool`, `browserOrigin`, `enabled` | Standalone construct inputs |
+| [`infra/lib/stacks/frontend/frontend-hosting.ts::FrontendHostingProps`](https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/stacks/frontend/frontend-hosting.ts) | `environment`, `api`, `originAccess`, `webAclArn?` | Standalone construct inputs |
+| [`infra/lib/stacks/frontend/frontend-stack.ts::FrontendStackProps`](https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/stacks/frontend/frontend-stack.ts) | `deploymentEnvironment`, `devFrontendAllowedClientCidr?`, `devGoogleLoginEnabled?`, `orchestratorFunction`, `chatHistoryTable` | `StackProps` |
+
+`AuthStorage`, `FrontendIdentity`, `FrontendApi`, `FrontendOriginAccess` and `FrontendWaf` use positional constructor inputs rather than named Props interfaces. Their actual class definitions are in the directory above; no synthetic Props type is implied. Google wiring is optional and dev-only: the stack creates the dev construct, but enabled configuration controls provider/client/trigger wiring. Demo does not receive that Google construct or the dev WAF.
+
+CDK constructs package handlers from `infra/lambdas/`; the handler code is Lambda-domain implementation, not the construct definition. Find those source owners through [R00](/reference/) and the [request-boundary guide](/architecture/request-boundaries/). Imported references, explicit IAM grants and environment settings are different relationships; a passed reference or boundary ceiling does not itself grant access.
+
+## Coverage and provenance {#coverage-and-provenance}
+
+R00 remains the inventory and selected-symbol owner: **171 modules, 58 selected symbols**, with its previously bounded syntax counts unchanged. R01 adds grouped discovery and selected construction relationships for its **36 Infrastructure modules**; it adds no selected-symbol definitions, exhaustive extraction, detailed module pages or contract-family reference pages. Source hashing confirms current files match pinned registry content, not remote availability or deployed state. No real deployment identifiers, runtime records or source bodies are bundled here.
+
+R00, R01 and C00 are locally implemented; R02–R06, C01–C09 and all detailed module pages remain planned. Context links lead to existing guides, not pretend canonical module pages. Current review uses source text and offline website compilation only: no browser/visual/keyboard validation, infrastructure synthesis, operator tools, SDK clients, live calls or publication.
