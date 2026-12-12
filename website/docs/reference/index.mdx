@@ -1,0 +1,81 @@
+---
+title: Code Reference
+description: Search reviewed module metadata and selected qualified implementation symbols across six source domains.
+slug: /reference/
+sidebar_label: Code Reference
+---
+
+import CodeReferenceIndex from '@site/src/components/CodeReferenceIndex';
+
+**R00 · Locally implemented, pending user review · Not published.** Local source review: **2026-12-10** at `049434d2d043b2e9e5c9bbc59960fd02cc6524c7`, including the existing uncommitted C00 documentation. Pinned source links use this local revision; remote availability was not checked.
+
+Use this index to find **where an implementation module or selected symbol is defined**. Use [C00 Contracts and Types](/reference/contracts/) for relationships between representations, and [API Reference](/api/) for public HTTP schemas and operation semantics. Detailed module pages will own signatures, fields, side effects and callers; none is implemented by this discovery slice.
+
+## Scope
+
+The inventory reconciles **171 tracked source/configuration entries** across six domains. It includes the current implementation under `infra/lib`, `infra/lambdas`, `frontend/src`, `glue`, `scripts` and `evaluation`, plus the explicitly listed entry/operator/configuration files below. A stylesheet or configuration module can have no indexed callable and still be a meaningful inventory entry.
+
+| Domain | Modules | Domain reference status |
+| --- | --- | --- |
+| Infrastructure / CDK | 36 | R01 planned; includes the actual `infra/lib/shared` owners, runtime query compiler and infrastructure/operator entry utilities |
+| Frontend | 37 | R02 planned; includes browser components/hooks, stylesheet, publisher and Vite configuration |
+| Lambda | 70 | R03 planned; admission, auth/Google, history/retry/Stop, orchestrator, query and retrieval |
+| Glue | 17 | R04 planned; configuration, schemas, source transforms and three substantial local utilities |
+| Developer Scripts | 3 | R05 planned; manual API/chat clients and shared transport |
+| Evaluation | 8 | R06 planned; offline execution/evidence/judgment/report modules plus package version metadata |
+
+These are source-domain assignments, not execution permissions. For example, `infra/lib/stacks/ai/query-contract.ts` retains one Infrastructure owner while Lambda modules consume it. Shared imports and re-exports do not create duplicate defining entries. Operator utilities in this index can perform real mutations when deliberately executed; indexing their names does not run or endorse running them.
+
+<details>
+<summary>Register reconciliation, explicit additions and exclusions</summary>
+
+All **167** planned module-register source entries still exist; no moved/missing entry was found in this reconciliation. Four entries are explicitly added: `evaluation/__init__.py` contains version metadata, `frontend/vite.config.ts` configures the browser build, `eslint.config.mjs` configures workspace linting, and `infra/jest.config.cjs` configures existing checks. The evaluator initializer is not an empty package container.
+
+Eight included modules sit outside the six source roots: `infra/bin/soc-bot.ts`, `infra/bin/validate-playbook-index.ts`, `infra/scripts/validate-policies.cjs`, `.github/smoke-tests/resource-policy/run.py`, `frontend/scripts/publish.mjs`, `frontend/vite.config.ts`, `eslint.config.mjs` and `infra/jest.config.cjs`.
+
+The six roots contain **168 tracked code/stylesheet candidates** under the declared extension set (`.ts`, `.tsx`, `.js`, `.mjs`, `.cjs`, `.py`, `.css`). Five are excluded from module discovery: the actual tests `glue/test/test_normalization.py`, `glue/test/test_compare_parquet.py` and `evaluation/test/test_private_records.py`, plus the docstring-only containers `glue/schemas/__init__.py` and `glue/transforms/__init__.py`. The other 163 plus the eight explicit outside-root entries produce 171 modules.
+
+The substantial `glue/test/run_local.py`, `compare_parquet.py` and `parquet_analysis.py` utilities **are included**; their folder name does not make them unit tests. `infra/test/` and the smoke probe's `test_local.py` are outside this implementation inventory and remain unchanged.
+
+The documentation site's own components, data registries, plugins and build utilities are **outside the application inventory**. Their compilation/preservation is checked separately, not represented as application-symbol coverage. Manifests, lockfiles, JSON contracts and other configuration/assets are supporting sources rather than additional modules in this declared inventory. In particular, the diagnostic JSON contract stays associated with its TypeScript validator owner.
+
+Dependencies, generated output, archives, credentials/session files, datasets, evaluation cases/answer keys, private reports, diagnostic captures and runtime records are excluded. No arbitrary repository contents or source bodies are bundled into this registry. The disconnected preview module is indexed by metadata only; its conversation fixtures are not copied here.
+
+</details>
+
+## Module and symbol index
+
+The default view lists all modules. Choose **All kinds** or a symbol kind to find selected symbols such as the independent backend/frontend `ChatRequest` and `ChatEvent` declarations. Search and filters use only the reviewed local registry; they neither execute code nor change URLs/history or the site's Pagefind search.
+
+<CodeReferenceIndex />
+
+## Coverage and provenance
+
+Keep these coverage states separate:
+
+| State | Current result | What remains |
+| --- | --- | --- |
+| Module inventory reconciliation | **171 entries**, each with a defining tracked path, domain/language, short discovery description and source hash | Reconcile again when source files move or appear; existence is not detailed documentation |
+| Selected symbol discovery | **58 indexed symbols**, across all six domains, including internal helpers, schema declarations, props, classes/methods and components | This is a selected set, not all exports or all meaningful internal definitions |
+| Bounded syntax inspection | **1,120 named declaration groups** inspected without source imports; **1,062** are not selected for this index | Review and index the remaining candidates, rather than treating their absence as deliberate exclusions |
+| Anonymous / inferred coverage | **675 anonymous callable syntax candidates** observed separately | Review meaningful callbacks, inline props/type literals, callable properties, parameter properties and other inferred contracts; they are not an exhaustive semantic denominator |
+| Human explanation | Discovery descriptions checked for the selected symbols and module responsibilities | Detailed fields, signatures, validation, errors, side effects, callers and cross-module explanations remain planned |
+| Detailed reference / extraction | **0 detailed module pages; 0 detailed symbol pages** in this slice | R01–R06, C01–C09, canonical module pages and maintainable extraction remain planned |
+
+The one-off inspection used installed TypeScript syntax parsing and Python standard-library `ast`, not application imports or runtime type evaluation. Named interfaces, aliases, classes, functions, methods/accessors, assigned callable variables and schema-shaped declarations supplied the bounded candidate ledger. Constants without such declarations, anonymous contracts and semantic significance still need manual review. These counts are **not a percentage of every symbol**, a claim of complete extraction, or a published source dump.
+
+### Read identities and relationships correctly
+
+A symbol's stable registry identity combines **repository path + lexical scope + name + declaration kind**. Class members retain their class scope; the selected nested browser line parser retains its unnamed callback enclosure, shown as `<callback>`. That marker identifies a lexical container, not a named exported function. Source locations are actual declaration lines in metadata, not invented GitHub line anchors.
+
+The two `ChatRequest` entries are distinct defining declarations: a schema-inferred backend type and an independently declared browser interface. The two `ChatEvent` aliases similarly distinguish persisted audit records from browser delivery events. Imports/re-exports are not copied as new definitions; derived aliases such as `CatalogDocument` keep their own identity and state their derivation. A static relationship is not proof of identical runtime validation. See [C00's relationship legend](/reference/contracts/#relationship-legend) and [selected examples](/reference/contracts/#selected-relationship-examples).
+
+The selected entries have unique qualified identities. No overload/merged group was observed in this bounded declaration inspection. Location lists support grouped declarations; future overloads/merges require checking their actual defining binding rather than creating duplicate unstable entries or silently combining unrelated scopes.
+
+### Review limits and next work
+
+The registry holds names, concise descriptions, locations, hashes and real documentation/source destinations only. Existing guide links provide context, **not** a completed module or symbol page. Pagefind can find the selected symbol ledger even when the interactive default remains Modules; provenance hash disclosures are excluded from search.
+
+Next work is to author the six domain indexes, review the remaining named/internal candidates and anonymous/inferred contracts, resolve producer/consumer and alias edges, then write canonical module explanations with separate extraction/review states. Those destinations are planned non-links here. The eventual target remains every named interface/type and most meaningful functions, including internals; this selected set does not narrow it.
+
+Offline typechecking, static builds and metadata inspection do not establish interactive keyboard/visual behavior, remote source availability, deployed parity, or runtime correctness. No browser, application/client/SDK execution, live API/AWS/model call, deployment or publication is part of this slice.

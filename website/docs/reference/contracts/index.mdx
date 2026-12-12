@@ -1,0 +1,193 @@
+---
+title: Contracts and Types
+description: Find contract owners and distinguish shared types, runtime validation, wire formats and consumer projections.
+slug: /reference/contracts/
+sidebar_label: Contracts and Types
+---
+
+**C00 · Locally implemented, pending user review · Not published.** This is a selected cross-domain discovery index, not an extracted or exhaustive symbol catalog. Source review: **2026-12-10**, local checkout `049434d2d043b2e9e5c9bbc59960fd02cc6524c7`. Pinned source links identify that reviewed revision; remote availability was not verified.
+
+Start here when the same idea appears in several modules and you need to know **which definition owns which layer**. A TypeScript interface, runtime validator, persisted item, public response and browser model can describe related information without being interchangeable.
+
+## Choose the owning view
+
+| Need | Owner |
+| --- | --- |
+| Public HTTP fields, complete wire examples, errors and operation semantics | [API Reference](/api/): all nineteen currently mapped frontend operations, including optional enabled-dev-only Google routes |
+| Detailed implementation symbols, signatures, constraints, side effects and callers | Canonical module reference pages, **planned**; use the defining source links below for now |
+| How several files implement a feature | [System Guides](/guides/infrastructure/) and the linked family guides below |
+| A concrete ordered execution | [Execution Walkthroughs](/walkthroughs/password-session/) |
+| How related contracts connect across domains | This C00 index; focused C01–C09 concept pages are **planned** |
+
+The physical folder does not determine runtime ownership. For example, query compilation lives under `infra/lib/stacks/ai/`, but its contract is consumed by Lambda code. Private query/RAG Lambda invocations are **not public REST operations**. Internal model records and offline evaluation contracts are not browser API models.
+
+## Contract-family directory
+
+Each row names selected defining modules and a verified connection, not every symbol or caller. **All nine focused concept pages and their canonical module pages remain planned.** Source links are usable now; no future documentation destination is linked as though it exists.
+
+| Family / planned concept | Defining owners and cross-domain connection | Existing reading |
+| --- | --- | --- |
+| <span id="authentication">**C01 · Authentication**</span> | [auth/contracts.ts][auth-contracts] defines validated credential inputs. [auth/sessions.ts][sessions] owns internal session interfaces; [user-state.ts][user-state] owns user authentication state. [oauth-transactions.ts][oauth] and [link-state.ts][link-state] define separate Google flow records. Browser [api/auth.ts][browser-auth] independently validates public `Session`; [accountScope.ts][scope] owns the browser account generation/signal, not a backend session record. | [Authentication](/guides/authentication/), [Google login](/guides/authentication/google-login/), [H01 session discovery](</api/authentication-sessions/#h01/tag/sessions/getCurrentSession>) |
+| <span id="conversations">**C02 · Conversations, history, retry and Stop**</span> | Orchestrator [history-records.ts][history] owns `HistoryRecord`/`TurnState`; [message-read.ts][message-read] imports those readers and projects messages governed by [message-contracts.ts][message-contracts]. Browser [api/messages.ts][browser-messages] independently validates `MessagePage`. [retry-contracts.ts][retry-contracts] and [cancel-contracts.ts][cancel-contracts] own distinct preparation/intent envelopes, not ordinary message records. | [Persistence](/guides/orchestrator/persistence-context/), [H05 messages](</api/conversations-messages/#h05/tag/history/getConversationMessages>), [H06 retry and Stop](/api/retry-cancellation/) |
+| <span id="chat-streaming">**C03 · Chat and streaming**</span> | [shared/chat-request.ts][chat-request] defines the backend schema/inferred request; orchestrator [contracts.ts][orchestrator-contracts] re-exports it and parses admission bodies. [stream.ts][stream] serializes public NDJSON. Browser [api/chat.ts][browser-chat] declares its own request/event types and validates/transforms incoming records in `streamChat`. | [Request and Streaming](/guides/orchestrator/request-streaming/), [H04 chat operation](</api/chat-streaming/#h04/tag/chat/submitChatTurn>), [W04](/walkthroughs/chat-turn/) |
+| <span id="investigation">**C04 · Investigation and private model records**</span> | Orchestrator [store.ts][store] defines audit `ChatEvent` and preparation types. [response-events.ts][response-events] derives grouped payloads and safe argument projections; [model-input.ts][model-input] owns the versioned encoded-input representation. Offline [evaluation/private_records.py][private-records] validates private groups before safe projection. None is the browser `api/chat.ts::ChatEvent` union. | [Private Responses](/guides/orchestrator/private-responses/), [Agent Loop](/guides/orchestrator/agent-loop/), [Evaluation Evidence](/guides/evaluation/evidence-judgment/) |
+| <span id="query">**C05 · Query, evidence and diagnostics**</span> | [query-contract.ts][query-contract] owns controlled request/compiled-query types and validation; it imports [catalog-schema.ts][catalog] and diagnostic types from [tool-validation.ts][validation]. Query [results.ts][query-results] consumes `CompiledQuery` to bound Athena rows. Orchestrator [contracts.ts][orchestrator-contracts] imports the query contract; [evaluation/evidence.py][evidence] validates correction diagnostics using the shared [diagnostic JSON contract][diagnostic-json]. Correction metadata is not successful investigation evidence. | [Query Tool](/guides/investigation/query-tool/), [W05](/walkthroughs/query/), [Agent Loop](/guides/orchestrator/agent-loop/) |
+| <span id="playbooks">**C06 · Playbooks**</span> | [rag-tool/index-contract.ts][index-contract] owns index/document/section types. [rag-tool/contracts.ts][rag-contracts] explicitly derives metadata selections and defines retrieval request/response contracts. [corpus.ts][corpus] consumes index and request/response definitions; orchestrator [rag-tools.ts][rag-tools] validates the invoked tool's response. Discovery metadata and retrieved Markdown are different representations. | [Playbook Retrieval](/guides/investigation/playbooks/), [W06](/walkthroughs/playbook-retrieval/) |
+| <span id="normalization">**C07 · Normalization**</span> | Python [config.py][glue-config] owns job selection; [validation.py][glue-validation] and [routing.py][routing] parse/dispatch records to source transforms. [schemas/common.py][common-columns] owns shared column declarations used by [job.py][glue-job]. TypeScript [catalog-schema.ts][catalog] separately declares catalog columns used by [application-glue.ts][application-glue]. This is maintained Python/Parquet/catalog correspondence, not automatic type equivalence. | [Glue](/guides/glue/), [Source Formats](/guides/glue/source-formats/), [W09](/walkthroughs/normalization/) |
+| <span id="http-contracts">**C08 · HTTP contracts**</span> | [origin-routes.ts][routes] identifies route families; [frontend-api.ts][frontend-api] owns gateway/mock configuration; auth/history/orchestrator validators and browser parsers own their respective runtime boundaries. The [canonical OpenAPI file][openapi] is hand-authored documentation, not a runtime parser or automatically generated authority. Detailed schemas stay in H01–H07 rather than this index. | [API Overview](/api/), [H07 generic health](/api/health/), [Request Boundaries](/architecture/request-boundaries/) |
+| <span id="evaluation">**C09 · Offline evaluation**</span> | [run.py][eval-run] validates reviewed case structure and coordinates stages; [evidence.py][evidence] validates/selects saved events; [private_records.py][private-records] supplies safe projections. [judge.py][judge] constructs/validates judgment inputs and [report.py][report] owns artifact/result handling. These are local operator contracts, not runtime role access or a public API. | [Evaluation](/guides/evaluation/), [Evidence and Judgment](/guides/evaluation/evidence-judgment/), [W10](/walkthroughs/evaluation/) |
+
+## Relationship legend
+
+Read an arrow as **source representation → receiving or derived representation**. Each actual edge below names its owners and evidence; matching names alone establish no edge. A scoped name means **repository file path `::` symbol**, with a nested scope or class member added where needed.
+
+| Label | Meaning and reading rule |
+| --- | --- |
+| **Direct import / re-export** | The receiving module explicitly imports or re-exports the defining symbol. The definition still belongs to its source module; this does not copy its validation into every caller. |
+| **Schema-inferred type** | A static TypeScript type is derived from a schema, such as `z.infer`. Runtime enforcement happens when parsing actually runs, not merely because a value is annotated. |
+| **Explicit alias / derivation** | An alias or operator such as `Pick`, `Omit`, `Extract` or an intersection selects/composes static definitions. Runtime transformation must be identified separately. |
+| **Independent corresponding shape** | Different modules declare their own representations for a related wire intent. No shared import or automatic synchronization is implied. |
+| **Validated / transformed projection** | A reader checks a source and selects, renames, nests or removes information for another layer. It is not an alias or a raw-record passthrough. |
+| **Distinct concept** | Similar terminology refers to different responsibilities. For example, browser activity, persisted audit events and private provider blocks must not be collapsed into one “event” contract. |
+
+A structural type match proves neither identical constraints nor authorization. Byte limits, UTF-16 versus UTF-8 length, optional versus nullable fields, serialization and ownership checks need their own source evidence. An interface is not a runtime validator; a validator is not proof that every transport path invokes it.
+
+## Selected relationship examples
+
+These three examples are deliberately bounded. They show where to continue reading, not complete signatures, field catalogs or all possible execution branches.
+
+### One request name, two declarations
+
+| Direction / endpoints | Relationship and source evidence |
+| --- | --- |
+| `infra/lib/shared/chat-request.ts::chatRequestSchema` → same file `::ChatRequest` | **Schema-inferred type:** the backend uses `z.infer<typeof chatRequestSchema>`. The strict schema is the defining grammar, not a separately copied backend interface. [Definition][chat-request] |
+| `infra/lib/shared/chat-request.ts::ChatRequest` and `::chatRequestSchema` → `infra/lambdas/ai/chat-orchestrator/contracts.ts` exports | **Direct import / re-export:** this module imports the two symbols and re-exports them. Its `parseRequest` additionally checks the HTTP body envelope/byte limit, decodes JSON and invokes the schema parser. [Admission parser][orchestrator-contracts] |
+| `frontend/src/api/chat.ts::ChatRequest` → same file `::streamChat` → backend `contracts.ts::parseRequest` | **Independent corresponding shape over a wire boundary:** the frontend declares its own interface and JSON-serializes the payload for POST. It does not import the backend `ChatRequest` or its schema. Backend parsing still owns admission validation; browser typing alone is not equivalent validation. [Browser sender][browser-chat] · [HTTP contract](</api/chat-streaming/#h04/tag/chat/submitChatTurn>) |
+
+### Wire events become browser events
+
+| Direction / endpoints | Relationship and source evidence |
+| --- | --- |
+| `infra/lambdas/ai/chat-orchestrator/stream.ts::NdjsonStream.emit` / `::StreamEvent` → `frontend/src/api/chat.ts::streamChat.line` | **Serialization then validation:** `emit` writes JSON plus LF. Its static `StreamEvent` is a broad primitive-valued record, not an exhaustive validated union of public event variants. The browser parses bounded lines and checks fields/identity before emitting its own events. [Writer][stream] · [Reader][browser-chat] |
+| Wire `text_delta` → `frontend/src/api/chat.ts::ChatEvent` text variant | **Transformed projection:** `streamChat.line` emits `{ type: 'text', text }`; it does not forward the wire discriminant unchanged. Wire `activity` fields go through the local `activity` helper into an `Activity` object containing selected display details. [Transformation][browser-chat] |
+| Wire `error` → `frontend/src/api/http.ts::ApiError`, via `api/chat.ts::streamChat.line` | **Distinct control outcome:** a validated terminal error throws rather than becoming a browser `ChatEvent` error variant. Conversation/complete events also select fields; heartbeat becomes a minimal browser event. Unknown informational events cannot complete a turn. The browser union is not the public NDJSON union. [Parser][browser-chat] · [Error owner][browser-http] |
+
+The persisted `infra/lambdas/ai/chat-orchestrator/store.ts::ChatEvent` is a **different concept** from `frontend/src/api/chat.ts::ChatEvent`: audit envelope/payload versus browser delivery model. Neither should be used as a synonym for raw Bedrock SDK events. See [H04 public records](/api/chat-streaming/) and [Private Responses](/guides/orchestrator/private-responses/) for their separate boundaries.
+
+### Stored history becomes public messages, then a browser page
+
+| Direction / endpoints | Relationship and source evidence |
+| --- | --- |
+| `infra/lambdas/ai/chat-orchestrator/history-records.ts::HistoryRecord` → `infra/lambdas/frontend/conversation-history/message-read.ts::readMessages` | **Direct import plus validated read:** `readMessages` imports `HistoryRecord` and `storedHistory`. Stored records include public-message copies and `TURN_OUTCOME`; not every stored history position is a display message. [Stored reader][history] · [Page reader][message-read] |
+| Validated stored message variants → `infra/lambdas/frontend/conversation-history/message-contracts.ts::PublicMessage`, assembled inside `message-read.ts::readMessages` | **Transformed projection:** the reader selects/renames event identity, sequence and timestamp fields; excludes `TURN_OUTCOME` from message text; returns messages in ascending order; and separately reconciles current turn statuses. Its final result passes `messageResponseSchema`. This is not exposure of PK/SK, private groups or a complete audit record. [Projection][message-read] · [Public schema/type][message-contracts] |
+| Backend `message-contracts.ts::MessageResponse` → `frontend/src/api/messages.ts::listMessages` → same file `::MessagePage` / `::HistoryMessage` | **Independent corresponding shape with validation/projection:** the browser independently declares these interfaces, validates exact public keys, order, identifiers, status relationships and page bounds, then constructs message objects. There is no imported backend alias. Current statuses and immutable message text are separate parts of the response. [Browser reader][browser-messages] · [H05 wire schema](</api/conversations-messages/#h05/tag/history/getConversationMessages>) |
+
+## Planned coverage and review boundary
+
+Only **C00** is implemented in this Code Reference slice. C01 Authentication, C02 Conversations, C03 Chat/Streaming, C04 Investigation, C05 Query, C06 Playbooks, C07 Normalization, C08 HTTP Contracts and C09 Evaluation remain planned concept pages. Canonical domain/module reference pages and extraction remain planned too; selected mentions here do not establish symbol completeness or reviewed extraction coverage.
+
+This page publishes no schema dump, private model payload, evaluator answer key, report, credential or dataset. Evaluation links point only to schema-defining implementation. Source was read without importing or executing application/client/SDK modules. Existing guides and API pages retain their individual provenance; this review does not renew it or establish deployed parity.
+
+<details>
+<summary>Source provenance and limitations</summary>
+
+Review revision: `049434d2d043b2e9e5c9bbc59960fd02cc6524c7`, 2026-12-10. The links below use that local revision without a fresh remote-availability check or invented line numbers. LF-normalized source hashes are recorded here to make the selected source boundary inspectable; hashes do not prove behavioral equivalence or a security audit.
+
+<div data-pagefind-ignore>
+
+| Defining source | SHA-256 (LF-normalized) |
+| --- | --- |
+| [infra/lambdas/frontend/auth/contracts.ts][auth-contracts] | `27bcceeedc88d933412fef9e6372569ec0ae4d2b6957d9e5dc728036eda57a71` |
+| [infra/lambdas/frontend/auth/sessions.ts][sessions] | `d782de884980fd6fb7aabd16b1d4b5ec1b86f6d79e875999c00f4f13ed988dc2` |
+| [infra/lambdas/frontend/auth/user-state.ts][user-state] | `5184d9ed40bb46c903cfc5f70b4b0e9a1921d6fd90e2677be04dd8a0bbd614d4` |
+| [infra/lambdas/frontend/auth/google/oauth-transactions.ts][oauth] | `c6b733d4b9a0570cadd6b592137b36e758bc3af1330659481a664db1a5cd7f7e` |
+| [infra/lambdas/frontend/auth/google/link-state.ts][link-state] | `bf23218d6980ab7cfd02775e22a56fca635716476a7c251a4a349cae794a94ac` |
+| [frontend/src/api/auth.ts][browser-auth] | `b254ede3a1056b73e88c74589e55a51c7ecdf2388169325b871f43807006e0f1` |
+| [frontend/src/auth/accountScope.ts][scope] | `69c718a5a144e1e00b0832d9a0591c4ef9f2fd03d37d5096d4bc639133ca1ada` |
+| [infra/lambdas/ai/chat-orchestrator/history-records.ts][history] | `5d279464be54263a85dd009879778600764ba0e073bf7b0a0c78f4068db2e091` |
+| [infra/lambdas/frontend/conversation-history/message-read.ts][message-read] | `566c897ae12456e5bf401e7251bbda6dac6b199734571d0150b6150cddbe509b` |
+| [infra/lambdas/frontend/conversation-history/message-contracts.ts][message-contracts] | `975a4404cf4bb84e135a7ec8aa6488e4fa8ec08786c7c01d5bd35958b2d7a89c` |
+| [frontend/src/api/messages.ts][browser-messages] | `75592f1dd6193018f5eb2966f9b5b81afe2bcacdbe560ae1599c366dc359838a` |
+| [infra/lambdas/frontend/conversation-history/retry-contracts.ts][retry-contracts] | `6c6cf490cae85ee2d9834118b69bea296a160a997863898ffe40cd284aecfb09` |
+| [infra/lambdas/frontend/conversation-history/cancel-contracts.ts][cancel-contracts] | `24165979d3d8ed2cf2a042ec993601a0773e7c8b19f4c7250591c149286a79b3` |
+| [infra/lib/shared/chat-request.ts][chat-request] | `b0c8e2e64a02d90e387a237b0c86cfbf32404b88bcfd8b3d08c70cd6cf9810dc` |
+| [infra/lambdas/ai/chat-orchestrator/contracts.ts][orchestrator-contracts] | `ce904dacd9c5c67b9305cdf2c51170733f0495bcaeef2419469a1ba5463a04a2` |
+| [infra/lambdas/ai/chat-orchestrator/stream.ts][stream] | `60c8697c3209a56a055a4c87b1662fe26b2b47bc3168ec85fe2b1318a061b16e` |
+| [frontend/src/api/chat.ts][browser-chat] | `54cb2156b3addf2aeaf9ae3787b9246403fc34d8d0b1b9d857acc5227b06dfdf` |
+| [infra/lambdas/ai/chat-orchestrator/store.ts][store] | `e90c1dbdecc547e06139796f85bea727045d76980c8ca781afa3fc4b90c0b1c9` |
+| [infra/lambdas/ai/chat-orchestrator/response-events.ts][response-events] | `a96eb7d6fa265a670740981a0e13743b6a99636558b3b273add182e8ecd344cb` |
+| [infra/lambdas/ai/chat-orchestrator/model-input.ts][model-input] | `88bf8d436b133f82537de20a70e7bd092b863adb6c64a0c2f8141682da4dd1e4` |
+| [evaluation/private_records.py][private-records] | `4998cb4f2ab781640c1dda5ec9dff82423c3f4acbb08d4820bbf898451049ea9` |
+| [infra/lib/stacks/ai/query-contract.ts][query-contract] | `fb589a9b717f6480fd303c8721d9dff9a4c82a7fe00dae6f9440353ef0bf0331` |
+| [infra/lib/shared/catalog-schema.ts][catalog] | `8115e2e4146fb469c11d14b7a211d82e531c76a163d4e003447f52c58c1847f6` |
+| [infra/lib/shared/tool-validation.ts][validation] | `a7a7c64b10bb5d87ba7973f7545bcceb3525ee1a471587160bb30f6c1fb80ee0` |
+| [infra/lambdas/ai/query-tool/results.ts][query-results] | `d08520e3d3d76c9e5b4585bcc91396191aba885deef74ab1f12d484e3e9223b7` |
+| [evaluation/evidence.py][evidence] | `7c0f5e693abd2e22c0b9acb26e3bb9efe952ed31a8c14833f2d47aff98aa439b` |
+| [infra/lib/shared/tool-validation-contract.json][diagnostic-json] | `18af949602a4b1fc739c999de6a638793346f2d7c326c554c97155195b78286e` |
+| [infra/lambdas/ai/rag-tool/index-contract.ts][index-contract] | `6c28989ab65710f783c0741e371ae1678c7029b710d6b522e008d2c4df67e3a1` |
+| [infra/lambdas/ai/rag-tool/contracts.ts][rag-contracts] | `d9208767b61c11fe577aacb54d1bd728e43d14f4615c2f945d2db68a139b701b` |
+| [infra/lambdas/ai/rag-tool/corpus.ts][corpus] | `cb78bddbdea59bece2c928a08a792f1c524982c4ff72a2683edab5dbf803c65c` |
+| [infra/lambdas/ai/chat-orchestrator/rag-tools.ts][rag-tools] | `b56cfa3d152c255242d0231c3b0bd233a964d827ab12e102580236256e038405` |
+| [glue/config.py][glue-config] | `41ea5147e72159e3373b0605e83a9dbdb72ba6d49edbdfb30af77ff19807c901` |
+| [glue/validation.py][glue-validation] | `f0ec248b05df89449d38a662bf0c0e8805b242c2789373698245bd2a7da57f6e` |
+| [glue/routing.py][routing] | `dbc8f0de27b418ca95cf23b74138b16e14494c694f0c237c7059f374298773de` |
+| [glue/schemas/common.py][common-columns] | `f2b299c613cf0d5019cbb45a73dd692d70dd5d4f3e90c16db559ec822e71353c` |
+| [glue/job.py][glue-job] | `1d488d9c1a30e9a0dc5065202909942d169e35c9cca5340a0d9d4238203cd90a` |
+| [infra/lib/stacks/data/application-glue.ts][application-glue] | `02dd68380fc65805797429fda0423d18339e7406c0009627c8ada8ff7e588d68` |
+| [infra/lambdas/frontend/shared/origin-routes.ts][routes] | `7a4d7e1547e53f2e5a53b7dce58170f7948ab3939683df05a66c47fba239d0be` |
+| [infra/lib/stacks/frontend/frontend-api.ts][frontend-api] | `1ec597c4d46accab8b72c3fd972ce3582953d55a1447b5d864d9f11e681fe58f` |
+| [website/src/data/api/frontend.openapi.json][openapi] | `5ceb63e9b0f1de30c5d1c3a46e6f0c6ca0d45c5e831203342201cfb36fc5400b` |
+| [evaluation/run.py][eval-run] | `8f6d234d3481ce5490f92ba0ec02591bcd92ce0947fc43f527730fb2e3eaf614` |
+| [evaluation/judge.py][judge] | `d40da75b6566d128f6ba3916c3acd53a7394cfa4b43845cea5d905e524f088bd` |
+| [evaluation/report.py][report] | `419d620c27294f401b5292c070552faa5795299963d38cdcc23ee6c737622272` |
+| [frontend/src/api/http.ts][browser-http] | `93cc6698dc339527e354d1f7441454c798465cbf373a82bf7898637ad9ed4958` |
+
+</div>
+
+</details>
+
+
+[auth-contracts]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lambdas/frontend/auth/contracts.ts
+[sessions]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lambdas/frontend/auth/sessions.ts
+[user-state]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lambdas/frontend/auth/user-state.ts
+[oauth]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lambdas/frontend/auth/google/oauth-transactions.ts
+[link-state]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lambdas/frontend/auth/google/link-state.ts
+[browser-auth]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/frontend/src/api/auth.ts
+[scope]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/frontend/src/auth/accountScope.ts
+[history]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lambdas/ai/chat-orchestrator/history-records.ts
+[message-read]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lambdas/frontend/conversation-history/message-read.ts
+[message-contracts]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lambdas/frontend/conversation-history/message-contracts.ts
+[browser-messages]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/frontend/src/api/messages.ts
+[retry-contracts]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lambdas/frontend/conversation-history/retry-contracts.ts
+[cancel-contracts]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lambdas/frontend/conversation-history/cancel-contracts.ts
+[chat-request]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/shared/chat-request.ts
+[orchestrator-contracts]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lambdas/ai/chat-orchestrator/contracts.ts
+[stream]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lambdas/ai/chat-orchestrator/stream.ts
+[browser-chat]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/frontend/src/api/chat.ts
+[store]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lambdas/ai/chat-orchestrator/store.ts
+[response-events]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lambdas/ai/chat-orchestrator/response-events.ts
+[model-input]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lambdas/ai/chat-orchestrator/model-input.ts
+[private-records]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/evaluation/private_records.py
+[query-contract]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/stacks/ai/query-contract.ts
+[catalog]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/shared/catalog-schema.ts
+[validation]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/shared/tool-validation.ts
+[query-results]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lambdas/ai/query-tool/results.ts
+[evidence]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/evaluation/evidence.py
+[diagnostic-json]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/shared/tool-validation-contract.json
+[index-contract]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lambdas/ai/rag-tool/index-contract.ts
+[rag-contracts]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lambdas/ai/rag-tool/contracts.ts
+[corpus]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lambdas/ai/rag-tool/corpus.ts
+[rag-tools]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lambdas/ai/chat-orchestrator/rag-tools.ts
+[glue-config]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/glue/config.py
+[glue-validation]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/glue/validation.py
+[routing]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/glue/routing.py
+[common-columns]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/glue/schemas/common.py
+[glue-job]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/glue/job.py
+[application-glue]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/stacks/data/application-glue.ts
+[routes]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lambdas/frontend/shared/origin-routes.ts
+[frontend-api]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/infra/lib/stacks/frontend/frontend-api.ts
+[openapi]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/website/src/data/api/frontend.openapi.json
+[eval-run]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/evaluation/run.py
+[judge]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/evaluation/judge.py
+[report]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/evaluation/report.py
+[browser-http]: https://github.com/Alvin-Janton/SOC_BOT/blob/049434d2d043b2e9e5c9bbc59960fd02cc6524c7/frontend/src/api/http.ts

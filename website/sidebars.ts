@@ -34,5 +34,9 @@ const sidebars: SidebarsConfig = {documentation: [
   ]},
   {type: 'category', label: sectionMap[3], collapsed: false, items: ['walkthroughs/password-session', 'walkthroughs/google-return', 'walkthroughs/account-switch', 'walkthroughs/chat-turn', 'walkthroughs/query', 'walkthroughs/playbook-retrieval', 'walkthroughs/retry', 'walkthroughs/stop', 'walkthroughs/normalization', 'walkthroughs/evaluation']},
   {type: 'category', label: sectionMap[4], collapsed: false, link: {type: 'doc', id: 'api/index'}, items: ['api/authentication-sessions', 'api/account-registration-recovery', 'api/google-login-linking', 'api/chat-streaming', 'api/conversations-messages', 'api/retry-cancellation', 'api/health']},
+  {type: 'category', label: sectionMap[5], collapsed: false, link: {type: 'doc', id: 'reference/index'}, items: [
+    {type: 'category', label: 'Contracts and Types', collapsed: false,
+      link: {type: 'doc', id: 'reference/contracts/index'}, items: []},
+  ]},
 ]};
 export default sidebars;

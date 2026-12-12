@@ -1,0 +1,42 @@
+.root { min-width: 0; }
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .8rem;
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: var(--ifm-global-radius);
+}
+.controls legend { font-weight: 600; padding: 0 .3rem; }
+.controls label { display: flex; flex: 1 1 8rem; flex-direction: column; gap: .35rem; min-width: 0; }
+.controls .search { flex: 2 1 16rem; }
+.controls input, .controls select, .controls button {
+  font: inherit;
+  color: var(--ifm-font-color-base);
+  background: var(--ifm-background-surface-color);
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: var(--ifm-global-radius);
+  padding: .45rem .6rem;
+  min-height: 2.5rem;
+  min-width: 0;
+}
+.controls button { cursor: pointer; }
+.controls :is(input, select, button):focus-visible { outline: 2px solid var(--ifm-color-primary); outline-offset: 2px; }
+.table { display: table; width: 100%; table-layout: fixed; }
+.table caption { text-align: left; margin-bottom: .6rem; font-weight: 600; }
+.table th, .table td { vertical-align: top; text-align: left; overflow-wrap: anywhere; }
+.table th:nth-child(1) { width: 40%; }
+.table th:nth-child(2) { width: 33%; }
+.table th:nth-child(3) { width: 27%; }
+.table tbody th { font-weight: normal; }
+.root code { white-space: normal; overflow-wrap: anywhere; }
+.secondary, .qualified { display: block; margin-top: .35rem; }
+.secondary { font-size: .9em; color: var(--ifm-color-emphasis-700); }
+.empty { padding: 1rem; border: 1px solid var(--ifm-color-emphasis-300); }
+.symbols li { margin-bottom: .75rem; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .table th, .table td { padding: .45rem; font-size: .9rem; }
+  .controls { padding: .75rem; }
+}
