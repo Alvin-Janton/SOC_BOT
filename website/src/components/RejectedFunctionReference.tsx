@@ -3,75 +3,76 @@ import CodeBlock from '@theme/CodeBlock';
 import {scenarios, type ExampleJson, type RejectedScenario} from '../data/reference/rejected';
 import styles from './RejectedFunctionReference.module.css';
 
-/** Highlights inert complete values; wrapping changes presentation, never serialized text. */
-function Json({label, value}: {label: string; value: ExampleJson}): React.JSX.Element {
+/** Highlights a complete inert JSON value; no application helper is invoked. */
+export function Json({label, value}: {label: string; value: ExampleJson}): React.JSX.Element {
   return <div className={styles.object} data-pagefind-ignore><p className={styles.label}>{label}</p>
     <CodeBlock language="json" showLineNumbers={false}>{JSON.stringify(value, null, 2)}</CodeBlock></div>;
 }
-
-/** Pairs each operation with its complete synthetic effect, preserving SSR reading order. */
+/** Keeps non-JSON values visibly separate from data contracts. */
+export function Code({label, text, language = 'typescript'}: {label: string; text: string; language?: 'typescript' | 'text'}): React.JSX.Element {
+  return <div className={styles.object} data-pagefind-ignore><p className={styles.label}>{label}</p>
+    <CodeBlock language={language} showLineNumbers={false}>{text}</CodeBlock></div>;
+}
+/** Provides the approved paired prose/object layout for this one module reference. */
+export function Pair({step, title, children, objects}: {step: string; title: string; children: React.ReactNode; objects: React.ReactNode}): React.JSX.Element {
+  return <div className={styles.pair}><div><p className={styles.eyebrow}>{step}</p><h4>{title}</h4>{children}</div><div>{objects}</div></div>;
+}
+/** Shows a single extracted current call alongside its complete containing group and effects. */
 function Scenario({scenario}: {scenario: RejectedScenario}): React.JSX.Element {
-  return <section className={styles.scenario} aria-label={scenario.title}>
+  return <section aria-label={scenario.title}>
     <h3 id={`${scenario.id}-input`}>{scenario.title}</h3>
-    <div className={styles.pair}>
-      <div><p className={styles.eyebrow}>Input boundary</p><h4>Two direct arguments</h4>
-        <p><code>call</code> is an already-saved legacy <code>ToolCall</code>, including its event envelope. <code>code</code> is selected by the caller. These are the only direct arguments.</p>
-        <p>The instance already holds <code>store</code>, <code>lease</code>, <code>config</code> and <code>emit</code>. The callable collaborators are not JSON arguments. Contextual configuration fact: <code>config.environment = '{scenario.environment}'</code>; this is not a full Configuration object.</p>
-        <p>Immediately before this append, META's <code>last_event_sequence</code> is {scenario.priorSequence}. The live owner/attempt fence matches this lease, and its expiry is after the illustrated write.</p>
-        {scenario.id === 'queued' ? <p>In this synthetic legacy queue, USER_MESSAGE is sequence 1, the earlier call is 2, this call is 3, and the earlier call's result is 4. The caller has stopped later dispatch; this method saves sequence 5.</p>
-          : <p>The USER_MESSAGE is sequence 1 and this saved rejected call is 2. Its sanitized <code>arguments</code> are exactly an empty object; the saved hint identifies the invalid table choice without preserving its rejected value. No original input is revalidated here.</p>}
-      </div>
-      <div><Json label="Direct arguments: { call, code }" value={scenario.direct}/>
-        <details><summary>Complete instance Lease</summary><Json label="Lease (already held by this instance)" value={scenario.lease}/></details>
-      </div>
-    </div>
-    <div className={styles.pair}>
-      <div><p className={styles.eyebrow}>1 → Storage</p><h4>Build the bounded error, then await append</h4>
-        <p><code>rejectedToolOutput(call, code)</code> runs while constructing the payload, before <code>store.append</code> is called. Its fixed message does not claim that any external execution was cancelled.</p>
-        <p>The caller supplies the complete EventPayload shown here. Storage supplies the PK/SK, schema version, conversation/event/turn/attempt identity, sequence and timestamp. It checks ownership and the live lease fence, then atomically appends the audit event with the META sequence/index update.</p>
-        <p>This TOOL_RESULT does not create a HIST record or transition TURN. The returned ChatEvent confirms this illustrative acknowledged write, but <code>rejected()</code> ignores that return value.</p>
-      </div>
-      <div><Json label="rejectedToolOutput result" value={scenario.output}/><Json label="Complete EventPayload supplied to store.append(this.lease, payload)" value={scenario.payload}/>
-        <details><summary>Complete persisted ChatEvent returned by append</summary><Json label="Storage return value (ignored by rejected)" value={scenario.appended}/></details>
-      </div>
-    </div>
-    <div className={styles.pair}>
-      <div><p className={styles.eyebrow}>2 → Conditional diagnostic</p><h4>Report only saved, safe dev hints</h4>
-        <p>After append fulfills, <code>reportRejectedToolInput</code> runs synchronously. It logs only when environment is dev, code is INVALID_TOOL_INPUT, the tool name is allowlisted and valid saved validation exists.</p>
-        {scenario.diagnostic ? <p>All four gates pass here. The complete log object contains fixed event/code/tool names, correlation IDs and schema-owned correction metadata. It excludes raw arguments, provider messages, SQL and rejected values.</p>
-          : <p>This case stops at the code gate. NOT_EXECUTED is not invalid input, so no diagnostic is logged, even in dev.</p>}
-        <p>If logging throws, that error propagates and the next emission is not attempted. The already-saved event is not rolled back.</p>
-      </div>
-      <div>{scenario.diagnostic ? <Json label="Complete object serialized to console.info" value={scenario.diagnostic}/>
-        : <div className={styles.noEffect}><strong>No log object</strong><p>The helper returns without calling console.info.</p></div>}</div>
-    </div>
-    <div className={styles.pair}>
-      <div><p className={styles.eyebrow}>3 → Activity, then return</p><h4>Await emit; fulfill with undefined</h4>
-        <p><code>rejectedToolActivity</code> derives an allowlisted tool name, stage and fixed message; <code>emit</code> receives the exact activity object shown here.</p>
-        <p>An emit rejection propagates after persistence. Fulfillment does not guarantee browser delivery: production <code>NdjsonStream.emit</code> may suppress writes after a transport failure.</p>
-        <p>There is no tool dispatch, query cancellation, counter increment or finalization-policy decision inside this method. There is no JSON success response.</p>
-      </div>
-      <div><Json label="Exact StreamEvent supplied to emit" value={scenario.activity}/>
-        <div className={styles.object} data-pagefind-ignore><p className={styles.label}>Method result · TypeScript, not JSON</p>
-          <CodeBlock language="typescript" showLineNumbers={false}>{'// Promise<void> fulfills after the awaited effects.\nundefined'}</CodeBlock></div>
-      </div>
-    </div>
+    <Pair step="Input boundary" title="Two direct arguments; dependencies already bound" objects={<>
+      <Json label="Complete direct arguments: { call, code }" value={scenario.direct}/>
+      <details id={`${scenario.id}-lease`}><summary>Complete instance Lease</summary><Json label="Lease" value={scenario.lease}/></details>
+      <details id={`${scenario.id}-group`}><summary>Complete containing persisted response group</summary><Json label="All blocks of this current group (not just the extracted call)" value={scenario.group}/></details>
+    </>}>
+      <p>The caller has already chosen the code. The complete call uses <code>response_format: 1</code> and the original <code>json_text_v1</code> input, without a legacy arguments field. The extracted call is one block; its complete containing group is available here.</p>
+      <p>The constructor binds store, emit, config and lease. These are not additional direct arguments. Both examples use the full dev Configuration shown in the constructor section.</p>
+      <p>The live owner/attempt fence matches the Lease. Before append, META sequence is {scenario.priorSequence}; the illustrated write precedes lease expiry.</p>
+      {scenario.id === 'queued' ? <p>The complete group holds two calls at sequences 2 and 3. The first call throws before a terminal result is saved; run's catch marks this later approved describe_table call NOT_EXECUTED at sequence 4. This is a separate branch from the successful one-round example.</p>
+        : <p>The one-block rejected group is sequence 2. Its original encodable input still contains the unsupported table value. Only a separate safeArguments projection would return an empty object; storage has not replaced the private input with that projection.</p>}
+    </Pair>
+    <Pair step="1 → Storage" title="Construct the bounded error, then await append" objects={<>
+      <Json label="rejectedToolOutput result" value={scenario.output}/>
+      <Json label="Complete EventPayload supplied to append(this.lease, payload)" value={scenario.payload}/>
+      <details id={`${scenario.id}-event`}><summary>Complete persisted ChatEvent returned by append</summary><Json label="Acknowledged storage return, ignored by rejected()" value={scenario.appended}/></details>
+    </>}>
+      <p>rejectedToolOutput is evaluated before append is called. Invalid saved validation throws STORAGE_ERROR before that write or emission. The fixed error does not claim any external query was cancelled.</p>
+      <p>Storage adds the full audit envelope and atomically updates META's sequence/index under the owner, attempt, lease and observed sequence/projection fences. This TOOL_RESULT creates no HIST record and does not transition TURN.</p>
+      <p>The returned event is ignored. A storage rejection prevents reporting and activity; unknown acknowledgement does not prove that no write occurred. There is no local catch or rollback.</p>
+    </Pair>
+    <Pair step="2 → Conditional diagnostic" title="Report saved, safe dev hints synchronously" objects={scenario.diagnostic
+      ? <Json label="Complete object serialized to console.info" value={scenario.diagnostic}/>
+      : <p><strong>No log object.</strong> This code is not INVALID_TOOL_INPUT.</p>}>
+      <p>After acknowledged append, reportRejectedToolInput runs synchronously. All gates must pass: dev, INVALID_TOOL_INPUT, allowlisted tool name and valid saved hints. Legacy decisions without hints omit validation and logging; absence is not null.</p>
+      <p>Hints contain only schema-owned paths/codes/messages and correlation IDs, with at most three issues and 2,048 UTF-8 bytes. Raw input, SQL and provider diagnostics are excluded. A thrown reporting error propagates and prevents emit while leaving the saved result intact.</p>
+    </Pair>
+    <Pair step="3 → Activity, then return" title="Await emit and fulfill with undefined" objects={<>
+      <Json label="Exact StreamEvent supplied to emit" value={scenario.activity}/>
+      <Code label="Actual method result (TypeScript, not JSON)" text="undefined"/>
+    </>}>
+      <p>rejectedToolActivity normalizes tool names to the allowlist or unsupported and chooses fixed stage/message values. An emit rejection propagates after persistence. Fulfillment is not confirmed browser delivery: NdjsonStream may suppress writes after transport failure.</p>
+      <p>This method chooses no policy, changes no counters, dispatches/cancels no tool and returns no event or JSON success object.</p>
+    </Pair>
   </section>;
 }
-
-/** One function pilot, with no selectors, simulated execution, state or network behavior. */
+/** Documents rejected() only; its enclosing class page owns disclosure/navigation behavior. */
 export default function RejectedFunctionReference(): React.JSX.Element {
-  return <div className={styles.root}>
-    <ol className={styles.flow} aria-label="Ordered method operations">
-      <li><strong>1 · Persist</strong><span>bounded error → await append</span></li>
-      <li><strong>2 · Report conditionally</strong><span>safe saved dev hints only</span></li>
-      <li><strong>3 · Emit</strong><span>await activity → undefined</span></li>
-    </ol>
-    <h2 id="input">Complete synthetic inputs and effects</h2>
-    <p>These invented legacy-format examples demonstrate readable stored history, not the new grouped response format. They deliberately contain <code>arguments</code> and omit grouped-only fields such as <code>model_input</code> and <code>response_format</code>. They are inert documentation, never requests sent to an application.</p>
+  return <>
+    <ol className={styles.flow} aria-label="Rejected method processing order"><li><strong>1 · Persist</strong><span>bounded error → await append</span></li><li><strong>2 · Report conditionally</strong><span>saved safe dev hints</span></li><li><strong>3 · Emit</strong><span>await activity → undefined</span></li></ol>
+    <h3 id="input">Current grouped inputs and effects</h3>
+    <p>These are independent synthetic branches, not consecutive executions. Full Configuration and Lease are class dependencies; the objects beside each step are complete concrete values.</p>
     <Scenario scenario={scenarios[0]}/>
-    <details className={styles.variant}><summary>Second complete scenario: dev INVALID_TOOL_INPUT with saved validation</summary>
-      <Scenario scenario={scenarios[1]}/>
-    </details>
-  </div>;
+    <details id="rejected-invalid-variant"><summary>Second complete branch: dev INVALID_TOOL_INPUT</summary><Scenario scenario={scenarios[1]}/></details>
+    <h3 id="processing">Ordering and failure boundaries</h3>
+    <p>Output construction → awaited append → synchronous reporting → activity construction → awaited emit → undefined. Only the storage write has its own transaction; all three effects are not atomic together.</p>
+    <h4 id="saved-hints-and-activity-branches">Saved hints and activity branches</h4>
+    <table><thead><tr><th>Code</th><th>Activity rule</th></tr></thead><tbody>
+      <tr><td>INVALID_TOOL / INVALID_TOOL_INPUT</td><td>tool_request_rejected. describe_documents uses “Playbook discovery request rejected.”; every other normalized name uses “Tool request rejected before invocation.”</td></tr>
+      <tr><td>TOOL_LIMIT_REACHED / FINALIZATION_REQUIRED / NOT_EXECUTED</td><td>tool_not_executed, with “Tool call was not executed under the current turn policy.” A skipped call is not necessarily invalid.</td></tr>
+    </tbody></table>
+    <p>Unsupported names are never echoed. Valid saved hints use exact contract messages and allowed paths (indices 0–127); they are correction metadata, not successful investigation evidence.</p>
+    <h3 id="outcomes">Caller policy remains in run()</h3>
+    <p>run uses this method for prepared rejections and headroom/time refusals, and for later queued calls after an iteration error or confirmed query failure. It owns finalizationOnly, queue halting and rethrowing. If cleanup persistence fails, that failure can interrupt cleanup. tools.recover uses the same helpers to restore saved decisions, not this private method.</p>
+  </>;
 }

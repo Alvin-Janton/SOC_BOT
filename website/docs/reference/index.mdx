@@ -9,7 +9,7 @@ import CodeReferenceIndex from '@site/src/components/CodeReferenceIndex';
 
 **R00 · Locally implemented, pending user review · Not published.** Local source review: **2026-12-10** at `049434d2d043b2e9e5c9bbc59960fd02cc6524c7`, including the existing uncommitted C00 documentation. Pinned source links use this local revision; remote availability was not checked.
 
-Use this index to find **where an implementation module or selected symbol is defined**. Use [C00 Contracts and Types](/reference/contracts/) for relationships between representations, and [API Reference](/api/) for public HTTP schemas and operation semantics. Detailed module pages will own signatures, fields, side effects and callers; [one partial module pilot](/reference/lambda/ai/chat-orchestrator/orchestrator/#rejected) now documents Orchestrator.rejected(), without completing its module.
+Use this index to find **where an implementation module or selected symbol is defined**. Use [C00 Contracts and Types](/reference/contracts/) for relationships between representations, and [API Reference](/api/) for public HTTP schemas and operation semantics. Detailed module pages will own signatures, fields, side effects and callers; [the Orchestrator module](/reference/lambda/ai/chat-orchestrator/orchestrator/#class-overview) now covers its class, constructor and all five methods.
 
 ## Scope
 
@@ -19,7 +19,7 @@ The inventory reconciles **171 tracked source/configuration entries** across six
 | --- | --- | --- |
 | Infrastructure / CDK | 36 | [R01 locally implemented](/reference/infrastructure/); includes the actual `infra/lib/shared` owners, runtime query compiler and infrastructure/operator entry utilities |
 | Frontend | 37 | R02 planned; includes browser components/hooks, stylesheet, publisher and Vite configuration |
-| Lambda | 70 | R03 planned; [Orchestrator.rejected pilot](/reference/lambda/ai/chat-orchestrator/orchestrator/#rejected) is one partial module reference; admission, auth/Google, history/retry/Stop, orchestrator, query and retrieval |
+| Lambda | 70 | R03 planned; [Orchestrator](/reference/lambda/ai/chat-orchestrator/orchestrator/#class-overview) is one reviewed module; admission, auth/Google, history/retry/Stop, orchestrator, query and retrieval |
 | Glue | 17 | R04 planned; configuration, schemas, source transforms and three substantial local utilities |
 | Developer Scripts | 3 | R05 planned; manual API/chat clients and shared transport |
 | Evaluation | 8 | R06 planned; offline execution/evidence/judgment/report modules plus package version metadata |
@@ -60,7 +60,7 @@ Keep these coverage states separate:
 | Bounded syntax inspection | **1,120 named declaration groups** inspected without source imports; **1,062** are not selected for this index | Review and index the remaining candidates, rather than treating their absence as deliberate exclusions |
 | Anonymous / inferred coverage | **675 anonymous callable syntax candidates** observed separately | Review meaningful callbacks, inline props/type literals, callable properties, parameter properties and other inferred contracts; they are not an exhaustive semantic denominator |
 | Human explanation | Discovery descriptions checked for the selected symbols and module responsibilities | Detailed fields, signatures, validation, errors, side effects, callers and cross-module explanations remain planned |
-| Detailed reference / extraction | **1 partial module page, 1 detailed method, 0 complete modules and 0 standalone symbol pages** | R02–R06, C01–C09, remaining module/method references and maintainable extraction remain planned |
+| Detailed reference / extraction | **1 reviewed current-source module: 1 class, 1 constructor, 5 methods, 14 fields and 2 local contracts; 0 standalone symbol pages** | R02–R06, C01–C09, remaining module/method references and maintainable extraction remain planned |
 
 The one-off inspection used installed TypeScript syntax parsing and Python standard-library `ast`, not application imports or runtime type evaluation. Named interfaces, aliases, classes, functions, methods/accessors, assigned callable variables and schema-shaped declarations supplied the bounded candidate ledger. Constants without such declarations, anonymous contracts and semantic significance still need manual review. These counts are **not a percentage of every symbol**, a claim of complete extraction, or a published source dump.
 
@@ -74,7 +74,7 @@ The selected entries have unique qualified identities. No overload/merged group 
 
 ### Review limits and next work
 
-The registry holds names, concise descriptions, locations, hashes and real documentation/source destinations only. Existing guide links provide context, **not** a completed module or symbol page. The explicitly labeled rejected() pilot is the sole partial module reference. Pagefind can find the selected symbol ledger even when the interactive default remains Modules; provenance hash disclosures are excluded from search.
+The registry holds names, concise descriptions, locations, hashes and real documentation/source destinations only. Existing guide links provide context, **not** a completed module or symbol page. Orchestrator is the sole reviewed class/method module reference; this is not whole-domain completion. Pagefind can find the selected symbol ledger even when the interactive default remains Modules; provenance hash disclosures are excluded from search.
 
 [R01 Infrastructure](/reference/infrastructure/) now provides grouped module discovery and selected construction relationships. Next work is to author the remaining five domain indexes, review the remaining named/internal candidates and anonymous/inferred contracts, resolve producer/consumer and alias edges, then write canonical module explanations with separate extraction/review states. Those destinations are planned non-links here. The eventual target remains every named interface/type and most meaningful functions, including internals; this selected set does not narrow it.
 

@@ -1,50 +1,113 @@
-/** Inert, complete synthetic documentation values. No application imports or execution. */
-export type ExampleJson = string | number | boolean | null | ExampleJson[] | {[key: string]: ExampleJson};
+/** Complete current grouped-call documentation values. No application imports or execution. */
+export type ExampleJson = string | number | boolean | null | readonly ExampleJson[] | {readonly [key: string]: ExampleJson};
 export interface RejectedScenario {
   readonly id: string; readonly title: string; readonly environment: 'dev'; readonly priorSequence: number;
-  readonly direct: ExampleJson; readonly lease: ExampleJson; readonly output: ExampleJson;
-  readonly payload: ExampleJson; readonly appended: ExampleJson; readonly activity: ExampleJson;
-  readonly diagnostic?: ExampleJson;
+  readonly direct: ExampleJson; readonly lease: ExampleJson; readonly group: ExampleJson; readonly output: ExampleJson;
+  readonly payload: ExampleJson; readonly appended: ExampleJson; readonly activity: ExampleJson; readonly diagnostic?: ExampleJson;
 }
-export const rejectedReview = {date: '2026-12-12', revision: '337e3a0e60cb09288f76ba9942d45e6c6fb786d7'} as const;
+export const rejectedReview = {date: '2026-12-12', revision: 'bc7b4a02dbbe049edeb6130095e7aa615e5dc8a7'} as const;
 export const scenarios: readonly RejectedScenario[] = [
   {
     "id": "queued",
-    "title": "Queued call: NOT_EXECUTED",
+    "title": "Queued current call: NOT_EXECUTED",
     "environment": "dev",
-    "priorSequence": 4,
+    "priorSequence": 3,
     "direct": {
       "call": {
-        "entity_type": "TOOL_CALL",
-        "assistant_message_id": "44444444-4444-4444-8444-444444444444",
+        "response_format": 1,
+        "response_block_count": 2,
+        "assistant_message_id": "10000000-0000-4000-8000-00000000000e",
+        "model_id": "us.anthropic.claude-sonnet-4-6",
+        "stop_reason": "tool_use",
+        "purpose": "investigation",
         "content_block_index": 1,
-        "tool_use_id": "tool-pilot-queued",
+        "entity_type": "TOOL_CALL",
+        "tool_use_id": "queued-table-2",
         "tool_name": "describe_table",
-        "arguments": {
-          "table": "waf_events"
+        "model_input": {
+          "encoding": "json_text_v1",
+          "json": "{\"table\":\"waf_events\"}"
         },
         "preparation": {
           "status": "approved"
         },
-        "PK": "CONV#11111111-1111-4111-8111-111111111111",
-        "SK": "EVT#2026-12-12T12:00:01.000Z#0000000003#55555555-5555-4555-8555-555555555555",
+        "PK": "CONV#10000000-0000-4000-8000-000000000001",
+        "SK": "EVT#2026-12-12T12:00:01.000Z#0000000003#10000000-0000-4000-8000-000000000579",
         "schema_version": 1,
-        "conversation_id": "11111111-1111-4111-8111-111111111111",
-        "event_id": "55555555-5555-4555-8555-555555555555",
+        "conversation_id": "10000000-0000-4000-8000-000000000001",
+        "event_id": "10000000-0000-4000-8000-000000000579",
         "event_sequence": 3,
-        "turn_id": "22222222-2222-4222-8222-222222222222",
+        "turn_id": "10000000-0000-4000-8000-000000000002",
         "created_at": "2026-12-12T12:00:01.000Z",
-        "attempt_id": "33333333-3333-4333-8333-333333333333"
+        "attempt_id": "10000000-0000-4000-8000-000000000003"
       },
       "code": "NOT_EXECUTED"
     },
     "lease": {
-      "conversationId": "11111111-1111-4111-8111-111111111111",
-      "turnId": "22222222-2222-4222-8222-222222222222",
-      "attemptId": "33333333-3333-4333-8333-333333333333",
+      "conversationId": "10000000-0000-4000-8000-000000000001",
+      "turnId": "10000000-0000-4000-8000-000000000002",
+      "attemptId": "10000000-0000-4000-8000-000000000003",
       "version": 1,
       "expiresAt": 1797077400
     },
+    "group": [
+      {
+        "response_format": 1,
+        "response_block_count": 2,
+        "assistant_message_id": "10000000-0000-4000-8000-00000000000e",
+        "model_id": "us.anthropic.claude-sonnet-4-6",
+        "stop_reason": "tool_use",
+        "purpose": "investigation",
+        "content_block_index": 0,
+        "entity_type": "TOOL_CALL",
+        "tool_use_id": "queued-docs-1",
+        "tool_name": "describe_documents",
+        "model_input": {
+          "encoding": "json_text_v1",
+          "json": "{}"
+        },
+        "preparation": {
+          "status": "approved"
+        },
+        "PK": "CONV#10000000-0000-4000-8000-000000000001",
+        "SK": "EVT#2026-12-12T12:00:01.000Z#0000000002#10000000-0000-4000-8000-000000000578",
+        "schema_version": 1,
+        "conversation_id": "10000000-0000-4000-8000-000000000001",
+        "event_id": "10000000-0000-4000-8000-000000000578",
+        "event_sequence": 2,
+        "turn_id": "10000000-0000-4000-8000-000000000002",
+        "created_at": "2026-12-12T12:00:01.000Z",
+        "attempt_id": "10000000-0000-4000-8000-000000000003"
+      },
+      {
+        "response_format": 1,
+        "response_block_count": 2,
+        "assistant_message_id": "10000000-0000-4000-8000-00000000000e",
+        "model_id": "us.anthropic.claude-sonnet-4-6",
+        "stop_reason": "tool_use",
+        "purpose": "investigation",
+        "content_block_index": 1,
+        "entity_type": "TOOL_CALL",
+        "tool_use_id": "queued-table-2",
+        "tool_name": "describe_table",
+        "model_input": {
+          "encoding": "json_text_v1",
+          "json": "{\"table\":\"waf_events\"}"
+        },
+        "preparation": {
+          "status": "approved"
+        },
+        "PK": "CONV#10000000-0000-4000-8000-000000000001",
+        "SK": "EVT#2026-12-12T12:00:01.000Z#0000000003#10000000-0000-4000-8000-000000000579",
+        "schema_version": 1,
+        "conversation_id": "10000000-0000-4000-8000-000000000001",
+        "event_id": "10000000-0000-4000-8000-000000000579",
+        "event_sequence": 3,
+        "turn_id": "10000000-0000-4000-8000-000000000002",
+        "created_at": "2026-12-12T12:00:01.000Z",
+        "attempt_id": "10000000-0000-4000-8000-000000000003"
+      }
+    ],
     "output": {
       "ok": false,
       "error": {
@@ -54,7 +117,7 @@ export const scenarios: readonly RejectedScenario[] = [
     },
     "payload": {
       "entity_type": "TOOL_RESULT",
-      "tool_use_id": "tool-pilot-queued",
+      "tool_use_id": "queued-table-2",
       "tool_name": "describe_table",
       "status": "error",
       "output": {
@@ -67,7 +130,7 @@ export const scenarios: readonly RejectedScenario[] = [
     },
     "appended": {
       "entity_type": "TOOL_RESULT",
-      "tool_use_id": "tool-pilot-queued",
+      "tool_use_id": "queued-table-2",
       "tool_name": "describe_table",
       "status": "error",
       "output": {
@@ -77,20 +140,20 @@ export const scenarios: readonly RejectedScenario[] = [
           "message": "This tool block was not executed. Use existing evidence or correct the approved input."
         }
       },
-      "PK": "CONV#11111111-1111-4111-8111-111111111111",
-      "SK": "EVT#2026-12-12T12:00:02.000Z#0000000005#66666666-6666-4666-8666-666666666666",
+      "PK": "CONV#10000000-0000-4000-8000-000000000001",
+      "SK": "EVT#2026-12-12T12:00:04.000Z#0000000004#10000000-0000-4000-8000-000000000644",
       "schema_version": 1,
-      "conversation_id": "11111111-1111-4111-8111-111111111111",
-      "event_id": "66666666-6666-4666-8666-666666666666",
-      "event_sequence": 5,
-      "turn_id": "22222222-2222-4222-8222-222222222222",
-      "created_at": "2026-12-12T12:00:02.000Z",
-      "attempt_id": "33333333-3333-4333-8333-333333333333"
+      "conversation_id": "10000000-0000-4000-8000-000000000001",
+      "event_id": "10000000-0000-4000-8000-000000000644",
+      "event_sequence": 4,
+      "turn_id": "10000000-0000-4000-8000-000000000002",
+      "created_at": "2026-12-12T12:00:04.000Z",
+      "attempt_id": "10000000-0000-4000-8000-000000000003"
     },
     "activity": {
       "type": "activity",
       "stage": "tool_not_executed",
-      "toolUseId": "tool-pilot-queued",
+      "toolUseId": "queued-table-2",
       "toolName": "describe_table",
       "code": "NOT_EXECUTED",
       "message": "Tool call was not executed under the current turn policy."
@@ -98,17 +161,25 @@ export const scenarios: readonly RejectedScenario[] = [
   },
   {
     "id": "invalid",
-    "title": "Saved correction hints: INVALID_TOOL_INPUT",
+    "title": "Saved current rejection: INVALID_TOOL_INPUT",
     "environment": "dev",
     "priorSequence": 2,
     "direct": {
       "call": {
-        "entity_type": "TOOL_CALL",
-        "assistant_message_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "response_format": 1,
+        "response_block_count": 1,
+        "assistant_message_id": "10000000-0000-4000-8000-00000000000f",
+        "model_id": "us.anthropic.claude-sonnet-4-6",
+        "stop_reason": "tool_use",
+        "purpose": "investigation",
         "content_block_index": 0,
-        "tool_use_id": "tool-pilot-invalid",
+        "entity_type": "TOOL_CALL",
+        "tool_use_id": "invalid-table-1",
         "tool_name": "describe_table",
-        "arguments": {},
+        "model_input": {
+          "encoding": "json_text_v1",
+          "json": "{\"table\":\"not_a_table\"}"
+        },
         "preparation": {
           "status": "rejected",
           "code": "INVALID_TOOL_INPUT",
@@ -125,25 +196,68 @@ export const scenarios: readonly RejectedScenario[] = [
             ]
           }
         },
-        "PK": "CONV#aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-        "SK": "EVT#2026-12-12T12:00:01.000Z#0000000002#eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        "PK": "CONV#10000000-0000-4000-8000-000000000001",
+        "SK": "EVT#2026-12-12T12:00:01.000Z#0000000002#10000000-0000-4000-8000-0000000005dc",
         "schema_version": 1,
-        "conversation_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-        "event_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        "conversation_id": "10000000-0000-4000-8000-000000000001",
+        "event_id": "10000000-0000-4000-8000-0000000005dc",
         "event_sequence": 2,
-        "turn_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "turn_id": "10000000-0000-4000-8000-000000000002",
         "created_at": "2026-12-12T12:00:01.000Z",
-        "attempt_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        "attempt_id": "10000000-0000-4000-8000-000000000003"
       },
       "code": "INVALID_TOOL_INPUT"
     },
     "lease": {
-      "conversationId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-      "turnId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-      "attemptId": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "conversationId": "10000000-0000-4000-8000-000000000001",
+      "turnId": "10000000-0000-4000-8000-000000000002",
+      "attemptId": "10000000-0000-4000-8000-000000000003",
       "version": 1,
       "expiresAt": 1797077400
     },
+    "group": [
+      {
+        "response_format": 1,
+        "response_block_count": 1,
+        "assistant_message_id": "10000000-0000-4000-8000-00000000000f",
+        "model_id": "us.anthropic.claude-sonnet-4-6",
+        "stop_reason": "tool_use",
+        "purpose": "investigation",
+        "content_block_index": 0,
+        "entity_type": "TOOL_CALL",
+        "tool_use_id": "invalid-table-1",
+        "tool_name": "describe_table",
+        "model_input": {
+          "encoding": "json_text_v1",
+          "json": "{\"table\":\"not_a_table\"}"
+        },
+        "preparation": {
+          "status": "rejected",
+          "code": "INVALID_TOOL_INPUT",
+          "validation": {
+            "stage": "schema",
+            "issues": [
+              {
+                "path": [
+                  "table"
+                ],
+                "code": "CHOICE",
+                "message": "Choose a value declared in the tool schema at this location."
+              }
+            ]
+          }
+        },
+        "PK": "CONV#10000000-0000-4000-8000-000000000001",
+        "SK": "EVT#2026-12-12T12:00:01.000Z#0000000002#10000000-0000-4000-8000-0000000005dc",
+        "schema_version": 1,
+        "conversation_id": "10000000-0000-4000-8000-000000000001",
+        "event_id": "10000000-0000-4000-8000-0000000005dc",
+        "event_sequence": 2,
+        "turn_id": "10000000-0000-4000-8000-000000000002",
+        "created_at": "2026-12-12T12:00:01.000Z",
+        "attempt_id": "10000000-0000-4000-8000-000000000003"
+      }
+    ],
     "output": {
       "ok": false,
       "error": {
@@ -165,7 +279,7 @@ export const scenarios: readonly RejectedScenario[] = [
     },
     "payload": {
       "entity_type": "TOOL_RESULT",
-      "tool_use_id": "tool-pilot-invalid",
+      "tool_use_id": "invalid-table-1",
       "tool_name": "describe_table",
       "status": "error",
       "output": {
@@ -190,7 +304,7 @@ export const scenarios: readonly RejectedScenario[] = [
     },
     "appended": {
       "entity_type": "TOOL_RESULT",
-      "tool_use_id": "tool-pilot-invalid",
+      "tool_use_id": "invalid-table-1",
       "tool_name": "describe_table",
       "status": "error",
       "output": {
@@ -212,30 +326,30 @@ export const scenarios: readonly RejectedScenario[] = [
           }
         }
       },
-      "PK": "CONV#aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-      "SK": "EVT#2026-12-12T12:00:02.000Z#0000000003#ffffffff-ffff-4fff-8fff-ffffffffffff",
+      "PK": "CONV#10000000-0000-4000-8000-000000000001",
+      "SK": "EVT#2026-12-12T12:00:04.000Z#0000000003#10000000-0000-4000-8000-000000000643",
       "schema_version": 1,
-      "conversation_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-      "event_id": "ffffffff-ffff-4fff-8fff-ffffffffffff",
+      "conversation_id": "10000000-0000-4000-8000-000000000001",
+      "event_id": "10000000-0000-4000-8000-000000000643",
       "event_sequence": 3,
-      "turn_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-      "created_at": "2026-12-12T12:00:02.000Z",
-      "attempt_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+      "turn_id": "10000000-0000-4000-8000-000000000002",
+      "created_at": "2026-12-12T12:00:04.000Z",
+      "attempt_id": "10000000-0000-4000-8000-000000000003"
     },
     "activity": {
       "type": "activity",
       "stage": "tool_request_rejected",
-      "toolUseId": "tool-pilot-invalid",
+      "toolUseId": "invalid-table-1",
       "toolName": "describe_table",
       "code": "INVALID_TOOL_INPUT",
       "message": "Tool request rejected before invocation."
     },
     "diagnostic": {
       "event": "dev_tool_input_rejected",
-      "conversationId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-      "turnId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-      "attemptId": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
-      "toolUseId": "tool-pilot-invalid",
+      "conversationId": "10000000-0000-4000-8000-000000000001",
+      "turnId": "10000000-0000-4000-8000-000000000002",
+      "attemptId": "10000000-0000-4000-8000-000000000003",
+      "toolUseId": "invalid-table-1",
       "toolName": "describe_table",
       "code": "INVALID_TOOL_INPUT",
       "validation": {
