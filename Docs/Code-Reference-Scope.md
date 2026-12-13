@@ -6,7 +6,7 @@ Prefer detailed visual references for meaningful transformations, state changes,
 
 ## Infrastructure: infra/bin
 
-Scope agreed: 2026-12-12. Status: selected for future authoring; no website changes made by this list.
+Scope agreed: 2026-12-12. Status as of 2026-12-13: both infra/bin destinations locally authored; source/offline verification completed in this slice, visual approval pending. soc-bot is composition coverage; the validator has the selected five-function treatment below, not exhaustive function coverage.
 
 ### soc-bot.ts
 

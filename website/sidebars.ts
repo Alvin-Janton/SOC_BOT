@@ -36,7 +36,7 @@ const sidebars: SidebarsConfig = {documentation: [
   {type: 'category', label: sectionMap[4], collapsed: false, link: {type: 'doc', id: 'api/index'}, items: ['api/authentication-sessions', 'api/account-registration-recovery', 'api/google-login-linking', 'api/chat-streaming', 'api/conversations-messages', 'api/retry-cancellation', 'api/health']},
   {type: 'category', label: sectionMap[5], collapsed: false, link: {type: 'doc', id: 'reference/index'}, items: [
     {type: 'category', label: 'Infrastructure', collapsed: false,
-      link: {type: 'doc', id: 'reference/infrastructure/index'}, items: []},
+      link: {type: 'doc', id: 'reference/infrastructure/index'}, items: ['reference/infrastructure/application', 'reference/infrastructure/tools/playbook-validator']},
     {type: 'doc', id: 'reference/lambda/ai/chat-orchestrator/orchestrator', label: 'Lambda Orchestrator'},
     {type: 'category', label: 'Contracts and Types', collapsed: false,
       link: {type: 'doc', id: 'reference/contracts/index'}, items: []},

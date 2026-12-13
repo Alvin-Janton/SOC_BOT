@@ -1,0 +1,30 @@
+---
+title: CDK Application Composition
+description: Top-level contexts, stack construction and resource handoffs without executing CDK.
+slug: /reference/infrastructure/application/
+sidebar_label: Application Composition
+---
+
+import {ApplicationReference} from '@site/src/components/InfraBinReference';
+
+**Local reference · 2026-12-13 · Visual approval pending · Not published.**
+
+`infra/bin/soc-bot.ts` has no named functions or classes of its own. This is a composition reference for top-level statements, not a fabricated input/output function. All examples are authored from source; no CDK entry point, construct or helper is executed here.
+
+<ApplicationReference />
+
+## Source and coverage {#source-and-coverage}
+
+Reviewed local revision `fb6b77ad8c30a4cd1b179bbff897f7f706ccaa61`. These links name a real local commit and defining paths; remote availability was not checked. Source inspection and offline website compilation do not establish deployed state or live behavior.
+
+- [Top-level composition](https://github.com/Alvin-Janton/SOC_BOT/blob/fb6b77ad8c30a4cd1b179bbff897f7f706ccaa61/infra/bin/soc-bot.ts)
+- [Activation validation](https://github.com/Alvin-Janton/SOC_BOT/blob/fb6b77ad8c30a4cd1b179bbff897f7f706ccaa61/infra/lambdas/frontend/auth/google/config.ts)
+- [Dev CIDR validation](https://github.com/Alvin-Janton/SOC_BOT/blob/fb6b77ad8c30a4cd1b179bbff897f7f706ccaa61/infra/lib/stacks/frontend/frontend-waf.ts)
+- [Query-window validation](https://github.com/Alvin-Janton/SOC_BOT/blob/fb6b77ad8c30a4cd1b179bbff897f7f706ccaa61/infra/lib/stacks/ai/query-contract.ts)
+- [DataStack and exposed resources](https://github.com/Alvin-Janton/SOC_BOT/blob/fb6b77ad8c30a4cd1b179bbff897f7f706ccaa61/infra/lib/stacks/data/data-stack.ts)
+- [AiStackProps and composition](https://github.com/Alvin-Janton/SOC_BOT/blob/fb6b77ad8c30a4cd1b179bbff897f7f706ccaa61/infra/lib/stacks/ai/ai-stack.ts)
+- [FrontendStackProps and dev inputs](https://github.com/Alvin-Janton/SOC_BOT/blob/fb6b77ad8c30a4cd1b179bbff897f7f706ccaa61/infra/lib/stacks/frontend/frontend-stack.ts)
+- [Foundation resource ownership](https://github.com/Alvin-Janton/SOC_BOT/blob/fb6b77ad8c30a4cd1b179bbff897f7f706ccaa61/infra/lib/stacks/cicd-foundation/cicd-foundation-stack.ts)
+- [Operator deployment guidance](https://github.com/Alvin-Janton/SOC_BOT/blob/fb6b77ad8c30a4cd1b179bbff897f7f706ccaa61/Docs/Deployment.md)
+
+Continue with [R01 Infrastructure](/reference/infrastructure/), [R00 Code Reference](/reference/), [Infrastructure guide](/guides/infrastructure/) and [Architecture](/architecture/).

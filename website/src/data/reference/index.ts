@@ -20,11 +20,13 @@ export type IndexEntry = ModuleEntry | SymbolEntry;
 
 /** Reviewed module coverage is attached to the existing module identity, never a duplicate owner. */
 export const moduleReferences: Readonly<Record<string, {readonly href: string; readonly label: string}>> = {
+  'module:infra/bin/soc-bot.ts': {href: '/reference/infrastructure/application/', label: 'Top-level application composition'},
+  'module:infra/bin/validate-playbook-index.ts': {href: '/reference/infrastructure/tools/playbook-validator/', label: 'Selected validator functions and local CLI'},
   'module:infra/lambdas/ai/chat-orchestrator/orchestrator.ts': {
     href: '/reference/lambda/ai/chat-orchestrator/orchestrator/#class-overview', label: 'Orchestrator class, constructor and five methods',
   },
 };
-/** Guides supply context; the one reviewed module is labeled separately. */
+/** Guides supply context; selected authored module references are labeled separately. */
 function relatedDocs(path: string, domain: Domain): readonly RelatedDoc[] {
   const href = path.includes('query-contract') || path.includes('query-tool/') ? '/guides/investigation/query-tool/'
     : path.includes('rag-tool/') || path.includes('rag-tools') || path.includes('validate-playbook') ? '/guides/investigation/playbooks/'
@@ -295,7 +297,7 @@ export const languages: readonly Language[] = ['TypeScript', 'JavaScript', 'Pyth
 export const kinds: readonly IndexEntry['kind'][] = ['Module', 'Interface', 'Type alias', 'Schema declaration', 'Class', 'Function', 'Method', 'Component'];
 export const coverage = {moduleCount: 171, indexedSymbols: 58, namedCandidateGroups: 1120,
   remainingCandidateGroups: 1062, anonymousCallableCandidates: 675,
-  registerRows: 167, additions: 4, detailedModulePages: 1, completedModulePages: 1, partialModulePages: 0, detailedClasses: 1, detailedConstructors: 1, detailedMethods: 5, explainedLocalTypes: 2, explainedFields: 14, detailedSymbolPages: 0,
+  registerRows: 167, additions: 4, detailedModulePages: 3, completedModulePages: 2, partialModulePages: 1, compositionModulePages: 1, selectedToolingFunctions: 5, detailedClasses: 1, detailedConstructors: 1, detailedMethods: 5, explainedLocalTypes: 2, explainedFields: 14, detailedSymbolPages: 0,
 } as const;
 /** Constructs a pinned source URL from reviewed metadata, never from query input. */
 export function sourceUrl(path: string): string {return `https://github.com/Alvin-Janton/SOC_BOT/blob/${review.revision}/${path}`;}

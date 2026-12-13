@@ -1,0 +1,26 @@
+---
+title: Local Playbook Index Validator
+description: Complete synthetic validation, extraction and preview examples for selected local tooling functions.
+slug: /reference/infrastructure/tools/playbook-validator/
+sidebar_label: Playbook Validator
+---
+
+import {PlaybookValidatorReference} from '@site/src/components/InfraBinReference';
+
+**Local reference · 2026-12-13 · Visual approval pending · Not published.**
+
+This operator module checks indexed Markdown and optionally writes local review previews. Full visual coverage is limited to `validateDocuments` and `writePreviews`; `documentPath`/`previewDirectory` have compact boundaries, and `main` has a short coordination flow. Internal containment/diagnostic helpers deliberately have no authored sections. Imported parser/extractor modules retain their own owners.
+
+<PlaybookValidatorReference />
+
+## Source and coverage {#source-and-coverage}
+
+Reviewed local revision `fb6b77ad8c30a4cd1b179bbff897f7f706ccaa61`. These links name a real local commit and defining paths; remote availability was not checked. Source inspection and offline website compilation do not establish deployed state or live behavior.
+
+- [Defining validator source](https://github.com/Alvin-Janton/SOC_BOT/blob/fb6b77ad8c30a4cd1b179bbff897f7f706ccaa61/infra/bin/validate-playbook-index.ts)
+- [Imported PlaybookDocument and PlaybookSection definitions](https://github.com/Alvin-Janton/SOC_BOT/blob/fb6b77ad8c30a4cd1b179bbff897f7f706ccaa61/infra/lambdas/ai/rag-tool/index-contract.ts)
+- [Imported MarkdownSection, title normalization and extraction](https://github.com/Alvin-Janton/SOC_BOT/blob/fb6b77ad8c30a4cd1b179bbff897f7f706ccaa61/infra/lambdas/ai/rag-tool/markdown-sections.ts)
+- [Root playbooks:validate command](https://github.com/Alvin-Janton/SOC_BOT/blob/fb6b77ad8c30a4cd1b179bbff897f7f706ccaa61/package.json)
+- [Compiler rootDir/outDir](https://github.com/Alvin-Janton/SOC_BOT/blob/fb6b77ad8c30a4cd1b179bbff897f7f706ccaa61/infra/tsconfig.json)
+
+Continue with [R01 Infrastructure](/reference/infrastructure/), [R00 Code Reference](/reference/), [Infrastructure guide](/guides/infrastructure/) and [Architecture](/architecture/). Runtime retrieval is described in [Playbook retrieval](/guides/investigation/playbooks/); this local review command is not that runtime.

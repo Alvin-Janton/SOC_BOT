@@ -202,7 +202,7 @@ C00 is locally implemented; C01–C09 are planned concept indexes, not existing 
 
 ### Module Page Register
 
-Each following row is **one planned module page**. The first column is its slug under that table's route prefix; the source link identifies its canonical owner. Slash-containing slugs create navigation subgroups, not additional implied pages. Shared reference requirements above apply to every row: selected function mentions in old docs do not constitute complete coverage.
+Each following row assigns **one module destination**; current authored-status notes override the original planned baseline. The first column is its slug under that table's route prefix; the source link identifies its canonical owner. Slash-containing slugs create navigation subgroups, not additional implied pages. Shared reference requirements above apply to every row: selected function mentions in old docs do not constitute complete coverage.
 
 For every row, **missing work includes full symbol extraction, internal/inline/inferred contract coverage, reviewed explanations, callers/consumers, error/side-effect documentation and source/flow cross-links**. The topic column adds module-specific emphasis. Reuse aliases identify candidate prose only. These tables are a source-file assignment baseline; future extraction must reconcile added/renamed modules and record symbol-level exclusions instead of claiming completeness from this register.
 
@@ -210,7 +210,7 @@ For every row, **missing work includes full symbol extraction, internal/inline/i
 
 | Module page | Canonical source | Reuse / topic requiring review |
 | --- | --- | --- |
-| `application` | [soc-bot.ts](../infra/bin/soc-bot.ts) | INF: stack composition, contexts, synthesizers and validation |
+| `application` | [soc-bot.ts](../infra/bin/soc-bot.ts) | Locally authored composition reference; visual approval pending |
 | `shared/environment` | [environment.ts](../infra/lib/shared/environment.ts) | INF: environment identity, names and ARN helpers |
 | `foundation/stack` | [cicd-foundation-stack.ts](../infra/lib/stacks/cicd-foundation/cicd-foundation-stack.ts) | CUR/INF, mostly new: deployment vs execution roles, boundaries, shared resources and outputs |
 | `foundation/policies` | [policy-statements.ts](../infra/lib/stacks/cicd-foundation/policy-statements.ts) | CUR, mostly new: statement builders, model selection, provisioning/runtime authority and exceptions |
@@ -241,7 +241,7 @@ For every row, **missing work includes full symbol extraction, internal/inline/i
 | `shared/cancel-policy` | [cancel-policy.ts](../infra/lib/shared/cancel-policy.ts) | STOP/HIST: availability, control schema and invariants |
 | `shared/catalog-schema` | [catalog-schema.ts](../infra/lib/shared/catalog-schema.ts) | TOOLS/GLUE: table/column definitions and source mappings |
 | `shared/tool-validation` | [tool-validation.ts](../infra/lib/shared/tool-validation.ts), [JSON contract](../infra/lib/shared/tool-validation-contract.json) | LOOP/EVAL: shared diagnostic format and validation; JSON has an anchored schema entry, not a second competing definition |
-| `tools/playbook-validator` | [validate-playbook-index.ts](../infra/bin/validate-playbook-index.ts) | TOOLS: file/index checks, path guards, previews and CLI |
+| `tools/playbook-validator` | [validate-playbook-index.ts](../infra/bin/validate-playbook-index.ts) | Locally authored selected validator functions and CLI; internal helpers excluded, visual approval pending |
 | `tools/policy-validator` | [validate-policies.cjs](../infra/scripts/validate-policies.cjs) | OPS, expand: static rules vs explicit live analyzer mode |
 | `tools/resource-policy-probe` | [run.py](../.github/smoke-tests/resource-policy/run.py) | OPS: temporary-resource/rollback/cleanup control; not an ordinary offline utility |
 

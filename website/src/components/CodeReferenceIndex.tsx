@@ -32,7 +32,7 @@ function ReferenceRow({entry}: {entry: IndexEntry}): React.JSX.Element {
       <span className={styles.secondary}>{entry.domain} · {entry.language}</span>
       {'visibility' in entry && <span className={styles.secondary}>{entry.visibility} · scope: {entry.scope || 'module'}</span>}
     </td>
-    <td><span>{moduleReferences[entry.kind === 'Module' ? entry.id : entry.moduleId] ? 'Current module reviewed: class, constructor and all five methods.' : 'Discovery checked; detailed page planned.'}</span>
+    <td><span>{moduleReferences[entry.kind === 'Module' ? entry.id : entry.moduleId] ? 'Selected authored module reference; coverage is source-qualified.' : 'Discovery checked; detailed page planned.'}</span>
       {entry.kind === 'Module' && <span className={styles.secondary}>{entry.indexedCount} selected symbols / {entry.candidateCount} bounded named candidate groups.</span>}
       {entry.docs.map(doc => <span className={styles.secondary} key={doc.href}><Link to={doc.href}>{doc.label}</Link></span>)}
     </td>
@@ -45,7 +45,7 @@ export default function CodeReferenceIndex(): React.JSX.Element {
   const matches = filterReferenceEntries(entries, filters);
   const viewTotal = entries.filter(entry => filters.kind === 'All' || entry.kind === filters.kind).length;
   return <div className={styles.root}>
-    <p>{coverage.moduleCount} reconciled modules and {coverage.indexedSymbols} selected symbols. One current-source module documents its class, constructor, five methods, fourteen fields and two local contracts. Remaining module references are planned.</p>
+    <p>{coverage.moduleCount} reconciled modules and {coverage.indexedSymbols} selected symbols. Three authored module pages: Orchestrator class coverage, top-level CDK composition and five selected local validator functions. Validator coverage deliberately excludes its two small internal helpers; remaining module references are planned.</p>
     <fieldset className={styles.controls}>
       <legend>Filter implementation discovery</legend>
       <label className={styles.search} htmlFor="reference-search">Search paths, names and descriptions
@@ -87,7 +87,7 @@ export default function CodeReferenceIndex(): React.JSX.Element {
       <p>Local review {review.date} at <code>{review.revision}</code>; no remote-availability check. Hashes use UTF-8 source normalized to LF. These are metadata-only records, not source bodies.</p>
       <ul className={styles.symbols}>{moduleIndex.map(module => <li key={module.id}>
         <a href={sourceUrl(module.path)}><code>{module.path}</code></a><br/>
-        <code>{module.sourceHash}</code> · {module.indexedCount} indexed / {module.candidateCount} named candidate groups; {moduleReferences[module.id] ? 'current-source class/method reference.' : 'detailed page planned.'}
+        <code>{module.sourceHash}</code> · {module.indexedCount} indexed / {module.candidateCount} named candidate groups; {moduleReferences[module.id] ? 'selected authored module reference.' : 'detailed page planned.'}
       </li>)}</ul>
       <p>Selected declaration locations are actual syntax-inspection lines, retained as a list for grouped declarations. They are not invented source anchors or a guarantee that a remote revision is available.</p>
       <ul className={styles.symbols}>{symbols.map(symbol => <li key={symbol.id}><code>{symbol.qualifiedName}</code> — declaration lines {symbol.locations.join(', ')}.</li>)}</ul>

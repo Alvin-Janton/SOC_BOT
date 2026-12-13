@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from '@docusaurus/Link';
-import {moduleIndex, sourceUrl, symbols} from '../data/reference';
+import {moduleIndex, moduleReferences, sourceUrl, symbols} from '../data/reference';
 
 const groups = ['Application and environment', 'Foundation and policies', 'Data', 'AI', 'Frontend', 'Shared runtime contracts', 'Tooling and configuration'] as const;
 /** Groups existing registry owners without creating a second module inventory. */
@@ -23,8 +23,8 @@ export default function InfrastructureReference(): React.JSX.Element {
     </tr></thead><tbody>{modules.filter(entry => group(entry.path) === label).map(entry => {
       const selected = symbols.filter(symbol => symbol.moduleId === entry.id);
       return <tr key={entry.id}><th scope="row"><a href={sourceUrl(entry.path)}><code>{entry.path}</code></a></th>
-        <td>{entry.description}<br />{selected.length ? selected.map(symbol => <div key={symbol.id}><code>{symbol.qualifiedName}</code> ({symbol.kind})</div>) : 'No selected R00 symbol; detailed definitions remain planned.'}</td>
-        <td>{entry.docs.map(doc => <div key={doc.href}><Link to={doc.href}>{doc.label}</Link></div>)}<small>Detailed module page planned.</small></td></tr>;
+        <td>{entry.description}<br />{selected.length ? selected.map(symbol => <div key={symbol.id}><code>{symbol.qualifiedName}</code> ({symbol.kind})</div>) : (moduleReferences[entry.id] ? 'Authored module treatment; no new selected R00 symbol.' : 'No selected R00 symbol; detailed definitions remain planned.')}</td>
+        <td>{entry.docs.map(doc => <div key={doc.href}><Link to={doc.href}>{doc.label}</Link></div>)}<small>{moduleReferences[entry.id] ? 'Selected authored reference; visual review pending.' : 'Detailed module page planned.'}</small></td></tr>;
     })}</tbody></table>
   </section>)}</>;
 }
