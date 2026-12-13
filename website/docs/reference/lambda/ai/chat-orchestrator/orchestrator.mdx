@@ -1,0 +1,73 @@
+---
+title: Orchestrator.rejected()
+description: Complete synthetic arguments, ordered persistence and activity effects for one private orchestrator method.
+slug: /reference/lambda/ai/chat-orchestrator/orchestrator/
+sidebar_label: Lambda Orchestrator (partial)
+---
+
+import RejectedFunctionReference from '@site/src/components/RejectedFunctionReference';
+
+**Visual function pilot · Partial module reference · Local review only.** Only `Orchestrator.rejected()` is documented in detail. Other methods, R03 and remaining module/family references stay planned. This is the canonical owner for `infra/lambdas/ai/chat-orchestrator/orchestrator.ts`, not a second standalone function page.
+
+## Orchestrator.rejected {#rejected}
+
+```typescript
+private async rejected(call: ToolCall, code: ToolRejectionCode | 'NOT_EXECUTED'): Promise<void>
+```
+
+Persist one already-selected local rejection or skipped tool result, then announce its activity. Callers decide the code and whether to stop dispatch or finalize. The method does not validate an incoming tool request or run the tool.
+
+`ToolCall` is the **local Extract alias** in orchestrator.ts, drawn from store.ts's `ChatEvent`. `ChatEvent` combines its event envelope with `EventPayload`; `Lease` and `ToolRejectionCode` are defined in store.ts. New grouped TOOL_CALL fields are defined by response-events.ts; these two examples explicitly choose the still-readable legacy representation instead. Neither callable dependencies nor the whole Configuration object are serialized as arguments.
+
+<RejectedFunctionReference />
+
+## Processing and failure boundaries {#processing}
+
+The order is **output construction → awaited append → synchronous conditional reporting → activity construction → awaited emit → implicit undefined**. These effects are not one atomic transaction.
+
+| Boundary | What can happen | Effects that have not happened / remain |
+| --- | --- | --- |
+| `rejectedToolOutput` before append | Saved INVALID_TOOL_INPUT validation fails the shared contract: throws STORAGE_ERROR | No append call, diagnostic or activity |
+| `store.append` / `appendFor` | Invalid payload, ownership/lease/sequence/size fence, transaction or client failure rejects | Reporting and emission are not attempted. This method has no catch/reconciliation; a rejected/unknown acknowledgement is not proof no durable write occurred |
+| `reportRejectedToolInput` after acknowledged append | Demo, another code, unknown tool or absent legacy hints produces no log; thrown reporting errors propagate | Saved TOOL_RESULT remains. A thrown error prevents subsequent emit |
+| `emit` after report | Collaborator rejects, or production transport suppresses a failed write | Saved result is not undone. Promise fulfillment does not confirm browser receipt |
+
+Storage's append transaction fences the owner, active turn/attempt, lease version/expiry and observed sequence/projection markers. It updates META and inserts the audit event. A TOOL_RESULT is not one of the public history projection variants, so it does not insert HIST or mutate TURN through this path. The full returned event is shown beside the storage step; it is ignored by this method.
+
+### Saved hints and activity branches
+
+The second scenario's `validation` is complete: schema stage, one allowlisted `table` path, fixed CHOICE code/message. Shared limits are **3 issues, 2,048 UTF-8 bytes and bounded path indices 0–127**. A legacy INVALID_TOOL_INPUT without saved hints omits `error.validation` and skips logging; absent fields are not written as null. Saved hints are correction metadata, never successful evidence. Only dev logs them under the four gates described above.
+
+| Caller-selected code | Activity stage | Tool-name/message rule |
+| --- | --- | --- |
+| INVALID_TOOL | `tool_request_rejected` | Name remains only if present in toolSchemas; otherwise `unsupported` |
+| INVALID_TOOL_INPUT | `tool_request_rejected` | Same normalization; describe_documents uses “Playbook discovery request rejected.” Other names use “Tool request rejected before invocation.” |
+| TOOL_LIMIT_REACHED | `tool_not_executed` | Fixed policy message: “Tool call was not executed under the current turn policy.” |
+| FINALIZATION_REQUIRED | `tool_not_executed` | Same fixed policy message; this method does not set finalizationOnly |
+| NOT_EXECUTED | `tool_not_executed` | Same fixed policy message; it does not mean the queued input was invalid |
+
+All codes use the fixed bounded error message shown in the complete examples. INVALID_TOOL uses the same rejection-message selection as INVALID_TOOL_INPUT. Activity normalization never echoes an unsupported tool-name literal.
+
+## Selected callers and outcomes {#outcomes}
+
+| Caller location in `run()` | Why `rejected()` is called | Policy remains with the caller |
+| --- | --- | --- |
+| Prepared item already has a rejection | Saved decision from preparation: invalid tool/input, call limit or dispatch budget | Caller sets finalizationOnly for INVALID_TOOL; this method only saves/reports/emits |
+| Dispatch budget or native-context headroom is insufficient | FINALIZATION_REQUIRED for that item | Caller sets finalizationOnly and halts later dispatch |
+| A tool iteration throws | Remaining queued calls become NOT_EXECUTED before the error is rethrown | Their original inputs are not revalidated or dispatched here; a rejection-write failure can itself interrupt cleanup |
+| Confirmed query failure or headroom halt | Remaining queued calls become NOT_EXECUTED before the loop breaks | Caller finalizes with available evidence; this method does not verify external query state |
+
+Interrupted rejection recovery in tools.ts reconstructs saved decisions through the same bounded helpers; it is separate from this private method's `run()` call sites. See [Agent Loop](/guides/orchestrator/agent-loop/), [Persistence and Context](/guides/orchestrator/persistence-context/) and [Streaming](/guides/orchestrator/request-streaming/) for their wider behavior.
+
+## Source and coverage {#source-and-coverage}
+
+Reviewed **2026-12-12** at local commit `337e3a0e60cb09288f76ba9942d45e6c6fb786d7`. These are real reviewed local paths; remote availability and deployed parity were not checked. All examples are invented and manually derived without application imports, execution or provider captures.
+
+- [orchestrator.ts: method, local ToolCall alias and run callers](https://github.com/Alvin-Janton/SOC_BOT/blob/337e3a0e60cb09288f76ba9942d45e6c6fb786d7/infra/lambdas/ai/chat-orchestrator/orchestrator.ts)
+- [tools.ts: bounded output, diagnostic and activity helpers](https://github.com/Alvin-Janton/SOC_BOT/blob/337e3a0e60cb09288f76ba9942d45e6c6fb786d7/infra/lambdas/ai/chat-orchestrator/tools.ts)
+- [store.ts: EventPayload, ChatEvent, Lease, append and appendFor](https://github.com/Alvin-Janton/SOC_BOT/blob/337e3a0e60cb09288f76ba9942d45e6c6fb786d7/infra/lambdas/ai/chat-orchestrator/store.ts)
+- [response-events.ts: grouped representation](https://github.com/Alvin-Janton/SOC_BOT/blob/337e3a0e60cb09288f76ba9942d45e6c6fb786d7/infra/lambdas/ai/chat-orchestrator/response-events.ts)
+- [shared tool-validation.ts](https://github.com/Alvin-Janton/SOC_BOT/blob/337e3a0e60cb09288f76ba9942d45e6c6fb786d7/infra/lib/shared/tool-validation.ts) and [its fixed JSON contract](https://github.com/Alvin-Janton/SOC_BOT/blob/337e3a0e60cb09288f76ba9942d45e6c6fb786d7/infra/lib/shared/tool-validation-contract.json)
+- [stream.ts: production emit behavior](https://github.com/Alvin-Janton/SOC_BOT/blob/337e3a0e60cb09288f76ba9942d45e6c6fb786d7/infra/lambdas/ai/chat-orchestrator/stream.ts) and [context.ts: stored result selection](https://github.com/Alvin-Janton/SOC_BOT/blob/337e3a0e60cb09288f76ba9942d45e6c6fb786d7/infra/lambdas/ai/chat-orchestrator/context.ts)
+
+Return to [R00 Code Reference](/reference/), [R01 Infrastructure](/reference/infrastructure/) or [C00 Contracts and Types](/reference/contracts/). This adds **one partial module page and one detailed method**, not complete module coverage or an implemented Lambda-domain index. The remaining methods and full extraction are planned.

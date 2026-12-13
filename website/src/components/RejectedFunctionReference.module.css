@@ -1,0 +1,24 @@
+.root { min-width: 0; }
+.flow { list-style: none; padding: 0; margin: 1.5rem 0 2rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.flow li { border-top: 3px solid var(--ifm-color-primary); padding-top: .8rem; }
+.flow strong, .flow span { display: block; }
+.flow span { margin-top: .3rem; font-size: .85rem; }
+.scenario { min-width: 0; }
+.pair { display: grid; grid-template-columns: minmax(0, .42fr) minmax(0, .58fr); align-items: start; gap: 1.8rem; padding: 1.6rem 0; border-top: 1px solid var(--ifm-color-emphasis-200); }
+.pair > div { min-width: 0; }
+.pair h4 { font-size: 1.1rem; margin: .4rem 0 .9rem; }
+.eyebrow { color: var(--ifm-color-primary); font-weight: 700; font-size: .85rem; margin: 0; }
+.object { min-width: 0; max-width: 100%; margin-bottom: 1.2rem; }
+.label { font-size: .85rem; font-weight: 650; margin-bottom: .5rem; overflow-wrap: anywhere; }
+.root pre { width: 100%; max-width: 100%; box-sizing: border-box; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; font-size: 14px; line-height: 1.65; max-height: none; }
+.root pre > code { display: block; float: none; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; white-space: inherit; overflow-wrap: inherit; word-break: inherit; }
+.root :global(.token-line) { white-space: inherit; overflow-wrap: inherit; }
+/* This explanatory pilot offers no execution/copy toolbar. JSON text remains complete. */
+.root :global(.theme-code-block) button { display: none; }
+.root details { border: 0; border-top: 1px solid var(--ifm-color-emphasis-300); border-radius: 0; padding: .9rem 0; }
+.root details > summary { font-weight: 600; cursor: pointer; }
+.root details .object { margin-top: 1rem; }
+.root .variant { margin-top: 1rem; }
+.noEffect { padding: .4rem 0; }
+.root [id] { scroll-margin-top: calc(var(--ifm-navbar-height) + 1rem); }
+@media (max-width: 1199px) { .pair { grid-template-columns: minmax(0, 1fr); gap: 1rem; }.flow { grid-template-columns: minmax(0, 1fr); gap: .7rem; } }

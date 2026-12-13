@@ -350,7 +350,7 @@ The `shared/` subgroup above follows actual defining modules under `infra/lib/sh
 | `auth` | [auth.ts](../infra/lambdas/ai/chat-orchestrator/auth.ts) | AUTH/STREAM: trusted context, expected account and isolated legacy route |
 | `config` | [config.ts](../infra/lambdas/ai/chat-orchestrator/config.ts) | AIR/STREAM: runtime options, bounds and diagnostics activation |
 | `contracts` | [contracts.ts](../infra/lambdas/ai/chat-orchestrator/contracts.ts) | LOOP/STORE: internal schemas/types, requests and tool contracts |
-| `orchestrator` | [orchestrator.ts](../infra/lambdas/ai/chat-orchestrator/orchestrator.ts) | LOOP: state machine, budget, preparation, tools and recovery |
+| [Canonical override: `reference/lambda/ai/chat-orchestrator/orchestrator/`](../website/docs/reference/lambda/ai/chat-orchestrator/orchestrator.mdx) | [orchestrator.ts](../infra/lambdas/ai/chat-orchestrator/orchestrator.ts) | Partial module pilot: only `#rejected` is detailed; other methods planned. This overrides the former `reference/lambda/orchestrator/orchestrator/` destination; no duplicate owner |
 | `tools` | [tools.ts](../infra/lambdas/ai/chat-orchestrator/tools.ts) | LOOP/TOOLS: query adapter, validation, submission/recovery and deadlines |
 | `rag-tools` | [rag-tools.ts](../infra/lambdas/ai/chat-orchestrator/rag-tools.ts) | TOOLS: retrieval adapter, safe errors and persistence |
 | `prompt` | [prompt.ts](../infra/lambdas/ai/chat-orchestrator/prompt.ts) | LOOP: current system prompt/schema descriptions; not authorization or deterministic enforcement |
@@ -607,3 +607,8 @@ R00 at `/reference/` adds local module/symbol discovery above the unchanged C00 
 ### 2026-12-12 — R01 infrastructure discovery index
 
 R01 at `/reference/infrastructure/` groups all 36 reconciled Infrastructure modules from the unchanged R00 registry, including shared runtime contracts, query compilation and operator/configuration entries. Selected source-qualified Props and resource handoffs distinguish construction, explicit stack dependencies, cross-stack references and resource/node ordering. R00, R01 and C00 are locally implemented, pending review, not published; R02–R06, C01–C09 and detailed module pages remain planned. The local site has 52 indexed articles. Existing API/walkthrough content and historical provenance remain unchanged. Offline source/build review only; no browser or live validation.
+
+
+### 2026-12-12 - Visual function reference pilot
+
+`/reference/lambda/ai/chat-orchestrator/orchestrator/#rejected` is the one canonical, partially documented orchestrator module page. Only private `Orchestrator.rejected()` has detailed coverage: two complete synthetic legacy-call scenarios show NOT_EXECUTED and dev INVALID_TOOL_INPUT with saved validation, ordered storage/diagnostic/activity effects and the actual undefined return. R00 retains 171 modules/58 selected symbols and now distinguishes one partial module page/one detailed method from zero complete modules. R00, R01 and C00 remain implemented; R03, remaining domains/methods, C01-C09 and extraction stay planned. This supersedes only the orchestrator module's earlier route, not its source ownership. The local site has 53 indexed articles. No runtime changes, application execution or publication. Historical provenance remains historical.

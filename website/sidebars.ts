@@ -37,6 +37,7 @@ const sidebars: SidebarsConfig = {documentation: [
   {type: 'category', label: sectionMap[5], collapsed: false, link: {type: 'doc', id: 'reference/index'}, items: [
     {type: 'category', label: 'Infrastructure', collapsed: false,
       link: {type: 'doc', id: 'reference/infrastructure/index'}, items: []},
+    {type: 'doc', id: 'reference/lambda/ai/chat-orchestrator/orchestrator', label: 'Lambda Orchestrator (partial)'},
     {type: 'category', label: 'Contracts and Types', collapsed: false,
       link: {type: 'doc', id: 'reference/contracts/index'}, items: []},
   ]},
