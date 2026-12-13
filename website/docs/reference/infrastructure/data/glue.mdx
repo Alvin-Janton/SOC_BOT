@@ -1,0 +1,34 @@
+---
+title: ApplicationGlue Configuration
+description: Shared Glue job assets, identity grants, catalog and complete focused configuration examples.
+slug: /reference/infrastructure/data/glue/
+sidebar_label: ApplicationGlue
+---
+
+import {ApplicationGlueReference} from '@site/src/components/GlueAiReference';
+
+**Local reference · 2026-12-13 · Visual approval pending · Not published.**
+
+Selected coverage is ApplicationGlue and its constructor, split into five responsibilities. The source/compiled path helper has no separate reference. Synthetic examples are authored from source; they are not captures from an executed job or synthesis.
+
+<ApplicationGlueReference />
+
+## Source and coverage {#source-and-coverage}
+
+<div data-pagefind-ignore>
+
+Reviewed local revision `60079db7d2ec328b7b3b178c153d09bd49b6ff5e`, including the existing uncommitted foundation/Data documentation. Source links identify real local paths/revision, without remote-availability or deployed-parity claims. No application helpers, constructors, jobs, queries or SDK clients were executed for these examples.
+
+- [Defining ApplicationGlue source](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/data/application-glue.ts)
+- [Owning DataStack and location ordering](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/data/data-stack.ts)
+- [Data synthesizer asset destination](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/bin/soc-bot.ts)
+- [Catalog and query column definitions](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/shared/catalog-schema.ts)
+- [Python execution owner](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/glue/job.py)
+- [Job-argument parsing owner](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/glue/config.py)
+- [Python common schema](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/glue/schemas/common.py)
+- [Python VPC schema](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/glue/schemas/vpc.py)
+- [Runtime ceiling definitions](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/cicd-foundation/policy-statements.ts)
+
+</div>
+
+Related references: [ApplicationGlue](/reference/infrastructure/data/glue/), [AiStack](/reference/infrastructure/ai/stack/), [AthenaQueryTool](/reference/infrastructure/ai/query-tool/), [DataStack](/reference/infrastructure/data/stack/), [Application composition](/reference/infrastructure/application/), [Policy ceilings](/reference/infrastructure/foundation/policies/) and [R01 Infrastructure](/reference/infrastructure/). Runtime explanations remain in [Glue](/guides/glue/), [Query tool](/guides/investigation/query-tool/), [Playbooks](/guides/investigation/playbooks/) and [Orchestrator](/guides/orchestrator/).

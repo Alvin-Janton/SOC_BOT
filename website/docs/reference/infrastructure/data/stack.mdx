@@ -1,0 +1,33 @@
+---
+title: Data Stack Composition
+description: Data bucket, Glue/catalog handoffs, Athena workgroup and normalized-location dependencies.
+slug: /reference/infrastructure/data/stack/
+sidebar_label: Data Stack
+---
+
+import {DataStackReference} from '@site/src/components/FoundationDataReference';
+
+**Local reference · 2026-12-13 · Visual approval pending · Not published.**
+
+This compact class/constructor reference includes supporting Athena/location settings. It does not implement separate ApplicationGlue, ApplicationAthena or LakeFormationLocation module pages.
+
+<DataStackReference />
+
+## Source and coverage {#source-and-coverage}
+
+<div data-pagefind-ignore>
+
+Reviewed local revision `60079db7d2ec328b7b3b178c153d09bd49b6ff5e`. Source links identify real reviewed local paths/revision; remote availability and deployed parity were not checked. These explanations come from source inspection, not CDK construction, synthesis, policy validation or live calls.
+
+- [Defining DataStack source](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/data/data-stack.ts)
+- [Supporting Glue resources; detailed reference is now available separately](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/data/application-glue.ts)
+- [Supporting workgroup configuration](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/data/application-athena.ts)
+- [Supporting location configuration](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/data/lake-formation-location.ts)
+- [Downstream reference and grant composition](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/ai/ai-stack.ts)
+- [Separate query-principal grants](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/ai/lake-formation-grants.ts)
+- [Shared bucket naming](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/shared/environment.ts)
+- [Stack/synthesizer wiring](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/bin/soc-bot.ts)
+
+</div>
+
+Related references: [ApplicationGlue](/reference/infrastructure/data/glue/), [Foundation stack](/reference/infrastructure/foundation/stack/), [Policy builders](/reference/infrastructure/foundation/policies/), [DataStack](/reference/infrastructure/data/stack/), [Application composition](/reference/infrastructure/application/), [R01 Infrastructure](/reference/infrastructure/) and [R00 discovery](/reference/). For broader context use [Infrastructure](/guides/infrastructure/), [Stack dependencies](/architecture/stacks/) and [Storage boundaries](/architecture/storage/).

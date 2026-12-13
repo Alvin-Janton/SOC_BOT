@@ -62,7 +62,7 @@ Retry/cancellation behavior, validation diagnostics and catalog relationships be
 
 ## Infrastructure: infra/lib/stacks/cicd-foundation
 
-Scope agreed: 2026-12-13. Status: selected for future authoring.
+Scope agreed: 2026-12-13. Current status: foundation composition and ten selected policy-builder entries locally authored; visual approval pending. Selected helper exclusions below remain deliberate.
 
 Treatment: inputs and concise written explanations of responsibilities, authority and restrictions. Large policy JSON output panels or synthesized resource dumps are not required. A small role-relationship diagram is useful where it clarifies composition. If an example object is included, it must still be complete for its chosen scope.
 
@@ -100,7 +100,7 @@ Explain EnvironmentResources once as the shared input shape. Do not add individu
 
 ## Infrastructure: infra/lib/stacks/data
 
-Scope agreed: 2026-12-13. Status: selected for future authoring. Focus on resource composition and configuration; actual Python normalization behavior belongs in the Glue documentation.
+Scope agreed: 2026-12-13. Current status: DataStack class/constructor composition locally authored with supporting Athena/location configuration; visual approval pending. ApplicationGlue is now locally authored in the next selected slice; other separate module references remain planned. Focus on resource composition and configuration; actual Python normalization behavior belongs in the Glue documentation.
 
 ### data-stack.ts
 
@@ -116,6 +116,8 @@ Treatment: compact class/constructor composition reference. A small composition 
 | Dependencies | Explicit database/table dependencies before Lake Formation location registration; distinguish construction from resource ordering |
 
 ### application-glue.ts
+
+Current status: selected class/constructor responsibilities locally authored on 2026-12-13; visual approval pending. The source-directory helper remains excluded.
 
 Source: [application-glue.ts](../infra/lib/stacks/data/application-glue.ts)
 
@@ -140,7 +142,7 @@ Exclude a separate reference for glueSourceDirectory. Briefly mention its source
 
 ## Infrastructure: infra/lib/stacks/ai
 
-Scope agreed: 2026-12-13. Status: selected for future authoring. Separate infrastructure provisioning/configuration from runtime validation and SQL compilation in query-contract.ts, despite their shared physical folder.
+Scope agreed: 2026-12-13. Current status: AiStack and AthenaQueryTool selected class/constructor references locally authored, with supporting ChatHistory/LakeFormationGrants configuration only; visual approval pending. ChatOrchestrator, RagTool and query-contract module references remain planned. Separate infrastructure provisioning/configuration from runtime validation and SQL compilation in query-contract.ts, despite their shared physical folder.
 
 ### Infrastructure classes and constructors
 

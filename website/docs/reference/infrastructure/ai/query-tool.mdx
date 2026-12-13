@@ -1,0 +1,35 @@
+---
+title: AthenaQueryTool Configuration
+description: Private query Lambda, exact identity scopes, environment mapping and separate Lake Formation grants.
+slug: /reference/infrastructure/ai/query-tool/
+sidebar_label: Athena Query Tool
+---
+
+import {AthenaQueryToolReference} from '@site/src/components/GlueAiReference';
+
+**Local reference · 2026-12-13 · Visual approval pending · Not published.**
+
+Selected coverage is the AthenaQueryTool class/constructor with supporting LakeFormationGrants relationships. Runtime handler/compiler/result functions and path helpers receive no new module references or function walkthroughs.
+
+<AthenaQueryToolReference />
+
+## Source and coverage {#source-and-coverage}
+
+<div data-pagefind-ignore>
+
+Reviewed local revision `60079db7d2ec328b7b3b178c153d09bd49b6ff5e`, including the existing uncommitted foundation/Data documentation. Source links identify real local paths/revision, without remote-availability or deployed-parity claims. No application helpers, constructors, jobs, queries or SDK clients were executed for these examples.
+
+- [Defining AthenaQueryTool source](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/ai/athena-query-tool.ts)
+- [Consuming stack and grant ownership](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/ai/ai-stack.ts)
+- [Supporting principal/table grants](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/ai/lake-formation-grants.ts)
+- [Result-object bucket naming contract](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/shared/environment.ts)
+- [Runtime compiler, query window and deadline owner; module reference remains planned](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/ai/query-contract.ts)
+- [Runtime dispatch and configuration owner](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lambdas/ai/query-tool/handler.ts)
+- [Runtime result conversion owner](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lambdas/ai/query-tool/results.ts)
+- [Runtime polling/deadline owner](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lambdas/ai/chat-orchestrator/tools.ts)
+- [Workgroup scan controls](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/data/application-athena.ts)
+- [Query ceiling definitions](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/cicd-foundation/policy-statements.ts)
+
+</div>
+
+Related references: [ApplicationGlue](/reference/infrastructure/data/glue/), [AiStack](/reference/infrastructure/ai/stack/), [AthenaQueryTool](/reference/infrastructure/ai/query-tool/), [DataStack](/reference/infrastructure/data/stack/), [Application composition](/reference/infrastructure/application/), [Policy ceilings](/reference/infrastructure/foundation/policies/) and [R01 Infrastructure](/reference/infrastructure/). Runtime explanations remain in [Glue](/guides/glue/), [Query tool](/guides/investigation/query-tool/), [Playbooks](/guides/investigation/playbooks/) and [Orchestrator](/guides/orchestrator/).

@@ -1,0 +1,32 @@
+---
+title: AI Stack Composition
+description: Data-to-tools, history-to-orchestrator and Frontend resource handoffs.
+slug: /reference/infrastructure/ai/stack/
+sidebar_label: AI Stack
+---
+
+import {AiStackReference} from '@site/src/components/GlueAiReference';
+
+**Local reference · 2026-12-13 · Visual approval pending · Not published.**
+
+Selected coverage is the AiStack class/constructor and four public resource references. ChatHistory receives supporting configuration only; runtime persistence/history behavior is not reconstructed here. Dedicated RAG/orchestrator infrastructure module references remain planned.
+
+<AiStackReference />
+
+## Source and coverage {#source-and-coverage}
+
+<div data-pagefind-ignore>
+
+Reviewed local revision `60079db7d2ec328b7b3b178c153d09bd49b6ff5e`, including the existing uncommitted foundation/Data documentation. Source links identify real local paths/revision, without remote-availability or deployed-parity claims. No application helpers, constructors, jobs, queries or SDK clients were executed for these examples.
+
+- [Defining AiStack source](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/ai/ai-stack.ts)
+- [Supporting history table configuration](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/ai/chat-history.ts)
+- [Separate AI-owned query grants](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/ai/lake-formation-grants.ts)
+- [Query child construct](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/ai/athena-query-tool.ts)
+- [RAG child source; dedicated module reference remains planned](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/ai/rag-tool.ts)
+- [Orchestrator child source; dedicated infrastructure module reference remains planned](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/ai/chat-orchestrator.ts)
+- [Entry-point dependencies and Frontend handoffs](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/bin/soc-bot.ts)
+
+</div>
+
+Related references: [ApplicationGlue](/reference/infrastructure/data/glue/), [AiStack](/reference/infrastructure/ai/stack/), [AthenaQueryTool](/reference/infrastructure/ai/query-tool/), [DataStack](/reference/infrastructure/data/stack/), [Application composition](/reference/infrastructure/application/), [Policy ceilings](/reference/infrastructure/foundation/policies/) and [R01 Infrastructure](/reference/infrastructure/). Runtime explanations remain in [Glue](/guides/glue/), [Query tool](/guides/investigation/query-tool/), [Playbooks](/guides/investigation/playbooks/) and [Orchestrator](/guides/orchestrator/).

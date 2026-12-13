@@ -162,3 +162,13 @@ The existing `/reference/lambda/ai/chat-orchestrator/orchestrator/` now covers t
 ### 2026-12-13 - Selected infra/bin references
 
 Local website destinations `/reference/infrastructure/application/` and `/reference/infrastructure/tools/playbook-validator/` now cover source-backed CDK composition and selected local validator behavior. Visual approval is pending. The validator documents validateDocuments/writePreviews fully, documentPath/previewDirectory compactly and main as coordination; its two internal helpers are deliberately excluded. Other Infrastructure module references remain planned. Discovery stays at 171 modules/58 selected symbols; no runtime, tooling execution or publication is implied.
+
+
+### 2026-12-13 - Foundation, policy and DataStack references
+
+Three additional local destinations now cover `/reference/infrastructure/foundation/stack/`, `/reference/infrastructure/foundation/policies/` and `/reference/infrastructure/data/stack/`. Coverage is selected foundation constructor/environment/logging composition, ten grouped policy builders, and compact DataStack composition with supporting Athena/location configuration. Small excluded helpers and separate ApplicationGlue/supporting construct pages remain unimplemented references. Trust, identity policy attachment, runtime boundary ceilings and Lake Formation registration/grants are distinguished. Six authored module pages overall do not alter the 171-module/58-selected-symbol discovery inventory. Source review and offline website checks do not establish deployed parity; visual approval remains pending. No runtime or infrastructure behavior changes or publication.
+
+
+### 2026-12-13 - ApplicationGlue, AiStack and AthenaQueryTool references
+
+Three further local references now cover `/reference/infrastructure/data/glue/`, `/reference/infrastructure/ai/stack/` and `/reference/infrastructure/ai/query-tool/`. They explain selected constructor responsibilities, complete focused Glue job/partition examples, Data-to-AI handoffs, query identity scopes and separate AI-owned Lake Formation grants. ChatHistory and LakeFormationGrants are supporting context, not separate module pages; path helpers and runtime handlers/compiler remain excluded from this slice. Nine authored module pages overall preserve the existing 171-module/58-symbol discovery inventory. Prior foundation/Data reference work is retained, with only directly stale Glue-coverage wording updated on DataStack. Remaining infrastructure pages stay planned; visual approval is pending and no source execution/publication occurred.

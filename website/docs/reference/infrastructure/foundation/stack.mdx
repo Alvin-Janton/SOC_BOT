@@ -1,0 +1,29 @@
+---
+title: CI/CD Foundation Stack
+description: Selected constructor and environment/logging composition of the administrator-managed foundation.
+slug: /reference/infrastructure/foundation/stack/
+sidebar_label: Foundation Stack
+---
+
+import {FoundationStackReference} from '@site/src/components/FoundationDataReference';
+
+**Local reference · 2026-12-13 · Visual approval pending · Not published.**
+
+Selected coverage is the class/constructor, createEnvironmentFoundation and createApiGatewayLogging. Construction/tagging/validation helpers deliberately have no standalone sections.
+
+<FoundationStackReference />
+
+## Source and coverage {#source-and-coverage}
+
+<div data-pagefind-ignore>
+
+Reviewed local revision `60079db7d2ec328b7b3b178c153d09bd49b6ff5e`. Source links identify real reviewed local paths/revision; remote availability and deployed parity were not checked. These explanations come from source inspection, not CDK construction, synthesis, policy validation or live calls.
+
+- [Defining stack source](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/cicd-foundation/cicd-foundation-stack.ts)
+- [Entry-point consumer](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/bin/soc-bot.ts)
+- [Statement definitions](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/cicd-foundation/policy-statements.ts)
+- [Naming contract](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/shared/environment.ts)
+
+</div>
+
+Related references: [Foundation stack](/reference/infrastructure/foundation/stack/), [Policy builders](/reference/infrastructure/foundation/policies/), [DataStack](/reference/infrastructure/data/stack/), [Application composition](/reference/infrastructure/application/), [R01 Infrastructure](/reference/infrastructure/) and [R00 discovery](/reference/). For broader context use [Infrastructure](/guides/infrastructure/), [Stack dependencies](/architecture/stacks/) and [Storage boundaries](/architecture/storage/).

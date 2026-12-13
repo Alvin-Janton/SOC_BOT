@@ -20,6 +20,12 @@ export type IndexEntry = ModuleEntry | SymbolEntry;
 
 /** Reviewed module coverage is attached to the existing module identity, never a duplicate owner. */
 export const moduleReferences: Readonly<Record<string, {readonly href: string; readonly label: string}>> = {
+  'module:infra/lib/stacks/data/application-glue.ts': {href: '/reference/infrastructure/data/glue/', label: 'ApplicationGlue constructor responsibilities and complete defaults'},
+  'module:infra/lib/stacks/ai/ai-stack.ts': {href: '/reference/infrastructure/ai/stack/', label: 'AI stack composition and supporting history configuration'},
+  'module:infra/lib/stacks/ai/athena-query-tool.ts': {href: '/reference/infrastructure/ai/query-tool/', label: 'Query-tool construct, exact identity scopes and grant relationships'},
+  'module:infra/lib/stacks/cicd-foundation/cicd-foundation-stack.ts': {href: '/reference/infrastructure/foundation/stack/', label: 'Selected foundation composition'},
+  'module:infra/lib/stacks/cicd-foundation/policy-statements.ts': {href: '/reference/infrastructure/foundation/policies/', label: 'Ten selected policy builders and permission ceilings'},
+  'module:infra/lib/stacks/data/data-stack.ts': {href: '/reference/infrastructure/data/stack/', label: 'DataStack composition and supporting configuration'},
   'module:infra/bin/soc-bot.ts': {href: '/reference/infrastructure/application/', label: 'Top-level application composition'},
   'module:infra/bin/validate-playbook-index.ts': {href: '/reference/infrastructure/tools/playbook-validator/', label: 'Selected validator functions and local CLI'},
   'module:infra/lambdas/ai/chat-orchestrator/orchestrator.ts': {
@@ -297,7 +303,7 @@ export const languages: readonly Language[] = ['TypeScript', 'JavaScript', 'Pyth
 export const kinds: readonly IndexEntry['kind'][] = ['Module', 'Interface', 'Type alias', 'Schema declaration', 'Class', 'Function', 'Method', 'Component'];
 export const coverage = {moduleCount: 171, indexedSymbols: 58, namedCandidateGroups: 1120,
   remainingCandidateGroups: 1062, anonymousCallableCandidates: 675,
-  registerRows: 167, additions: 4, detailedModulePages: 3, completedModulePages: 2, partialModulePages: 1, compositionModulePages: 1, selectedToolingFunctions: 5, detailedClasses: 1, detailedConstructors: 1, detailedMethods: 5, explainedLocalTypes: 2, explainedFields: 14, detailedSymbolPages: 0,
+  registerRows: 167, additions: 4, detailedModulePages: 9, completedModulePages: 4, partialModulePages: 5, compositionModulePages: 1, selectedToolingFunctions: 5, detailedClasses: 6, detailedConstructors: 6, selectedConstructReferences: 8, detailedMethods: 7, selectedPolicyBuilders: 10, dataExposedReferences: 4, explainedLocalTypes: 2, explainedFields: 14, detailedSymbolPages: 0,
 } as const;
 /** Constructs a pinned source URL from reviewed metadata, never from query input. */
 export function sourceUrl(path: string): string {return `https://github.com/Alvin-Janton/SOC_BOT/blob/${review.revision}/${path}`;}

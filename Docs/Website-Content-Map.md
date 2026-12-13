@@ -212,16 +212,16 @@ For every row, **missing work includes full symbol extraction, internal/inline/i
 | --- | --- | --- |
 | `application` | [soc-bot.ts](../infra/bin/soc-bot.ts) | Locally authored composition reference; visual approval pending |
 | `shared/environment` | [environment.ts](../infra/lib/shared/environment.ts) | INF: environment identity, names and ARN helpers |
-| `foundation/stack` | [cicd-foundation-stack.ts](../infra/lib/stacks/cicd-foundation/cicd-foundation-stack.ts) | CUR/INF, mostly new: deployment vs execution roles, boundaries, shared resources and outputs |
-| `foundation/policies` | [policy-statements.ts](../infra/lib/stacks/cicd-foundation/policy-statements.ts) | CUR, mostly new: statement builders, model selection, provisioning/runtime authority and exceptions |
-| `data/stack` | [data-stack.ts](../infra/lib/stacks/data/data-stack.ts) | INF/GLUE, expand: resource composition and retention |
-| `data/glue` | [application-glue.ts](../infra/lib/stacks/data/application-glue.ts) | INF/GLUE: catalog schemas, assets, arguments and job defaults |
+| `foundation/stack` | [cicd-foundation-stack.ts](../infra/lib/stacks/cicd-foundation/cicd-foundation-stack.ts) | Locally authored selected constructor/environment/logging composition; visual approval pending |
+| `foundation/policies` | [policy-statements.ts](../infra/lib/stacks/cicd-foundation/policy-statements.ts) | Locally authored ten selected builders and shared inputs/ceilings; helper exclusions retained; visual approval pending |
+| `data/stack` | [data-stack.ts](../infra/lib/stacks/data/data-stack.ts) | Locally authored class/constructor composition with supporting Athena/location settings; visual approval pending |
+| `data/glue` | [application-glue.ts](../infra/lib/stacks/data/application-glue.ts) | Locally authored selected constructor responsibilities and complete job/partition examples; helper excluded; visual approval pending |
 | `data/athena` | [application-athena.ts](../infra/lib/stacks/data/application-athena.ts) | INF/TOOLS: workgroup, results and byte controls |
 | `data/lake-location` | [lake-formation-location.ts](../infra/lib/stacks/data/lake-formation-location.ts) | CUR/INF: registration authority, dependencies and ownership |
-| `ai/stack` | [ai-stack.ts](../infra/lib/stacks/ai/ai-stack.ts) | INF: AI resources and boundaries |
+| `ai/stack` | [ai-stack.ts](../infra/lib/stacks/ai/ai-stack.ts) | Locally authored class/constructor composition with supporting history configuration; visual approval pending |
 | `ai/history` | [chat-history.ts](../infra/lib/stacks/ai/chat-history.ts) | INF/STORE: table/index/retention and access patterns |
 | `ai/orchestrator` | [chat-orchestrator.ts](../infra/lib/stacks/ai/chat-orchestrator.ts) | INF/ORCH: runtime environment, routes, policies and logs |
-| `ai/query-tool` | [athena-query-tool.ts](../infra/lib/stacks/ai/athena-query-tool.ts) | INF/TOOLS: query Lambda/resources and restricted permissions |
+| `ai/query-tool` | [athena-query-tool.ts](../infra/lib/stacks/ai/athena-query-tool.ts) | Locally authored construct configuration/identity scope with supporting grant relationships; helper excluded; visual approval pending |
 | `ai/query-contract` | [query-contract.ts](../infra/lib/stacks/ai/query-contract.ts) | TOOLS/LOOP: runtime compiler/types despite CDK-folder location; query Lambda index links here, no duplicate page |
 | `ai/rag-tool` | [rag-tool.ts](../infra/lib/stacks/ai/rag-tool.ts) | INF/TOOLS: private invocation, bucket keys, config and logs |
 | `ai/lake-grants` | [lake-formation-grants.ts](../infra/lib/stacks/ai/lake-formation-grants.ts) | CUR/INF: exact database/table grants and provisioning prerequisites |
