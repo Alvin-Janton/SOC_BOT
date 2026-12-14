@@ -20,6 +20,9 @@ export type IndexEntry = ModuleEntry | SymbolEntry;
 
 /** Reviewed module coverage is attached to the existing module identity, never a duplicate owner. */
 export const moduleReferences: Readonly<Record<string, {readonly href: string; readonly label: string}>> = {
+  'module:infra/lib/stacks/ai/chat-orchestrator.ts': {href: '/reference/infrastructure/ai/orchestrator/', label: 'Private orchestrator construct, environment and exact authority'},
+  'module:infra/lib/stacks/ai/rag-tool.ts': {href: '/reference/infrastructure/ai/rag-tool/', label: 'Private read-only RAG construct configuration'},
+  'module:infra/lib/stacks/ai/query-contract.ts': {href: '/reference/infrastructure/ai/query-contract/', label: 'Selected query compilation, filters and time transformations'},
   'module:infra/lib/stacks/data/application-glue.ts': {href: '/reference/infrastructure/data/glue/', label: 'ApplicationGlue constructor responsibilities and complete defaults'},
   'module:infra/lib/stacks/ai/ai-stack.ts': {href: '/reference/infrastructure/ai/stack/', label: 'AI stack composition and supporting history configuration'},
   'module:infra/lib/stacks/ai/athena-query-tool.ts': {href: '/reference/infrastructure/ai/query-tool/', label: 'Query-tool construct, exact identity scopes and grant relationships'},
@@ -303,7 +306,7 @@ export const languages: readonly Language[] = ['TypeScript', 'JavaScript', 'Pyth
 export const kinds: readonly IndexEntry['kind'][] = ['Module', 'Interface', 'Type alias', 'Schema declaration', 'Class', 'Function', 'Method', 'Component'];
 export const coverage = {moduleCount: 171, indexedSymbols: 58, namedCandidateGroups: 1120,
   remainingCandidateGroups: 1062, anonymousCallableCandidates: 675,
-  registerRows: 167, additions: 4, detailedModulePages: 9, completedModulePages: 4, partialModulePages: 5, compositionModulePages: 1, selectedToolingFunctions: 5, detailedClasses: 6, detailedConstructors: 6, selectedConstructReferences: 8, detailedMethods: 7, selectedPolicyBuilders: 10, dataExposedReferences: 4, explainedLocalTypes: 2, explainedFields: 14, detailedSymbolPages: 0,
+  registerRows: 167, additions: 4, detailedModulePages: 12, completedModulePages: 4, partialModulePages: 8, compositionModulePages: 1, selectedToolingFunctions: 5, detailedClasses: 8, detailedConstructors: 8, selectedConstructReferences: 12, detailedMethods: 7, selectedPolicyBuilders: 10, selectedQueryTransformations: 3, dataExposedReferences: 4, explainedLocalTypes: 2, explainedFields: 14, detailedSymbolPages: 0,
 } as const;
 /** Constructs a pinned source URL from reviewed metadata, never from query input. */
 export function sourceUrl(path: string): string {return `https://github.com/Alvin-Janton/SOC_BOT/blob/${review.revision}/${path}`;}

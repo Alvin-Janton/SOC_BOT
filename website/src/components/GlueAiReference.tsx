@@ -139,7 +139,7 @@ export function AiStackReference(): React.JSX.Element {
         <tr><td>ChatOrchestrator</td><td>deploymentEnvironment, this.chatHistoryTable, queryTool.function, ragTool.function, databaseName = props.database.ref, maxQueryWindowDays</td><td>Receives approved tool references and state; no direct Athena or security-log S3 access from these handoffs</td></tr>
       </tbody></table>
       <p>AiStack adds EXPECTED_ACCOUNT_ID=this.account to the orchestrator function for authenticated invocation checks. It forwards maxQueryWindowDays rather than validating it here; consuming query/orchestrator constructs apply the shared default/validation. It does not create a second orchestration API or import Frontend back into AI.</p>
-      <p>Child configuration remains owned by its defining construct. Dedicated RagTool and ChatOrchestrator infrastructure module pages remain planned; existing guides/source links describe their implemented behavior. The model has no AWS identity or direct resource access.</p>
+      <p>Child configuration remains owned by its defining construct. Dedicated RagTool and ChatOrchestrator infrastructure module references are now available separately; existing runtime guides retain their own behavior coverage. The model has no AWS identity or direct resource access.</p>
     </Member>
     <Member id="ai-history" name="Supporting ChatHistory configuration" access="composition context, not a separate module reference" signature="{ deploymentEnvironment } → table: Table">
       <table><caption>SOC-BOT-DEV-CHAT-HISTORY or SOC-BOT-DEMO-CHAT-HISTORY</caption><thead><tr><th>Configuration</th><th>Value / interpretation</th></tr></thead><tbody>

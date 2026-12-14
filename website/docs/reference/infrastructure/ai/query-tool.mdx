@@ -9,7 +9,7 @@ import {AthenaQueryToolReference} from '@site/src/components/GlueAiReference';
 
 **Local reference · 2026-12-13 · Visual approval pending · Not published.**
 
-Selected coverage is the AthenaQueryTool class/constructor with supporting LakeFormationGrants relationships. Runtime handler/compiler/result functions and path helpers receive no new module references or function walkthroughs.
+Selected coverage is the AthenaQueryTool class/constructor with supporting LakeFormationGrants relationships. Runtime handlers/results and path helpers receive no new reference here. Selected [query compilation](/reference/infrastructure/ai/query-contract/) is now available separately under its actual Infrastructure source owner.
 
 <AthenaQueryToolReference />
 
@@ -23,7 +23,7 @@ Reviewed local revision `60079db7d2ec328b7b3b178c153d09bd49b6ff5e`, including th
 - [Consuming stack and grant ownership](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/ai/ai-stack.ts)
 - [Supporting principal/table grants](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/ai/lake-formation-grants.ts)
 - [Result-object bucket naming contract](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/shared/environment.ts)
-- [Runtime compiler, query window and deadline owner; module reference remains planned](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/ai/query-contract.ts)
+- [Runtime compiler, query window and deadline defining source](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lib/stacks/ai/query-contract.ts)
 - [Runtime dispatch and configuration owner](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lambdas/ai/query-tool/handler.ts)
 - [Runtime result conversion owner](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lambdas/ai/query-tool/results.ts)
 - [Runtime polling/deadline owner](https://github.com/Alvin-Janton/SOC_BOT/blob/60079db7d2ec328b7b3b178c153d09bd49b6ff5e/infra/lambdas/ai/chat-orchestrator/tools.ts)

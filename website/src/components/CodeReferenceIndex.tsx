@@ -45,7 +45,7 @@ export default function CodeReferenceIndex(): React.JSX.Element {
   const matches = filterReferenceEntries(entries, filters);
   const viewTotal = entries.filter(entry => filters.kind === 'All' || entry.kind === filters.kind).length;
   return <div className={styles.root}>
-    <p>{coverage.moduleCount} reconciled modules and {coverage.indexedSymbols} selected symbols. Nine authored module pages: prior Orchestrator, application/validator, foundation/policies and DataStack references plus ApplicationGlue, AiStack and AthenaQueryTool. Small helpers and supporting history/grants remain outside standalone coverage; remaining infrastructure/runtime references stay planned.</p>
+    <p>{coverage.moduleCount} reconciled modules and {coverage.indexedSymbols} selected symbols. Twelve authored module pages: the prior nine plus infrastructure ChatOrchestrator, RagTool and selected query compilation. Infrastructure configuration is distinct from the runtime Orchestrator class. Small helpers and supporting history/grants remain outside standalone coverage; remaining references stay planned.</p>
     <fieldset className={styles.controls}>
       <legend>Filter implementation discovery</legend>
       <label className={styles.search} htmlFor="reference-search">Search paths, names and descriptions

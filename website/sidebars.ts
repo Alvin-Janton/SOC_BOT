@@ -39,7 +39,7 @@ const sidebars: SidebarsConfig = {documentation: [
       link: {type: 'doc', id: 'reference/infrastructure/index'}, items: ['reference/infrastructure/application', 'reference/infrastructure/tools/playbook-validator',
         {type: 'category', label: 'Foundation', collapsed: false, items: ['reference/infrastructure/foundation/stack', 'reference/infrastructure/foundation/policies']},
         {type: 'category', label: 'Data', collapsed: false, items: ['reference/infrastructure/data/stack', 'reference/infrastructure/data/glue']},
-        {type: 'category', label: 'AI', collapsed: false, items: ['reference/infrastructure/ai/stack', 'reference/infrastructure/ai/query-tool']}] },
+        {type: 'category', label: 'AI', collapsed: false, items: ['reference/infrastructure/ai/stack', 'reference/infrastructure/ai/query-tool', 'reference/infrastructure/ai/orchestrator', 'reference/infrastructure/ai/rag-tool', 'reference/infrastructure/ai/query-contract']}] },
     {type: 'doc', id: 'reference/lambda/ai/chat-orchestrator/orchestrator', label: 'Lambda Orchestrator'},
     {type: 'category', label: 'Contracts and Types', collapsed: false,
       link: {type: 'doc', id: 'reference/contracts/index'}, items: []},

@@ -142,7 +142,7 @@ Exclude a separate reference for glueSourceDirectory. Briefly mention its source
 
 ## Infrastructure: infra/lib/stacks/ai
 
-Scope agreed: 2026-12-13. Current status: AiStack and AthenaQueryTool selected class/constructor references locally authored, with supporting ChatHistory/LakeFormationGrants configuration only; visual approval pending. ChatOrchestrator, RagTool and query-contract module references remain planned. Separate infrastructure provisioning/configuration from runtime validation and SQL compilation in query-contract.ts, despite their shared physical folder.
+Scope agreed: 2026-12-13. Current status: AiStack and AthenaQueryTool selected class/constructor references locally authored, with supporting ChatHistory/LakeFormationGrants configuration only; visual approval pending. ChatOrchestrator and RagTool selected constructor references, plus compileQuery with focused filtersSql/timeSql and inline literal behavior, are now locally authored; visual approval remains pending. Excluded helper sections remain excluded. Separate infrastructure provisioning/configuration from runtime validation and SQL compilation in query-contract.ts, despite their shared physical folder.
 
 ### Infrastructure classes and constructors
 
