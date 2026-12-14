@@ -100,7 +100,7 @@ Explain EnvironmentResources once as the shared input shape. Do not add individu
 
 ## Infrastructure: infra/lib/stacks/data
 
-Scope agreed: 2026-12-13. Current status: DataStack class/constructor composition locally authored with supporting Athena/location configuration; visual approval pending. ApplicationGlue is now locally authored in the next selected slice; other separate module references remain planned. Focus on resource composition and configuration; actual Python normalization behavior belongs in the Glue documentation.
+Scope agreed: 2026-12-13. Current status: DataStack class/constructor composition locally authored with supporting Athena/location configuration; visual approval pending. ApplicationGlue is locally authored; Athena/location remain supporting-only without separate module references. Focus on resource composition and configuration; actual Python normalization behavior belongs in the Glue documentation.
 
 ### data-stack.ts
 
@@ -181,7 +181,7 @@ No individual sections for object, onlyKeys, tableName, tableColumns, column, ut
 
 ## Infrastructure: infra/lib/stacks/frontend
 
-Scope agreed: 2026-12-13. Status: selected for future authoring. Use concise configuration references and focused wiring explanations. Authentication/chat data transformations belong under infra/lambdas, not these infrastructure constructors.
+Scope agreed: 2026-12-13. Current status: FrontendStack, FrontendHosting and FrontendApi selected class/constructor references locally authored, visual approval pending. Supporting AuthStorage/FrontendIdentity/FrontendWaf remain parent context only; FrontendAuth/FrontendChat and FrontendOriginAccess constructor/createAuthorizer/configureChatAuthorization are now locally authored; FrontendGoogleLogin with supporting trigger wiring and ConversationHistory selected references are now locally authored. All agreed selected Frontend treatments are authored; visual approval remains pending. Use concise configuration references and focused wiring explanations. Authentication/chat data transformations belong under infra/lambdas, not these infrastructure constructors.
 
 ### Selected class and constructor references
 
@@ -217,7 +217,7 @@ Exclude standalone explanations for handlerEntry helpers and devFrontendClientCi
 
 ## Infrastructure: infra/scripts/validate-policies.cjs
 
-Scope agreed: 2026-12-13. Status: selected for future authoring.
+Scope agreed: 2026-12-13. Current status: compact policy-validator tooling reference locally authored; visual approval pending. Neither default nor analyzer mode was executed for authoring. The resolver remains excluded as a separate reference.
 
 Source: [validate-policies.cjs](../infra/scripts/validate-policies.cjs)
 
@@ -238,4 +238,4 @@ Scope agreed: 2026-12-13. [.github/smoke-tests/resource-policy/run.py](../.githu
 
 ## Authoring Status
 
-This list records agreed scope only. Current source must be checked again when implementing. Do not treat these selections as exhaustive function coverage or authorization to execute tooling, change application behavior or publish the site.
+As of 2026-12-13, every agreed selected Infrastructure treatment above is locally authored, with user visual approval pending. This does not mean exhaustive module/helper coverage, deployment validation or publication. Current source must be checked again when implementing. Do not treat these selections as exhaustive function coverage or authorization to execute tooling, change application behavior or publish the site.

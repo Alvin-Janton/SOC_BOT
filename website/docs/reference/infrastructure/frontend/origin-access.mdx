@@ -1,0 +1,36 @@
+---
+title: Frontend Origin Access Wiring
+description: Selected configuration, permissions and staged ownership for Frontend Origin Access Wiring.
+slug: /reference/infrastructure/frontend/origin-access/
+sidebar_label: Frontend Origin Access Wiring
+---
+
+import {FrontendOriginAccessReference} from '@site/src/components/FrontendAuthOriginReference';
+
+**Local reference · 2026-12-13 · Visual approval pending · Not published.**
+
+Selected FrontendOriginAccess class/constructor and public createAuthorizer/configureChatAuthorization methods. Environment and identity configuration is staged; runtime session checks stay in the existing guides/source.
+
+<FrontendOriginAccessReference />
+
+## Source and coverage {#source-and-coverage}
+
+<div data-pagefind-ignore>
+
+Reviewed local revision `476abdec8e71f7992f04f3815f8e66ed09c5fc52` with existing uncommitted Frontend composition/hosting/API references preserved. Pinned source links identify inspected local revision/paths; remote availability and deployed parity were not checked. Examples are inert and complete for their stated scope, not runtime captures. No application imports/execution, constructors, synthesis, clients, workflow or live requests were used to derive them.
+
+- [Defining staged construct](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-origin-access.ts)
+- [Secret naming contract](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/shared/environment.ts)
+- [API authorizer creation consumer](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-api.ts)
+- [Hosting secret-reference consumer](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-hosting.ts)
+- [Later parent configuration](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-stack.ts)
+- [Runtime exact-route admission owner](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lambdas/frontend/origin-authorizer/handler.ts)
+- [Route classification owner](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lambdas/frontend/shared/origin-routes.ts)
+- [Origin secret comparison owner](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lambdas/frontend/shared/origin-guard.ts)
+- [Runtime cookie/session validation owner](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lambdas/frontend/auth/sessions.ts)
+
+</div>
+
+Related references: [FrontendAuth](/reference/infrastructure/frontend/auth/), [FrontendChat](/reference/infrastructure/frontend/chat/), [FrontendOriginAccess](/reference/infrastructure/frontend/origin-access/), [FrontendStack](/reference/infrastructure/frontend/stack/), [FrontendApi](/reference/infrastructure/frontend/api/), [Hosting](/reference/infrastructure/frontend/hosting/), [Orchestrator configuration](/reference/infrastructure/ai/orchestrator/) and [R01 Infrastructure](/reference/infrastructure/).
+
+Runtime contracts: [Authentication/session API](/api/authentication-sessions/), [Account/recovery API](/api/account-registration-recovery/), [Google API](/api/google-login-linking/), [Chat API](/api/chat-streaming/), [Authentication guide](/guides/authentication/) and [Request boundaries](/architecture/request-boundaries/). Selected [Google staging](/reference/infrastructure/frontend/google/), [conversation-history configuration](/reference/infrastructure/frontend/history/) and [policy-validator tooling](/reference/infrastructure/tools/policy-validator/) are now available separately; path helpers remain excluded.

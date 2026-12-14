@@ -1,0 +1,35 @@
+---
+title: Conversation History Configuration
+description: Selected configuration, ownership and limits for Conversation History Configuration.
+slug: /reference/infrastructure/frontend/history/
+sidebar_label: Conversation History Configuration
+---
+
+import {ConversationHistoryReference} from '@site/src/components/RemainingInfrastructureReference';
+
+**Local reference · 2026-12-13 · Visual approval pending · Not published.**
+
+Selected ConversationHistory class/constructor, consuming the AI-owned table for read endpoints and one conditional cancellation-intent mutation. Runtime envelopes/state machines remain in existing API/guides.
+
+<ConversationHistoryReference />
+
+## Source and coverage {#source-and-coverage}
+
+<div data-pagefind-ignore>
+
+Reviewed local revision `476abdec8e71f7992f04f3815f8e66ed09c5fc52` with prior uncommitted references preserved. Source links identify inspected local paths/revision without remote-availability or deployed-parity claims. Existing generated foundation template was present and inspected only for resource-type counts; its freshness was not established and no examples came from it. No application imports/helpers/constructors, validator modes, synthesis, clients, workflows or live requests were executed.
+
+- [Defining history construct](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/conversation-history.ts)
+- [Frontend composition](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-stack.ts)
+- [AI-owned table configuration](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/ai/chat-history.ts)
+- [Exact authorizer route definitions](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lambdas/frontend/shared/origin-routes.ts)
+- [Trusted runtime admission](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lambdas/frontend/origin-authorizer/handler.ts)
+- [Reader/control dispatch](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lambdas/frontend/conversation-history/handler.ts)
+- [Retry preparation owner](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lambdas/frontend/conversation-history/retry-read.ts)
+- [Cancellation intent owner](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lambdas/frontend/conversation-history/cancel-write.ts)
+
+</div>
+
+Related references: [ConversationHistory](/reference/infrastructure/frontend/history/), [Google staging](/reference/infrastructure/frontend/google/), [Policy validator](/reference/infrastructure/tools/policy-validator/), [FrontendStack](/reference/infrastructure/frontend/stack/), [Auth](/reference/infrastructure/frontend/auth/), [Origin-access](/reference/infrastructure/frontend/origin-access/), [AiStack](/reference/infrastructure/ai/stack/) and [R01 Infrastructure](/reference/infrastructure/).
+
+Existing contracts/guides: [Conversations/messages](/api/conversations-messages/), [Retry/Stop](/api/retry-cancellation/), [Google API](/api/google-login-linking/), [Google login](/guides/authentication/google-login/), [Google linking](/guides/authentication/google-linking/) and [Infrastructure](/guides/infrastructure/). Agreed selected Infrastructure treatments are locally authored; supporting-only modules and excluded helpers/probe remain outside standalone coverage. This is not exhaustive function documentation, visual approval or deployment validation.

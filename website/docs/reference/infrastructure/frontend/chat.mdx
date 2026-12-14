@@ -1,0 +1,35 @@
+---
+title: Frontend Chat Integration
+description: Selected configuration, permissions and staged ownership for Frontend Chat Integration.
+slug: /reference/infrastructure/frontend/chat/
+sidebar_label: Frontend Chat Integration
+---
+
+import {FrontendChatReference} from '@site/src/components/FrontendAuthOriginReference';
+
+**Local reference · 2026-12-13 · Visual approval pending · Not published.**
+
+Selected FrontendChat class/constructor: complete Props, focused Draft 4 model and incoming streaming invocation permission. No additional Lambda, execution role, table, public property or output is introduced by this construct.
+
+<FrontendChatReference />
+
+## Source and coverage {#source-and-coverage}
+
+<div data-pagefind-ignore>
+
+Reviewed local revision `476abdec8e71f7992f04f3815f8e66ed09c5fc52` with existing uncommitted Frontend composition/hosting/API references preserved. Pinned source links identify inspected local revision/paths; remote availability and deployed parity were not checked. Examples are inert and complete for their stated scope, not runtime captures. No application imports/execution, constructors, synthesis, clients, workflow or live requests were used to derive them.
+
+- [Defining chat integration](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-chat.ts)
+- [Parent resource handoff](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-stack.ts)
+- [Existing orchestrator execution authority](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/ai/chat-orchestrator.ts)
+- [Runtime trusted-admission validation](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lambdas/ai/chat-orchestrator/auth.ts)
+- [Handler validation and streaming owner](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lambdas/ai/chat-orchestrator/handler.ts)
+- [Runtime request contract](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lambdas/ai/chat-orchestrator/contracts.ts)
+- [Origin/session admission owner](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lambdas/frontend/origin-authorizer/handler.ts)
+- [Separate CloudFront timeout setting](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-hosting.ts)
+
+</div>
+
+Related references: [FrontendAuth](/reference/infrastructure/frontend/auth/), [FrontendChat](/reference/infrastructure/frontend/chat/), [FrontendOriginAccess](/reference/infrastructure/frontend/origin-access/), [FrontendStack](/reference/infrastructure/frontend/stack/), [FrontendApi](/reference/infrastructure/frontend/api/), [Hosting](/reference/infrastructure/frontend/hosting/), [Orchestrator configuration](/reference/infrastructure/ai/orchestrator/) and [R01 Infrastructure](/reference/infrastructure/).
+
+Runtime contracts: [Authentication/session API](/api/authentication-sessions/), [Account/recovery API](/api/account-registration-recovery/), [Google API](/api/google-login-linking/), [Chat API](/api/chat-streaming/), [Authentication guide](/guides/authentication/) and [Request boundaries](/architecture/request-boundaries/). Selected [Google staging](/reference/infrastructure/frontend/google/), [conversation-history configuration](/reference/infrastructure/frontend/history/) and [policy-validator tooling](/reference/infrastructure/tools/policy-validator/) are now available separately; path helpers remain excluded.

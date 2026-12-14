@@ -1,0 +1,36 @@
+---
+title: Frontend API Configuration
+description: Selected resource configuration and boundary ownership in frontend-api.ts.
+slug: /reference/infrastructure/frontend/api/
+sidebar_label: Frontend API Configuration
+---
+
+import {FrontendApiReference} from '@site/src/components/FrontendConfigurationReference';
+
+**Local reference · 2026-12-13 · Visual approval pending · Not published.**
+
+Selected class/constructor configuration: actual positional inputs, transport, logging/throttling, complete gateway/health templates and shared references. Auth/chat/history schemas remain in their existing API pages.
+
+<FrontendApiReference />
+
+## Source and coverage {#source-and-coverage}
+
+<div data-pagefind-ignore>
+
+Reviewed local revision `476abdec8e71f7992f04f3815f8e66ed09c5fc52`. Source links identify inspected local paths/revision; remote availability and deployed parity were not checked. Focused configuration values are inert source-derived examples, not runtime captures. No application imports, constructors, SDK clients, policy validators or workflows were executed for these examples.
+
+- [Defining API and mock-health construct](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-api.ts)
+- [Origin authorizer creation and later configuration](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-origin-access.ts)
+- [Runtime route classification](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lambdas/frontend/shared/origin-routes.ts)
+- [Runtime origin/session admission owner](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lambdas/frontend/origin-authorizer/handler.ts)
+- [Shared Regional logging account and role](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/cicd-foundation/cicd-foundation-stack.ts)
+- [Managed API log-group naming](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/shared/environment.ts)
+- [Later auth methods](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-auth.ts)
+- [Later chat method](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-chat.ts)
+- [Later history methods](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/conversation-history.ts)
+
+</div>
+
+Related references: [FrontendStack](/reference/infrastructure/frontend/stack/), [FrontendHosting](/reference/infrastructure/frontend/hosting/), [FrontendApi](/reference/infrastructure/frontend/api/), [AiStack](/reference/infrastructure/ai/stack/), [Application composition](/reference/infrastructure/application/), [Foundation logging owner](/reference/infrastructure/foundation/stack/) and [R01 Infrastructure](/reference/infrastructure/).
+
+Runtime context: [Frontend guide](/guides/frontend/), [Authentication](/guides/authentication/), [Google login](/guides/authentication/google-login/), [Request boundaries](/architecture/request-boundaries/) and [API Reference](/api/). Selected [origin-access](/reference/infrastructure/frontend/origin-access/), [auth](/reference/infrastructure/frontend/auth/) and [chat](/reference/infrastructure/frontend/chat/) configuration references are now available separately. Selected [Google staging](/reference/infrastructure/frontend/google/) and [conversation-history configuration](/reference/infrastructure/frontend/history/) references are now available; supporting storage/identity/WAF are not standalone references.

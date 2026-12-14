@@ -1,0 +1,37 @@
+---
+title: Frontend Stack Composition
+description: Selected resource configuration and boundary ownership in frontend-stack.ts.
+slug: /reference/infrastructure/frontend/stack/
+sidebar_label: Frontend Stack Composition
+---
+
+import {FrontendStackReference} from '@site/src/components/FrontendConfigurationReference';
+
+**Local reference · 2026-12-13 · Visual approval pending · Not published.**
+
+Selected class/constructor composition with complete project Props, seven public references and nine explicit stack outputs. AuthStorage, FrontendIdentity and FrontendWaf receive supporting configuration only.
+
+<FrontendStackReference />
+
+## Source and coverage {#source-and-coverage}
+
+<div data-pagefind-ignore>
+
+Reviewed local revision `476abdec8e71f7992f04f3815f8e66ed09c5fc52`. Source links identify inspected local paths/revision; remote availability and deployed parity were not checked. Focused configuration values are inert source-derived examples, not runtime captures. No application imports, constructors, SDK clients, policy validators or workflows were executed for these examples.
+
+- [Defining stack and output ownership](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-stack.ts)
+- [Supporting session storage](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/auth-storage.ts)
+- [Supporting password identity](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-identity.ts)
+- [Supporting dev viewer gate and CIDR constraint](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-waf.ts)
+- [Origin proof and later chat-authorization wiring](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-origin-access.ts)
+- [Dev Google staging and activation](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-google-login.ts)
+- [Later auth integration](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-auth.ts)
+- [Incoming streaming integration](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-chat.ts)
+- [History integration](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/conversation-history.ts)
+- [Top-level AI handoffs and foundation dependencies](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/bin/soc-bot.ts)
+
+</div>
+
+Related references: [FrontendStack](/reference/infrastructure/frontend/stack/), [FrontendHosting](/reference/infrastructure/frontend/hosting/), [FrontendApi](/reference/infrastructure/frontend/api/), [AiStack](/reference/infrastructure/ai/stack/), [Application composition](/reference/infrastructure/application/), [Foundation logging owner](/reference/infrastructure/foundation/stack/) and [R01 Infrastructure](/reference/infrastructure/).
+
+Runtime context: [Frontend guide](/guides/frontend/), [Authentication](/guides/authentication/), [Google login](/guides/authentication/google-login/), [Request boundaries](/architecture/request-boundaries/) and [API Reference](/api/). Selected [origin-access](/reference/infrastructure/frontend/origin-access/), [auth](/reference/infrastructure/frontend/auth/) and [chat](/reference/infrastructure/frontend/chat/) configuration references are now available separately. Selected [Google staging](/reference/infrastructure/frontend/google/) and [conversation-history configuration](/reference/infrastructure/frontend/history/) references are now available; supporting storage/identity/WAF are not standalone references.

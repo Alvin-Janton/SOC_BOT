@@ -1,0 +1,35 @@
+---
+title: Google Staging and Activation
+description: Selected configuration, ownership and limits for Google Staging and Activation.
+slug: /reference/infrastructure/frontend/google/
+sidebar_label: Google Staging and Activation
+---
+
+import {FrontendGoogleLoginReference} from '@site/src/components/RemainingInfrastructureReference';
+
+**Local reference · 2026-12-13 · Visual approval pending · Not published.**
+
+Selected FrontendGoogleLogin class/constructor. addCollisionGuard is supporting configuration context, not a separate function walkthrough. Runtime Google decisions remain linked to their existing owners.
+
+<FrontendGoogleLoginReference />
+
+## Source and coverage {#source-and-coverage}
+
+<div data-pagefind-ignore>
+
+Reviewed local revision `476abdec8e71f7992f04f3815f8e66ed09c5fc52` with prior uncommitted references preserved. Source links identify inspected local paths/revision without remote-availability or deployed-parity claims. Existing generated foundation template was present and inspected only for resource-type counts; its freshness was not established and no examples came from it. No application imports/helpers/constructors, validator modes, synthesis, clients, workflows or live requests were executed.
+
+- [Defining Google construct and supporting trigger wiring](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-google-login.ts)
+- [Dev-only parent selection/validation](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-stack.ts)
+- [Conditional auth handoff and permissions](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-auth.ts)
+- [Origin-access Google-route activation](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-origin-access.ts)
+- [Runtime Google configuration](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lambdas/frontend/auth/google/config.ts)
+- [Trigger collision decision owner](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lambdas/frontend/auth/google/pre-signup.ts)
+- [Login runtime owner](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lambdas/frontend/auth/google/login.ts)
+- [Linking runtime owner](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lambdas/frontend/auth/google/linking.ts)
+
+</div>
+
+Related references: [ConversationHistory](/reference/infrastructure/frontend/history/), [Google staging](/reference/infrastructure/frontend/google/), [Policy validator](/reference/infrastructure/tools/policy-validator/), [FrontendStack](/reference/infrastructure/frontend/stack/), [Auth](/reference/infrastructure/frontend/auth/), [Origin-access](/reference/infrastructure/frontend/origin-access/), [AiStack](/reference/infrastructure/ai/stack/) and [R01 Infrastructure](/reference/infrastructure/).
+
+Existing contracts/guides: [Conversations/messages](/api/conversations-messages/), [Retry/Stop](/api/retry-cancellation/), [Google API](/api/google-login-linking/), [Google login](/guides/authentication/google-login/), [Google linking](/guides/authentication/google-linking/) and [Infrastructure](/guides/infrastructure/). Agreed selected Infrastructure treatments are locally authored; supporting-only modules and excluded helpers/probe remain outside standalone coverage. This is not exhaustive function documentation, visual approval or deployment validation.

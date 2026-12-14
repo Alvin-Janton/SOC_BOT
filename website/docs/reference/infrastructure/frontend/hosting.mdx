@@ -1,0 +1,35 @@
+---
+title: Frontend Hosting Configuration
+description: Selected resource configuration and boundary ownership in frontend-hosting.ts.
+slug: /reference/infrastructure/frontend/hosting/
+sidebar_label: Frontend Hosting Configuration
+---
+
+import {FrontendHostingReference} from '@site/src/components/FrontendConfigurationReference';
+
+**Local reference · 2026-12-13 · Visual approval pending · Not published.**
+
+Selected class/constructor configuration: private S3/OAC delivery, complete behavior routing, origin proof, TLS layers, error-cache settings and public references. Upload/build owners remain separate.
+
+<FrontendHostingReference />
+
+## Source and coverage {#source-and-coverage}
+
+<div data-pagefind-ignore>
+
+Reviewed local revision `476abdec8e71f7992f04f3815f8e66ed09c5fc52`. Source links identify inspected local paths/revision; remote availability and deployed parity were not checked. Focused configuration values are inert source-derived examples, not runtime captures. No application imports, constructors, SDK clients, policy validators or workflows were executed for these examples.
+
+- [Defining hosting construct](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-hosting.ts)
+- [Shared bucket naming contract](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/shared/environment.ts)
+- [Origin secret and coordinated rotation owner](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/infra/lib/stacks/frontend/frontend-origin-access.ts)
+- [Static build configuration](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/frontend/vite.config.ts)
+- [Exact browser page paths](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/frontend/src/routing.ts)
+- [File publication and invalidation owner; not executed](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/frontend/scripts/publish.mjs)
+- [Dev deployment/publication workflow; not executed](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/.github/workflows/deploy-dev.yml)
+- [Demo deployment/publication workflow; not executed](https://github.com/Alvin-Janton/SOC_BOT/blob/476abdec8e71f7992f04f3815f8e66ed09c5fc52/.github/workflows/deploy-demo.yml)
+
+</div>
+
+Related references: [FrontendStack](/reference/infrastructure/frontend/stack/), [FrontendHosting](/reference/infrastructure/frontend/hosting/), [FrontendApi](/reference/infrastructure/frontend/api/), [AiStack](/reference/infrastructure/ai/stack/), [Application composition](/reference/infrastructure/application/), [Foundation logging owner](/reference/infrastructure/foundation/stack/) and [R01 Infrastructure](/reference/infrastructure/).
+
+Runtime context: [Frontend guide](/guides/frontend/), [Authentication](/guides/authentication/), [Google login](/guides/authentication/google-login/), [Request boundaries](/architecture/request-boundaries/) and [API Reference](/api/). Selected [origin-access](/reference/infrastructure/frontend/origin-access/), [auth](/reference/infrastructure/frontend/auth/) and [chat](/reference/infrastructure/frontend/chat/) configuration references are now available separately. Selected [Google staging](/reference/infrastructure/frontend/google/) and [conversation-history configuration](/reference/infrastructure/frontend/history/) references are now available; supporting storage/identity/WAF are not standalone references.
